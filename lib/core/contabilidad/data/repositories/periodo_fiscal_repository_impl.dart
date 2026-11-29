@@ -10,16 +10,16 @@ class PeriodoFiscalRepositoryImpl implements IPeriodoFiscalRepository {
   final AppDatabase _db;
 
   PeriodoFiscal _map(PeriodosFiscalesTableData r) => PeriodoFiscal(
-        id: r.id,
-        codigo: r.codigo,
-        nombre: r.nombre,
-        fechaInicio: r.fechaInicio,
-        fechaFin: r.fechaFin,
-        estado: r.estado,
-        paisCodigo: r.paisCodigo,
-        creadoEn: r.creadoEn,
-        actualizadoEn: r.actualizadoEn,
-      );
+    id: r.id,
+    codigo: r.codigo,
+    nombre: r.nombre,
+    fechaInicio: r.fechaInicio,
+    fechaFin: r.fechaFin,
+    estado: r.estado,
+    paisCodigo: r.paisCodigo,
+    creadoEn: r.creadoEn,
+    actualizadoEn: r.actualizadoEn,
+  );
 
   @override
   Future<PeriodoFiscal?> periodoAbiertoQueContiene(
@@ -53,46 +53,95 @@ class PeriodoFiscalRepositoryImpl implements IPeriodoFiscalRepository {
 
   @override
   Future<int> insertar(PeriodoFiscal periodo) async {
-    final row = await _db.into(_db.periodosFiscalesTable).insertReturning(
-          PeriodosFiscalesTableCompanion.insert(
-            codigo: periodo.codigo.trim(),
-            nombre: periodo.nombre.trim(),
-            fechaInicio: periodo.fechaInicio,
-            fechaFin: periodo.fechaFin,
-            estado: Value(periodo.estado),
-            paisCodigo: Value(periodo.paisCodigo.toUpperCase()),
-            creadoEn: Value(periodo.creadoEn),
-          ),
-        );
-    return row.id;
+    final inicio = DateTime(
+      periodo.fechaInicio.year,
+      periodo.fechaInicio.month,
+      periodo.fechaInicio.day,
+    );
+    final fin = DateTime(
+      periodo.fechaFin.year,
+      periodo.fechaFin.month,
+      periodo.fechaFin.day,
+    );
+    final codigo = periodo.codigo.trim();
+    final pais = periodo.paisCodigo.trim().toUpperCase();
+    if (codigo.isEmpty ||
+        pais.isEmpty ||
+        inicio.isAfter(fin) ||
+        periodo.nombre.trim().isEmpty) {
+      return -1;
+    }
+    try {
+      return await _db.transaction(() async {
+        final filas = await (_db.select(
+          _db.periodosFiscalesTable,
+        )..where((t) => t.paisCodigo.equals(pais))).get();
+        final existentes = filas.map(_map);
+        if (existentes.any((actual) {
+          final mismoCodigo =
+              actual.codigo.toUpperCase() == codigo.toUpperCase();
+          final seCruza =
+              !fin.isBefore(actual.fechaInicio) &&
+              !inicio.isAfter(actual.fechaFin);
+          return mismoCodigo || seCruza;
+        })) {
+          return -1;
+        }
+        final row = await _db
+            .into(_db.periodosFiscalesTable)
+            .insertReturning(
+              PeriodosFiscalesTableCompanion.insert(
+                codigo: codigo,
+                nombre: periodo.nombre.trim(),
+                fechaInicio: inicio,
+                fechaFin: fin,
+                estado: Value(periodo.estado),
+                paisCodigo: Value(pais),
+                creadoEn: Value(periodo.creadoEn),
+              ),
+            );
+        return row.id;
+      });
+    } catch (_) {
+      return -1;
+    }
   }
 
   @override
   Future<bool> cerrar(int periodoId) async {
     if (periodoId <= 0) return false;
-    final n = await (_db.update(_db.periodosFiscalesTable)
-          ..where((t) => t.id.equals(periodoId)))
-        .write(PeriodosFiscalesTableCompanion(
-      estado: const Value(EstadoPeriodo.cerrado),
-      actualizadoEn: Value(DateTime.now()),
-    ));
+    final n =
+        await (_db.update(
+          _db.periodosFiscalesTable,
+        )..where((t) => t.id.equals(periodoId))).write(
+          PeriodosFiscalesTableCompanion(
+            estado: const Value(EstadoPeriodo.cerrado),
+            actualizadoEn: Value(DateTime.now()),
+          ),
+        );
     return n > 0;
   }
 
   @override
   Future<void> asegurarPeriodoAnualActual(String paisCodigo) async {
-    final pais = paisCodigo.toUpperCase();
+    final pais = paisCodigo.trim().toUpperCase();
+    if (pais.isEmpty) return;
     final existing = await listar(paisCodigo: pais);
-    if (existing.isNotEmpty) return;
     final y = DateTime.now().year;
-    await insertar(PeriodoFiscal(
-      codigo: '$pais-$y',
-      nombre: 'Ejercicio $y',
-      fechaInicio: DateTime(y, 1, 1),
-      fechaFin: DateTime(y, 12, 31),
-      estado: EstadoPeriodo.abierto,
-      paisCodigo: pais,
-      creadoEn: DateTime.now(),
-    ));
+    final codigo = '$pais-$y';
+    if (existing.any((periodo) => periodo.codigo.toUpperCase() == codigo)) {
+      return;
+    }
+    await insertar(
+      PeriodoFiscal(
+        codigo: codigo,
+        nombre: 'Ejercicio $y',
+        fechaInicio: DateTime(y, 1, 1),
+        fechaFin: DateTime(y, 12, 31),
+        estado: EstadoPeriodo.abierto,
+        paisCodigo: pais,
+        creadoEn: DateTime.now(),
+      ),
+    );
   }
 }

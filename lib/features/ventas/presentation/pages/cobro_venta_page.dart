@@ -1200,7 +1200,8 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
   Future<void> _mostrarArqueoRapido() async {
     final repo = ref.read(cajaRepositoryProvider);
     final sesion = await repo.obtenerSesionAbierta();
-    if (sesion == null || !mounted) {
+    if (!mounted) return;
+    if (sesion == null) {
       FiscoGestNotifications.show(
         SnackBar(
           content: Text(
@@ -1212,6 +1213,7 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
       return;
     }
     final resumen = await repo.obtenerResumenSesion(sesion.id);
+    if (!mounted) return;
     final teorico = resumen.efectivoEsperado;
     final dens = <int, TextEditingController>{
       2000: TextEditingController(text: '0'),
@@ -1227,7 +1229,6 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
     };
     final obsCtrl = TextEditingController();
 
-    if (!mounted) return;
     final result = await showDialog<({double contado, String? obs})>(
       context: context,
       barrierDismissible: false,
@@ -2001,7 +2002,10 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
                                 children: [
                                   _totRow('Exento', formatRd(exento)),
                                   _totRow('Gravado', formatRd(gravado)),
-                                  _totRow(FiscalUiLabels.impuesto, formatRd(itbisLineas)),
+                                  _totRow(
+                                    FiscalUiLabels.impuesto,
+                                    formatRd(itbisLineas),
+                                  ),
                                   const Divider(height: 12),
                                   _totRow(
                                     'TOTAL',

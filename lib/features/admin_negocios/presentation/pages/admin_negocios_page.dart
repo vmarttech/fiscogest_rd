@@ -84,55 +84,65 @@ class _AdminNegociosPageState extends ConsumerState<AdminNegociosPage> {
       useSafeArea: true,
       showDragHandle: true,
       builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            8,
-            20,
-            20 + MediaQuery.viewInsetsOf(context).bottom,
+        builder: (context, setSheetState) => AnimatedPadding(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                ServicioIdioma.t(context, 'Filtros'),
-                style: AppTypography.h3,
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    ServicioIdioma.t(context, 'Filtros'),
+                    style: AppTypography.h3,
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: plan,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Plan'),
+                    items: _planes
+                        .map(
+                          (e) => DropdownMenuItem(
+                            value: e.key,
+                            child: Text(e.value),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) =>
+                        setSheetState(() => plan = value ?? ''),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: orden,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Ordenar por'),
+                    items: _ordenes
+                        .map(
+                          (e) => DropdownMenuItem(
+                            value: e.key,
+                            child: Text(e.value),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) =>
+                        setSheetState(() => orden = value ?? 'reciente'),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: () =>
+                        Navigator.pop(context, (plan: plan, orden: orden)),
+                    child: Text(ServicioIdioma.t(context, 'Aplicar filtros')),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: plan,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Plan'),
-                items: _planes
-                    .map(
-                      (e) =>
-                          DropdownMenuItem(value: e.key, child: Text(e.value)),
-                    )
-                    .toList(),
-                onChanged: (value) => setSheetState(() => plan = value ?? ''),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: orden,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Ordenar por'),
-                items: _ordenes
-                    .map(
-                      (e) =>
-                          DropdownMenuItem(value: e.key, child: Text(e.value)),
-                    )
-                    .toList(),
-                onChanged: (value) =>
-                    setSheetState(() => orden = value ?? 'reciente'),
-              ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: () =>
-                    Navigator.pop(context, (plan: plan, orden: orden)),
-                child: Text(ServicioIdioma.t(context, 'Aplicar filtros')),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -160,10 +170,10 @@ class _AdminNegociosPageState extends ConsumerState<AdminNegociosPage> {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
-            mobile ? 16 : 28,
-            20,
-            mobile ? 16 : 28,
-            32,
+            mobile ? 12 : 28,
+            mobile ? 14 : 20,
+            mobile ? 12 : 28,
+            mobile ? 24 : 32,
           ),
           child: Center(
             child: ConstrainedBox(

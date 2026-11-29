@@ -1,0 +1,9 @@
+{
+  "codigo": "ajuste_apertura",
+  "nombre_key": "acct_tpl_ajuste_apertura",
+  "evento": "saldo_apertura",
+  "requiere_impuesto": false,
+  "activa": true,
+  "apertura": true,
+  "lineas": []
+}

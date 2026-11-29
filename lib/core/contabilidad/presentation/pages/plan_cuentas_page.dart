@@ -5,7 +5,7 @@ import 'package:fiscogest_rd/core/contabilidad/domain/entities/plan_cuenta.dart'
 import 'package:fiscogest_rd/core/contabilidad/presentation/acct_strings.dart';
 import 'package:fiscogest_rd/core/dependency_injection/repository_injection.dart';
 
-/// Lista del plan de cuentas (seed multi-país). Solo lectura + desactivar hoja en F1.
+/// Lista del plan de cuentas con edición de hojas y desactivación reversible.
 class PlanCuentasPage extends StatefulWidget {
   const PlanCuentasPage({super.key});
 
@@ -37,10 +37,10 @@ class _PlanCuentasPageState extends State<PlanCuentasPage> {
     });
   }
 
-
   Future<void> _activar(PlanCuenta c) async {
-    final ok = await RepositoryInjection.instance.planCuentasRepository
-        .activar(c.id);
+    final ok = await RepositoryInjection.instance.planCuentasRepository.activar(
+      c.id,
+    );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -55,9 +55,9 @@ class _PlanCuentasPageState extends State<PlanCuentasPage> {
   Future<void> _desactivar(PlanCuenta c) async {
     if (!c.permiteMovimiento) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AcctStrings.accountGroup)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(AcctStrings.accountGroup)));
       return;
     }
     final ok = await RepositoryInjection.instance.planCuentasRepository
@@ -71,6 +71,13 @@ class _PlanCuentasPageState extends State<PlanCuentasPage> {
       ),
     );
     if (ok) _refrescar();
+  }
+
+  Future<void> _editar(PlanCuenta cuenta) async {
+    final ok = await context.push<bool>(
+      '/contabilidad/plan/editar?id=${cuenta.id}',
+    );
+    if (ok == true && mounted) _refrescar();
   }
 
   @override
@@ -101,7 +108,9 @@ class _PlanCuentasPageState extends State<PlanCuentasPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snap.hasError) {
-            return Center(child: Text('${AcctStrings.errorGeneric}: ${snap.error}'));
+            return Center(
+              child: Text('${AcctStrings.errorGeneric}: ${snap.error}'),
+            );
           }
           final items = snap.data ?? const <PlanCuenta>[];
           if (items.isEmpty) {
@@ -129,17 +138,29 @@ class _PlanCuentasPageState extends State<PlanCuentasPage> {
                   ].join(' · '),
                 ),
                 trailing: c.permiteMovimiento
-                    ? (c.activo
-                        ? IconButton(
-                            tooltip: AcctStrings.accountDeactivate,
-                            icon: const Icon(Icons.block_outlined),
-                            onPressed: () => _desactivar(c),
-                          )
-                        : IconButton(
-                            tooltip: AcctStrings.accountActive,
-                            icon: const Icon(Icons.check_circle_outline),
-                            onPressed: () => _activar(c),
-                          ))
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (c.activo)
+                            IconButton(
+                              tooltip: AcctStrings.accountEdit,
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: () => _editar(c),
+                            ),
+                          if (c.activo)
+                            IconButton(
+                              tooltip: AcctStrings.accountDeactivate,
+                              icon: const Icon(Icons.block_outlined),
+                              onPressed: () => _desactivar(c),
+                            )
+                          else
+                            IconButton(
+                              tooltip: AcctStrings.accountActive,
+                              icon: const Icon(Icons.check_circle_outline),
+                              onPressed: () => _activar(c),
+                            ),
+                        ],
+                      )
                     : null,
               );
             },

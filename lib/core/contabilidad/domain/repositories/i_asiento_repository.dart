@@ -15,6 +15,14 @@ abstract class IAsientoRepository {
     int limite = 50,
     int offset = 0,
   });
-  Future<bool> anular(int asientoId, String motivo);
+
+  /// Registra la reversa y marca el original como anulado en una sola
+  /// transacción local; no deja una reversa huérfana si algo falla.
+  Future<AsientoContable> registrarReversa({
+    required int asientoOriginalId,
+    required String motivo,
+    required AsientoContable reversa,
+    required List<LineaAsiento> lineas,
+  });
   Future<String> obtenerSiguienteNumero();
 }

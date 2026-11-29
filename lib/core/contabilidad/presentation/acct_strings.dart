@@ -62,14 +62,12 @@ class AcctStrings {
 
   // —— Periodo / errores (códigos del motor → texto UI) ——
   static const periodClosed = 'Periodo cerrado';
-  static const errorUnbalanced =
-      'El asiento no cuadra (debe distinto a haber)';
+  static const errorUnbalanced = 'El asiento no cuadra (debe distinto a haber)';
   static const errorLeafOnly =
       'Solo se puede movilizar una cuenta de último nivel';
   static const errorPeriodClosed =
       'El periodo está cerrado y no admite asientos';
-  static const errorMissingLine =
-      'La línea no tiene cuenta o monto válido';
+  static const errorMissingLine = 'La línea no tiene cuenta o monto válido';
   static const errorAccountInactive = 'La cuenta está inactiva';
   static const errorLicenseInactive =
       'Licencia inactiva o plan sin módulo contable';
@@ -88,11 +86,12 @@ class AcctStrings {
   static const booksEmpty = 'Sin movimientos en el rango';
   static const selectAccount = 'Elegir cuenta';
 
-
   // —— Alta de cuenta ——
   static const accountNew = 'Nueva cuenta hoja';
+  static const accountEdit = 'Editar cuenta';
   static const accountParent = 'Cuenta padre';
   static const accountCreated = 'Cuenta creada';
+  static const accountUpdated = 'Cuenta actualizada';
   static const accountCodeExists = 'Ya existe ese código';
   static const accountParentRequired = 'Elige una cuenta padre (grupo)';
 

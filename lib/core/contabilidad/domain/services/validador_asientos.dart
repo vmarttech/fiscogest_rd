@@ -12,6 +12,7 @@ class ValidadorAsientos {
     List<LineaAsiento> lineas, {
     DateTime? referenciaHoy,
     Map<int, PlanCuenta>? cuentasPorId,
+    bool permitirCuentasInactivas = false,
   }) {
     final errores = <String>[];
 
@@ -21,8 +22,11 @@ class ValidadorAsientos {
 
     final hoy = referenciaHoy ?? DateTime.now();
     final fechaLimite = DateTime(hoy.year, hoy.month, hoy.day);
-    final fechaAsiento =
-        DateTime(asiento.fecha.year, asiento.fecha.month, asiento.fecha.day);
+    final fechaAsiento = DateTime(
+      asiento.fecha.year,
+      asiento.fecha.month,
+      asiento.fecha.day,
+    );
     if (fechaAsiento.isAfter(fechaLimite)) {
       errores.add('acct_error_future_date');
     }
@@ -42,7 +46,7 @@ class ValidadorAsientos {
         final cuenta = cuentasPorId[linea.cuentaId];
         if (cuenta == null) {
           errores.add('acct_error_account_not_found:${linea.cuentaId}');
-        } else if (!cuenta.activo) {
+        } else if (!cuenta.activo && !permitirCuentasInactivas) {
           errores.add('acct_error_account_inactive:${cuenta.codigo}');
         } else if (!cuenta.permiteMovimiento) {
           errores.add('acct_error_account_not_leaf:${cuenta.codigo}');

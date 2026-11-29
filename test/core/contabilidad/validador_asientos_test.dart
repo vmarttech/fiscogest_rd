@@ -8,12 +8,12 @@ import 'package:fiscogest_rd/core/contabilidad/domain/services/validador_asiento
 import 'package:fiscogest_rd/core/contabilidad/data/seed/tasas_impuesto_seed.dart';
 
 AsientoContable _borrador() => AsientoContable(
-      numeroAsiento: '',
-      fecha: DateTime(2026, 6, 15),
-      concepto: 'Prueba',
-      estado: EstadoAsiento.borrador,
-      creadoEn: DateTime(2026, 6, 15),
-    );
+  numeroAsiento: '',
+  fecha: DateTime(2026, 6, 15),
+  concepto: 'Prueba',
+  estado: EstadoAsiento.borrador,
+  creadoEn: DateTime(2026, 6, 15),
+);
 
 PlanCuenta _hoja(int id, {bool activa = true, bool movimiento = true}) =>
     PlanCuenta(
@@ -62,10 +62,7 @@ void main() {
       const LineaAsiento(cuentaId: 1, debeCents: 500),
       const LineaAsiento(cuentaId: 2, haberCents: 500),
     ];
-    final plan = {
-      1: _hoja(1, movimiento: false),
-      2: _hoja(2),
-    };
+    final plan = {1: _hoja(1, movimiento: false), 2: _hoja(2)};
     final e = v.validar(_borrador(), lineas, cuentasPorId: plan);
     expect(e.any((x) => x.startsWith('acct_error_account_not_leaf')), isTrue);
   });
@@ -75,12 +72,24 @@ void main() {
       const LineaAsiento(cuentaId: 1, debeCents: 500),
       const LineaAsiento(cuentaId: 2, haberCents: 500),
     ];
-    final plan = {
-      1: _hoja(1, activa: false),
-      2: _hoja(2),
-    };
+    final plan = {1: _hoja(1, activa: false), 2: _hoja(2)};
     final e = v.validar(_borrador(), lineas, cuentasPorId: plan);
     expect(e.any((x) => x.startsWith('acct_error_account_inactive')), isTrue);
+  });
+
+  test('la reversa permite la cuenta inactiva que usó el asiento original', () {
+    final lineas = [
+      const LineaAsiento(cuentaId: 1, debeCents: 500),
+      const LineaAsiento(cuentaId: 2, haberCents: 500),
+    ];
+    final plan = {1: _hoja(1, activa: false), 2: _hoja(2)};
+    final e = v.validar(
+      _borrador(),
+      lineas,
+      cuentasPorId: plan,
+      permitirCuentasInactivas: true,
+    );
+    expect(e, isEmpty);
   });
 
   // P10 redondeo ITBIS

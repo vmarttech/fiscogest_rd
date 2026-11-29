@@ -26,6 +26,7 @@ class PlanCuentasRdSeed {
       return;
     }
     await _asegurarHojasRoles(plantilla, existentes);
+    await asegurarCatalogoRdCompleto();
   }
 
   Future<void> _sembrarCompleto(PlantillaContrapartida plantilla) async {
@@ -223,4 +224,220 @@ class PlanCuentasRdSeed {
     ));
     if (id <= 0) throw StateError('acct_error_seed_leaf_failed:$codigo');
   }
+
+  // Catalogo completo RD del plano (plano §9). Idempotente por codigo; solo
+  // inserta filas faltantes. Las cuentas de sistema no se renombran aqui.
+  Future<int> _aseguraRaizRd(
+    String codigo,
+    String nombre,
+    TipoCuenta tipo,
+    DateTime ahora,
+  ) async {
+    final existente = await _repo.obtenerPorCodigo(codigo);
+    if (existente != null) return existente.id;
+    final id = await _repo.insertar(PlanCuenta(
+      id: 0,
+      codigo: codigo,
+      nombre: nombre,
+      tipo: tipo,
+      nivel: 1,
+      permiteMovimiento: false,
+      activo: true,
+      creadoEn: ahora,
+    ));
+    if (id <= 0) throw StateError('acct_error_seed_root:$codigo');
+    return id;
+  }
+
+  Future<void> _aseguraHojaRd({
+    required String codigo,
+    required String nombre,
+    required TipoCuenta tipo,
+    required String padreCodigo,
+    required DateTime ahora,
+    bool permiteMovimiento = true,
+  }) async {
+    final existente = await _repo.obtenerPorCodigo(codigo);
+    if (existente != null) return;
+    final padre = await _repo.obtenerPorCodigo(padreCodigo);
+    if (padre == null || padre.id <= 0) {
+      throw StateError('acct_error_seed_parent:$padreCodigo');
+    }
+    final id = await _repo.insertar(PlanCuenta(
+      id: 0,
+      codigo: codigo,
+      nombre: nombre,
+      tipo: tipo,
+      padreId: padre.id,
+      nivel: 2,
+      permiteMovimiento: permiteMovimiento,
+      activo: true,
+      creadoEn: ahora,
+    ));
+    if (id <= 0) throw StateError('acct_error_seed_leaf:$codigo');
+  }
+
+  Future<void> asegurarCatalogoRdCompleto() async {
+    final ahora = DateTime.now();
+    await _aseguraRaizRd('1', 'ACTIVO', TipoCuenta.activo, ahora);
+    await _aseguraRaizRd('2', 'PASIVO', TipoCuenta.pasivo, ahora);
+    await _aseguraRaizRd('3', 'PATRIMONIO', TipoCuenta.patrimonio, ahora);
+    await _aseguraRaizRd('4', 'INGRESOS', TipoCuenta.ingreso, ahora);
+    await _aseguraRaizRd('5', 'GASTOS', TipoCuenta.gasto, ahora);
+    await _aseguraRaizRd('7', 'CUENTAS DE ORDEN', TipoCuenta.resultado, ahora);
+
+    await _aseguraHojaRd(
+      codigo: '1.101',
+      nombre: 'Caja chica',
+      tipo: TipoCuenta.activo,
+      padreCodigo: '1',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '1.102',
+      nombre: 'Bancos',
+      tipo: TipoCuenta.activo,
+      padreCodigo: '1',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '1.103',
+      nombre: 'Cuentas por cobrar - Clientes',
+      tipo: TipoCuenta.activo,
+      padreCodigo: '1',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '1.104',
+      nombre: 'Anticipos a proveedores',
+      tipo: TipoCuenta.activo,
+      padreCodigo: '1',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '1.201',
+      nombre: 'Equipo de transporte',
+      tipo: TipoCuenta.activo,
+      padreCodigo: '1',
+      ahora: ahora,
+    );
+
+    await _aseguraHojaRd(
+      codigo: '2.101',
+      nombre: 'Cuentas por pagar - Proveedores',
+      tipo: TipoCuenta.pasivo,
+      padreCodigo: '2',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '2.102',
+      nombre: 'ITBIS por pagar',
+      tipo: TipoCuenta.pasivo,
+      padreCodigo: '2',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '2.103',
+      nombre: 'ITBIS retenido por terceros',
+      tipo: TipoCuenta.pasivo,
+      padreCodigo: '2',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '2.104',
+      nombre: 'ISR retenido por pagar',
+      tipo: TipoCuenta.pasivo,
+      padreCodigo: '2',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '2.201',
+      nombre: 'Prestamos por pagar',
+      tipo: TipoCuenta.pasivo,
+      padreCodigo: '2',
+      ahora: ahora,
+    );
+
+    await _aseguraHojaRd(
+      codigo: '3.101',
+      nombre: 'Capital / Aportes',
+      tipo: TipoCuenta.patrimonio,
+      padreCodigo: '3',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '3.901',
+      nombre: 'Utilidades retenidas',
+      tipo: TipoCuenta.patrimonio,
+      padreCodigo: '3',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '3.990',
+      nombre: 'Resultado del ejercicio',
+      tipo: TipoCuenta.patrimonio,
+      padreCodigo: '3',
+      ahora: ahora,
+      permiteMovimiento: false,
+    );
+
+    await _aseguraHojaRd(
+      codigo: '4.101',
+      nombre: 'Ingresos por servicios (suscripciones)',
+      tipo: TipoCuenta.ingreso,
+      padreCodigo: '4',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '4.102',
+      nombre: 'Ingresos por licencias y tokens',
+      tipo: TipoCuenta.ingreso,
+      padreCodigo: '4',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '4.901',
+      nombre: 'Otros ingresos',
+      tipo: TipoCuenta.ingreso,
+      padreCodigo: '4',
+      ahora: ahora,
+    );
+
+    await _aseguraHojaRd(
+      codigo: '5.101',
+      nombre: 'Gastos operativos',
+      tipo: TipoCuenta.gasto,
+      padreCodigo: '5',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '5.201',
+      nombre: 'Comisiones y pasarelas de pago',
+      tipo: TipoCuenta.gasto,
+      padreCodigo: '5',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '5.301',
+      nombre: 'Conductores y mano de obra',
+      tipo: TipoCuenta.gasto,
+      padreCodigo: '5',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '5.401',
+      nombre: 'Depreciacion',
+      tipo: TipoCuenta.gasto,
+      padreCodigo: '5',
+      ahora: ahora,
+    );
+    await _aseguraHojaRd(
+      codigo: '5.901',
+      nombre: 'Gastos varios',
+      tipo: TipoCuenta.gasto,
+      padreCodigo: '5',
+      ahora: ahora,
+    );
+  }
+
 }

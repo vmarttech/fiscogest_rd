@@ -1,0 +1,12 @@
+{
+  "codigo": "gasto_operativo",
+  "nombre_key": "acct_tpl_gasto_operativo",
+  "evento": "gasto_operativo",
+  "requiere_impuesto": true,
+  "activa": true,
+  "lineas": [
+    {"lado": "debe", "cuenta": "5.101", "regla": "base"},
+    {"lado": "debe", "cuenta": "2.103", "regla": "itbis", "tasa": 1800},
+    {"lado": "haber", "cuenta": "1.102", "regla": "total"}
+  ]
+}

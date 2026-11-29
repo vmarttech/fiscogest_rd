@@ -1,0 +1,9 @@
+{
+  "codigo": "reverso_manual",
+  "nombre_key": "acct_tpl_reverso_manual",
+  "evento": "reverso_asiento",
+  "requiere_impuesto": false,
+  "activa": true,
+  "reverso": true,
+  "lineas": []
+}

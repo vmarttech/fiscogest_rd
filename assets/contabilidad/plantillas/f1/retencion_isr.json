@@ -1,0 +1,12 @@
+{
+  "codigo": "retencion_isr",
+  "nombre_key": "acct_tpl_retencion_isr",
+  "evento": "retencion_isr",
+  "requiere_impuesto": false,
+  "activa": true,
+  "lineas": [
+    {"lado": "debe", "cuenta": "5.101", "regla": "total"},
+    {"lado": "haber", "cuenta": "1.102", "regla": "neto"},
+    {"lado": "haber", "cuenta": "2.104", "regla": "isr"}
+  ]
+}

@@ -10,6 +10,7 @@ import 'package:fiscogest_rd/core/contabilidad/presentation/pages/libro_mayor_pa
 import 'package:fiscogest_rd/core/contabilidad/presentation/pages/nuevo_asiento_page.dart';
 import 'package:fiscogest_rd/core/contabilidad/presentation/pages/plan_cuentas_page.dart';
 import 'package:fiscogest_rd/core/dependency_injection/repository_injection.dart';
+import 'package:fiscogest_rd/core/contabilidad/presentation/pages/settings/f1_atajos_card.dart';
 
 class ContabilidadHomePage extends StatefulWidget {
   const ContabilidadHomePage({super.key});
@@ -67,6 +68,7 @@ class _ContabilidadHomePageState extends State<ContabilidadHomePage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+        const F1AtajosCard(),
           Text(
             AcctStrings.homeSubtitle,
             style: Theme.of(context).textTheme.bodyMedium,

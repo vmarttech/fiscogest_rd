@@ -121,7 +121,7 @@ class _AlmacenesPageState extends ConsumerState<AlmacenesPage> {
                               width: double.infinity,
                               height: 48,
                               child: FilledButton.icon(
-                                onPressed: () => _formulario(context),
+                                onPressed: () => _formulario(),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: Theme.of(
                                     context,
@@ -138,7 +138,9 @@ class _AlmacenesPageState extends ConsumerState<AlmacenesPage> {
                                     context,
                                     'Añadir Nuevo Almacén',
                                   ),
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ),
@@ -168,7 +170,7 @@ class _AlmacenesPageState extends ConsumerState<AlmacenesPage> {
                                     ),
                                   ),
                                   FilledButton.icon(
-                                    onPressed: () => _formulario(context),
+                                    onPressed: () => _formulario(),
                                     style: FilledButton.styleFrom(
                                       backgroundColor: Theme.of(
                                         context,
@@ -805,7 +807,7 @@ class _AlmacenesPageState extends ConsumerState<AlmacenesPage> {
                     icon: const Icon(Icons.more_vert, color: _muted2, size: 20),
                     onSelected: (v) async {
                       if (v == 'editar') {
-                        await _formulario(context, existente: a);
+                        await _formulario(existente: a);
                       } else if (v == 'principal' && a.id != null) {
                         await ref
                             .read(almacenesControllerProvider.notifier)
@@ -876,7 +878,7 @@ class _AlmacenesPageState extends ConsumerState<AlmacenesPage> {
                             ),
                             onSelected: (v) async {
                               if (v == 'editar') {
-                                await _formulario(context, existente: a);
+                                await _formulario(existente: a);
                               } else if (v == 'principal' && a.id != null) {
                                 await ref
                                     .read(almacenesControllerProvider.notifier)
@@ -1028,7 +1030,7 @@ class _AlmacenesPageState extends ConsumerState<AlmacenesPage> {
                 FilledButton.icon(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    _formulario(context, existente: a);
+                    _formulario(existente: a);
                   },
                   style: FilledButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
@@ -1084,7 +1086,7 @@ class _AlmacenesPageState extends ConsumerState<AlmacenesPage> {
     );
   }
 
-  Future<void> _formulario(BuildContext context, {Almacen? existente}) async {
+  Future<void> _formulario({Almacen? existente}) async {
     final codigoCtrl = TextEditingController(text: existente?.codigo ?? '');
     final nombreCtrl = TextEditingController(text: existente?.nombre ?? '');
     final dirCtrl = TextEditingController(text: existente?.direccion ?? '');
@@ -1181,7 +1183,7 @@ class _AlmacenesPageState extends ConsumerState<AlmacenesPage> {
         );
       },
     );
-    if (ok != true) return;
+    if (!mounted || ok != true) return;
     final codigo = codigoCtrl.text.trim();
     final nombre = nombreCtrl.text.trim();
     if (codigo.isEmpty || nombre.isEmpty) {
@@ -1215,10 +1217,12 @@ class _AlmacenesPageState extends ConsumerState<AlmacenesPage> {
               activo: activo,
             ),
           );
+      if (!mounted) return;
       FiscoGestNotifications.show(
         SnackBar(content: Text(ServicioIdioma.t(context, 'Almacén guardado'))),
       );
     } catch (e) {
+      if (!mounted) return;
       FiscoGestNotifications.show(
         SnackBar(content: Text('$e'), backgroundColor: AppColors.error),
       );

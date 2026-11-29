@@ -1,0 +1,11 @@
+{
+  "codigo": "pago_proveedor",
+  "nombre_key": "acct_tpl_pago_proveedor",
+  "evento": "pago_proveedor",
+  "requiere_impuesto": false,
+  "activa": true,
+  "lineas": [
+    {"lado": "debe", "cuenta": "2.101", "regla": "total"},
+    {"lado": "haber", "cuenta": "1.102", "regla": "total"}
+  ]
+}

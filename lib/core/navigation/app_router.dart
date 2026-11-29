@@ -113,6 +113,9 @@ import 'package:fiscogest_rd/core/contabilidad/presentation/pages/libro_diario_p
 import 'package:fiscogest_rd/core/contabilidad/presentation/pages/nuevo_asiento_page.dart';
 import 'package:fiscogest_rd/core/contabilidad/presentation/pages/plan_cuentas_page.dart';
 import 'package:fiscogest_rd/core/contabilidad/presentation/pages/nueva_cuenta_page.dart';
+import 'package:fiscogest_rd/core/contabilidad/presentation/pages/settings/periodos_f1_page.dart';
+import 'package:fiscogest_rd/core/contabilidad/presentation/pages/settings/cajas_f1_page.dart';
+import 'package:fiscogest_rd/core/contabilidad/presentation/pages/settings/apertura_f1_page.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -521,7 +524,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
-GoRoute(
+      GoRoute(
         path: '/creditos',
         name: CreditoInicioPage.routeName,
         builder: (_, __) => const AppShell(child: CreditoInicioPage()),
@@ -907,6 +910,15 @@ GoRoute(
             builder: (_, __) => const AppShell(child: NuevaCuentaPage()),
           ),
           GoRoute(
+            path: 'plan/editar',
+            name: 'contabilidad-cuenta-editar',
+            builder: (_, state) {
+              final id =
+                  int.tryParse(state.uri.queryParameters['id'] ?? '') ?? 0;
+              return AppShell(child: NuevaCuentaPage(cuentaId: id));
+            },
+          ),
+          GoRoute(
             path: 'asientos/nuevo',
             name: NuevoAsientoPage.routeName,
             builder: (_, __) => const AppShell(child: NuevoAsientoPage()),
@@ -915,7 +927,8 @@ GoRoute(
             path: 'asientos/detalle',
             name: DetalleAsientoPage.routeName,
             builder: (context, state) {
-              final id = int.tryParse(state.uri.queryParameters['id'] ?? '') ?? 0;
+              final id =
+                  int.tryParse(state.uri.queryParameters['id'] ?? '') ?? 0;
               return AppShell(child: DetalleAsientoPage(asientoId: id));
             },
           ),
@@ -932,9 +945,24 @@ GoRoute(
           GoRoute(
             path: 'balance',
             name: BalanceComprobacionPage.routeName,
-            builder: (_, __) => const AppShell(child: BalanceComprobacionPage()),
+            builder: (_, __) =>
+                const AppShell(child: BalanceComprobacionPage()),
           ),
-
+          GoRoute(
+            path: 'periods',
+            name: 'contabilidad-periods-f1',
+            builder: (_, __) => const AppShell(child: PeriodosF1Page()),
+          ),
+          GoRoute(
+            path: 'cajas',
+            name: 'contabilidad-cajas-f1',
+            builder: (_, __) => const AppShell(child: CajasF1Page()),
+          ),
+          GoRoute(
+            path: 'apertura',
+            name: 'contabilidad-apertura-f1',
+            builder: (_, __) => const AppShell(child: AperturaF1Page()),
+          ),
         ],
       ),
       GoRoute(
@@ -959,7 +987,9 @@ GoRoute(
         path: '/nomina/prestaciones',
         name: PrestacionesPage.routeName,
         builder: (_, state) {
-          final id = int.tryParse(state.uri.queryParameters['empleadoId'] ?? '');
+          final id = int.tryParse(
+            state.uri.queryParameters['empleadoId'] ?? '',
+          );
           return AppShell(child: PrestacionesPage(empleadoId: id));
         },
       ),

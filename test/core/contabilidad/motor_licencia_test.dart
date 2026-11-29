@@ -6,6 +6,9 @@ import 'package:fiscogest_rd/core/contabilidad/domain/enums/estado_asiento.dart'
 import 'package:fiscogest_rd/core/contabilidad/domain/enums/tipo_cuenta.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/repositories/i_asiento_repository.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/repositories/i_plan_cuentas_repository.dart';
+import 'package:fiscogest_rd/core/contabilidad/domain/repositories/i_periodo_fiscal_repository.dart';
+import 'package:fiscogest_rd/core/contabilidad/domain/entities/periodo_fiscal.dart';
+import 'package:fiscogest_rd/core/contabilidad/domain/enums/estado_periodo.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/services/motor_partida_doble.dart';
 
 class _FakeAsientoRepo implements IAsientoRepository {
@@ -19,7 +22,13 @@ class _FakeAsientoRepo implements IAsientoRepository {
     List<LineaAsiento> lineas,
   ) async {
     final id = _seq++;
-    final saved = asiento.copyWith(id: id);
+    final saved = asiento.copyWith(
+      id: id,
+      numeroAsiento: asiento.numeroAsiento.isEmpty
+          ? 'AS-${id.toString().padLeft(6, '0')}'
+          : asiento.numeroAsiento,
+      lineas: lineas,
+    );
     _cab[id] = saved;
     _lin[id] = lineas;
     return saved;
@@ -37,11 +46,27 @@ class _FakeAsientoRepo implements IAsientoRepository {
       'AS-${_seq.toString().padLeft(4, '0')}';
 
   @override
-  Future<bool> anular(int asientoId, String motivo) async {
-    final a = _cab[asientoId];
-    if (a == null) return false;
-    _cab[asientoId] = a.copyWith(estado: EstadoAsiento.anulado);
-    return true;
+  Future<AsientoContable> registrarReversa({
+    required int asientoOriginalId,
+    required String motivo,
+    required AsientoContable reversa,
+    required List<LineaAsiento> lineas,
+  }) async {
+    final original = _cab[asientoOriginalId];
+    if (original == null || original.estado != EstadoAsiento.contabilizado) {
+      throw StateError('acct_error_void_requires_posted');
+    }
+    final id = _seq++;
+    final saved = reversa.copyWith(
+      id: id,
+      numeroAsiento: 'AS-${id.toString().padLeft(6, '0')}',
+      lineas: lineas,
+      estado: EstadoAsiento.contabilizado,
+    );
+    _cab[id] = saved;
+    _lin[id] = lineas;
+    _cab[asientoOriginalId] = original.copyWith(estado: EstadoAsiento.anulado);
+    return saved;
   }
 
   @override
@@ -69,6 +94,34 @@ class _FakeAsientoRepo implements IAsientoRepository {
     }
     return list;
   }
+}
+
+class _FakePeriodoRepo implements IPeriodoFiscalRepository {
+  @override
+  Future<PeriodoFiscal?> periodoAbiertoQueContiene(
+    DateTime fecha, {
+    String? paisCodigo,
+  }) async => PeriodoFiscal(
+    codigo: 'TEST-2026',
+    nombre: 'Prueba',
+    fechaInicio: DateTime(2000),
+    fechaFin: DateTime(2100),
+    estado: EstadoPeriodo.abierto,
+    paisCodigo: paisCodigo ?? 'DO',
+    creadoEn: DateTime(2026),
+  );
+
+  @override
+  Future<List<PeriodoFiscal>> listar({String? paisCodigo}) async => [];
+
+  @override
+  Future<int> insertar(PeriodoFiscal periodo) async => 1;
+
+  @override
+  Future<bool> cerrar(int periodoId) async => true;
+
+  @override
+  Future<void> asegurarPeriodoAnualActual(String paisCodigo) async {}
 }
 
 class _FakePlanRepo implements IPlanCuentasRepository {
@@ -129,27 +182,37 @@ class _FakePlanRepo implements IPlanCuentasRepository {
   Future<bool> desactivar(int cuentaId) async => true;
 
   @override
+  Future<bool> activar(int cuentaId) async {
+    final cuenta = _m[cuentaId];
+    if (cuenta == null) return false;
+
+    _m[cuentaId] = cuenta.copyWith(activo: true);
+    return true;
+  }
+
+  @override
   Future<void> inicializarPlan(List<PlanCuenta> planCuentas) async {}
 }
 
 AsientoContable _borrador() => AsientoContable(
-      numeroAsiento: '',
-      fecha: DateTime(2026, 6, 15),
-      concepto: 'Prueba licencia',
-      estado: EstadoAsiento.borrador,
-      creadoEn: DateTime(2026, 6, 15),
-    );
+  numeroAsiento: '',
+  fecha: DateTime(2026, 6, 15),
+  concepto: 'Prueba licencia',
+  estado: EstadoAsiento.borrador,
+  creadoEn: DateTime(2026, 6, 15),
+);
 
 List<LineaAsiento> _lineasCuadradas() => const [
-      LineaAsiento(cuentaId: 1, debeCents: 10000, haberCents: 0),
-      LineaAsiento(cuentaId: 2, debeCents: 0, haberCents: 10000),
-    ];
+  LineaAsiento(cuentaId: 1, debeCents: 10000, haberCents: 0),
+  LineaAsiento(cuentaId: 2, debeCents: 0, haberCents: 10000),
+];
 
 void main() {
   test('P-L1 sin callback → acct_error_license_inactive', () async {
     final motor = MotorPartidaDoble(
       _FakeAsientoRepo(),
       planCuentas: _FakePlanRepo(),
+      periodos: _FakePeriodoRepo(),
     );
     expect(
       () => motor.registrar(asiento: _borrador(), lineas: _lineasCuadradas()),
@@ -167,6 +230,7 @@ void main() {
     final motor = MotorPartidaDoble(
       _FakeAsientoRepo(),
       planCuentas: _FakePlanRepo(),
+      periodos: _FakePeriodoRepo(),
       verificarLicencia: () async => false,
     );
     expect(
@@ -185,6 +249,7 @@ void main() {
     final motor = MotorPartidaDoble(
       _FakeAsientoRepo(),
       planCuentas: _FakePlanRepo(),
+      periodos: _FakePeriodoRepo(),
       verificarLicencia: () async => true,
     );
     final reg = await motor.registrar(
@@ -201,6 +266,7 @@ void main() {
     final motorOk = MotorPartidaDoble(
       repo,
       planCuentas: _FakePlanRepo(),
+      periodos: _FakePeriodoRepo(),
       verificarLicencia: () async => true,
     );
     final reg = await motorOk.registrar(
@@ -211,6 +277,7 @@ void main() {
     final motorNo = MotorPartidaDoble(
       repo,
       planCuentas: _FakePlanRepo(),
+      periodos: _FakePeriodoRepo(),
       verificarLicencia: () async => false,
     );
     expect(
@@ -222,6 +289,34 @@ void main() {
           contains('acct_error_license_inactive'),
         ),
       ),
+    );
+  });
+
+  test('P8 reversa y anulación se registran juntas, y no se repiten', () async {
+    final repo = _FakeAsientoRepo();
+    final motor = MotorPartidaDoble(
+      repo,
+      planCuentas: _FakePlanRepo(),
+      periodos: _FakePeriodoRepo(),
+      verificarLicencia: () async => true,
+    );
+    final original = await motor.registrar(
+      asiento: _borrador(),
+      lineas: _lineasCuadradas(),
+    );
+
+    final reversa = await motor.anular(original.id, 'Corrección');
+
+    expect(reversa.estado, EstadoAsiento.contabilizado);
+    expect(reversa.lineas.first.debeCents, 0);
+    expect(reversa.lineas.first.haberCents, 10000);
+    expect(
+      (await repo.obtenerPorId(original.id))?.estado,
+      EstadoAsiento.anulado,
+    );
+    await expectLater(
+      motor.anular(original.id, 'Segundo intento'),
+      throwsA(isA<StateError>()),
     );
   });
 }

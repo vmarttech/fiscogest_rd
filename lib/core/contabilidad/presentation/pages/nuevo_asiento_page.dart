@@ -42,10 +42,9 @@ class _NuevoAsientoPageState extends State<NuevoAsientoPage> {
   Future<void> _cargarHojas() async {
     final arbol = await RepositoryInjection.instance.planCuentasRepository
         .obtenerArbolCompleto();
+    if (!mounted) return;
     setState(() {
-      _hojas = arbol
-          .where((c) => c.activo && c.permiteMovimiento)
-          .toList()
+      _hojas = arbol.where((c) => c.activo && c.permiteMovimiento).toList()
         ..sort((a, b) => a.codigo.compareTo(b.codigo));
       _cargandoCuentas = false;
     });
@@ -77,11 +76,13 @@ class _NuevoAsientoPageState extends State<NuevoAsientoPage> {
           throw StateError('acct_error_invalid_line');
         }
         if (debe == 0 && haber == 0) continue;
-        lineas.add(LineaAsiento(
-          cuentaId: d.cuentaId!,
-          debeCents: debe,
-          haberCents: haber,
-        ));
+        lineas.add(
+          LineaAsiento(
+            cuentaId: d.cuentaId!,
+            debeCents: debe,
+            haberCents: haber,
+          ),
+        );
       }
       final ahora = DateTime.now();
       final asiento = AsientoContable(
@@ -91,16 +92,17 @@ class _NuevoAsientoPageState extends State<NuevoAsientoPage> {
         estado: EstadoAsiento.borrador,
         creadoEn: ahora,
       );
-      final reg = await RepositoryInjection.instance.motorPartidaDoble.registrar(
-        asiento: asiento,
-        lineas: lineas,
-      );
+      final reg = await RepositoryInjection.instance.motorPartidaDoble
+          .registrar(asiento: asiento, lineas: lineas);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${AcctStrings.entrySaved}: ${reg.numeroAsiento}')),
+        SnackBar(
+          content: Text('${AcctStrings.entrySaved}: ${reg.numeroAsiento}'),
+        ),
       );
       Navigator.of(context).pop(true);
     } catch (e) {
+      if (!mounted) return;
       final msg = e.toString();
       String ui = AcctStrings.errorGeneric;
       for (final part in msg.split(RegExp(r'[:|]'))) {
@@ -166,8 +168,10 @@ class _NuevoAsientoPageState extends State<NuevoAsientoPage> {
                   },
                 ),
                 const Divider(),
-                Text(AcctStrings.entryLines,
-                    style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  AcctStrings.entryLines,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(height: 8),
                 ...List.generate(_lineas.length, (i) {
                   final d = _lineas[i];
@@ -189,8 +193,10 @@ class _NuevoAsientoPageState extends State<NuevoAsientoPage> {
                                 .map(
                                   (c) => DropdownMenuItem(
                                     value: c.id,
-                                    child: Text('${c.codigo} ${c.nombre}',
-                                        overflow: TextOverflow.ellipsis),
+                                    child: Text(
+                                      '${c.codigo} ${c.nombre}',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                                 )
                                 .toList(),
@@ -204,7 +210,8 @@ class _NuevoAsientoPageState extends State<NuevoAsientoPage> {
                                   controller: d.debeCtrl,
                                   keyboardType:
                                       const TextInputType.numberWithOptions(
-                                          decimal: true),
+                                        decimal: true,
+                                      ),
                                   inputFormatters: [
                                     FilteringTextInputFormatter.allow(
                                       RegExp(r'[0-9.,]'),
@@ -229,7 +236,8 @@ class _NuevoAsientoPageState extends State<NuevoAsientoPage> {
                                   controller: d.haberCtrl,
                                   keyboardType:
                                       const TextInputType.numberWithOptions(
-                                          decimal: true),
+                                        decimal: true,
+                                      ),
                                   inputFormatters: [
                                     FilteringTextInputFormatter.allow(
                                       RegExp(r'[0-9.,]'),
@@ -274,7 +282,12 @@ class _NuevoAsientoPageState extends State<NuevoAsientoPage> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 8),
-                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 16),
                 FilledButton(

@@ -13,15 +13,15 @@ import 'package:fiscogest_rd/core/contabilidad/domain/services/validador_asiento
 class MotorPartidaDoble {
   MotorPartidaDoble(
     this._repo, {
-    IPlanCuentasRepository? planCuentas,
-    IPeriodoFiscalRepository? periodos,
+    required IPlanCuentasRepository planCuentas,
+    required IPeriodoFiscalRepository periodos,
     this.verificarLicencia,
-  })  : _planCuentas = planCuentas,
-        _periodos = periodos;
+  }) : _planCuentas = planCuentas,
+       _periodos = periodos;
 
   final IAsientoRepository _repo;
-  final IPlanCuentasRepository? _planCuentas;
-  final IPeriodoFiscalRepository? _periodos;
+  final IPlanCuentasRepository _planCuentas;
+  final IPeriodoFiscalRepository _periodos;
 
   /// Si es null o devuelve false, no se permiten altas/anulaciones.
   final Future<bool> Function()? verificarLicencia;
@@ -38,22 +38,18 @@ class MotorPartidaDoble {
     }
   }
 
-  Future<Map<int, PlanCuenta>?> _cargarCuentas(List<LineaAsiento> lineas) async {
-    final plan = _planCuentas;
-    if (plan == null) return null;
+  Future<Map<int, PlanCuenta>> _cargarCuentas(List<LineaAsiento> lineas) async {
     final mapa = <int, PlanCuenta>{};
     for (final l in lineas) {
       if (mapa.containsKey(l.cuentaId)) continue;
-      final c = await plan.obtenerPorId(l.cuentaId);
+      final c = await _planCuentas.obtenerPorId(l.cuentaId);
       if (c != null) mapa[c.id] = c;
     }
     return mapa;
   }
 
   Future<void> _assertPeriodoAbierto(DateTime fecha) async {
-    final periodos = _periodos;
-    if (periodos == null) return;
-    final p = await periodos.periodoAbiertoQueContiene(
+    final p = await _periodos.periodoAbiertoQueContiene(
       fecha,
       paisCodigo: ContabilidadPaisConfig.paisCodigo,
     );
@@ -71,8 +67,11 @@ class MotorPartidaDoble {
     await _assertLicencia();
 
     final cuentas = await _cargarCuentas(lineas);
-    final errores =
-        ValidadorAsientos().validar(asiento, lineas, cuentasPorId: cuentas);
+    final errores = ValidadorAsientos().validar(
+      asiento,
+      lineas,
+      cuentasPorId: cuentas,
+    );
     if (errores.isNotEmpty) {
       throw Exception('acct_error_validation_failed:${errores.join('|')}');
     }
@@ -86,17 +85,9 @@ class MotorPartidaDoble {
       throw ArgumentError('acct_error_already_voided');
     }
 
-    var numero = asiento.numeroAsiento.trim();
-    if (numero.isEmpty) {
-      numero = (await _repo.obtenerSiguienteNumero()).trim();
-    }
-    if (numero.isEmpty) {
-      throw StateError('acct_error_sequence_failed');
-    }
-
     final finalizado = asiento.copyWith(
-      numeroAsiento: numero,
       estado: EstadoAsiento.contabilizado,
+      lineas: lineas,
     );
     return _repo.registrar(finalizado, lineas);
   }
@@ -147,12 +138,35 @@ class MotorPartidaDoble {
         .toList();
 
     final ahora = DateTime.now();
-    final reversa = await registrar(
-      asiento: AsientoContable(
+    final cuentasReversa = await _cargarCuentas(lineasReversa);
+    final erroresReversa = ValidadorAsientos().validar(
+      AsientoContable(
         numeroAsiento: '',
         fecha: ahora,
         concepto: 'REVERSA AS ${existente.numeroAsiento}: $motivoLimpio',
         estado: EstadoAsiento.borrador,
+        creadoEn: ahora,
+      ),
+      lineasReversa,
+      cuentasPorId: cuentasReversa,
+      // La cuenta puede haberse inactivado después del asiento original; la
+      // reversa debe seguir siendo posible para conservar la pista de auditoría.
+      permitirCuentasInactivas: true,
+    );
+    if (erroresReversa.isNotEmpty) {
+      throw StateError(
+        'acct_error_validation_failed:${erroresReversa.join('|')}',
+      );
+    }
+    await _assertPeriodoAbierto(ahora);
+    return _repo.registrarReversa(
+      asientoOriginalId: asientoId,
+      motivo: motivoLimpio,
+      reversa: AsientoContable(
+        numeroAsiento: '',
+        fecha: ahora,
+        concepto: 'REVERSA AS ${existente.numeroAsiento}: $motivoLimpio',
+        estado: EstadoAsiento.contabilizado,
         documentoOrigen: existente.numeroAsiento,
         tipoOrigen: 'reversa',
         referenciaId: existente.id,
@@ -160,11 +174,5 @@ class MotorPartidaDoble {
       ),
       lineas: lineasReversa,
     );
-
-    final ok = await _repo.anular(asientoId, motivoLimpio);
-    if (!ok) {
-      throw StateError('acct_error_void_mark_failed:$asientoId');
-    }
-    return reversa;
   }
 }

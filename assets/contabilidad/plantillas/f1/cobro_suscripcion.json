@@ -1,0 +1,12 @@
+{
+  "codigo": "cobro_suscripcion",
+  "nombre_key": "acct_tpl_cobro_suscripcion",
+  "evento": "pago_suscripcion",
+  "requiere_impuesto": true,
+  "activa": true,
+  "lineas": [
+    {"lado": "debe", "cuenta": "1.102", "regla": "total"},
+    {"lado": "haber", "cuenta": "4.101", "regla": "base"},
+    {"lado": "haber", "cuenta": "2.102", "regla": "itbis", "tasa": 1800}
+  ]
+}
