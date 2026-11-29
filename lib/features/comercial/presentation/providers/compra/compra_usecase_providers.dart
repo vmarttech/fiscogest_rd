@@ -16,14 +16,18 @@ import 'package:fiscogest_rd/features/comercial/domain/usecases/compra/anular_co
 
 final calcularTotalesCompraUseCaseProvider =
     Provider<CalcularTotalesCompraUseCase>((Ref ref) {
-      // Lee config si el provider existe; si no, 18%
-      bool simplificado = false;
+      // modoSimplificado → 0%; si no, impuestoPorcentaje de Configuración.
+      double tasa = 0.18;
       try {
-        // Ajusta el nombre del provider si en tu proyecto es otro:
         final cfg = ref.watch(configuracionControllerProvider).valueOrNull;
-        simplificado = cfg?.modoSimplificado ?? false;
+        if (cfg?.modoSimplificado == true) {
+          tasa = 0.0;
+        } else {
+          final pct = cfg?.impuestoPorcentaje ?? 18.0;
+          tasa = pct > 1 ? pct / 100.0 : pct;
+        }
       } catch (_) {}
-      return CalcularTotalesCompraUseCase(tasaItbis: simplificado ? 0.0 : 0.18);
+      return CalcularTotalesCompraUseCase(tasaItbis: tasa);
     });
 
 final listadoComprasProvider = FutureProvider.autoDispose<List<Compra>>((

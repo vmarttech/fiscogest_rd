@@ -34,8 +34,8 @@ void main() {
   // P1
   test('P1 asiento balanceado válido', () {
     final lineas = [
-      LineaAsiento(cuentaId: 1, debeCents: 10000),
-      LineaAsiento(cuentaId: 2, haberCents: 10000),
+      const LineaAsiento(cuentaId: 1, debeCents: 10000),
+      const LineaAsiento(cuentaId: 2, haberCents: 10000),
     ];
     expect(v.validar(_borrador(), lineas), isEmpty);
   });
@@ -43,8 +43,8 @@ void main() {
   // P2
   test('P2 desbalanceado → acct_error_unbalanced', () {
     final lineas = [
-      LineaAsiento(cuentaId: 1, debeCents: 10000),
-      LineaAsiento(cuentaId: 2, haberCents: 9000),
+      const LineaAsiento(cuentaId: 1, debeCents: 10000),
+      const LineaAsiento(cuentaId: 2, haberCents: 9000),
     ];
     final e = v.validar(_borrador(), lineas);
     expect(e.any((x) => x.startsWith('acct_error_unbalanced')), isTrue);
@@ -52,15 +52,15 @@ void main() {
 
   // P3
   test('P3 debe y haber en misma línea inválida', () {
-    final mala = LineaAsiento(cuentaId: 1, debeCents: 100, haberCents: 100);
+    const mala = LineaAsiento(cuentaId: 1, debeCents: 100, haberCents: 100);
     expect(mala.esValida, isFalse);
   });
 
   // P4 / P5
   test('P4 cuenta no hoja rechazada', () {
     final lineas = [
-      LineaAsiento(cuentaId: 1, debeCents: 500),
-      LineaAsiento(cuentaId: 2, haberCents: 500),
+      const LineaAsiento(cuentaId: 1, debeCents: 500),
+      const LineaAsiento(cuentaId: 2, haberCents: 500),
     ];
     final plan = {
       1: _hoja(1, movimiento: false),
@@ -72,8 +72,8 @@ void main() {
 
   test('P5 cuenta inactiva rechazada', () {
     final lineas = [
-      LineaAsiento(cuentaId: 1, debeCents: 500),
-      LineaAsiento(cuentaId: 2, haberCents: 500),
+      const LineaAsiento(cuentaId: 1, debeCents: 500),
+      const LineaAsiento(cuentaId: 2, haberCents: 500),
     ];
     final plan = {
       1: _hoja(1, activa: false),

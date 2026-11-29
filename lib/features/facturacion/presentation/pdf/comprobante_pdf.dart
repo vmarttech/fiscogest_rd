@@ -14,6 +14,7 @@ import 'package:fiscogest_rd/features/configuracion/domain/entities/configuracio
 import 'package:fiscogest_rd/features/ventas/domain/entities/detalle_venta.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
 import 'package:fiscogest_rd/features/impuestos/domain/services/resolver_tasa_itbis.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 import 'package:fiscogest_rd/features/e_cf/domain/enums/ambiente_dgii.dart';
 import 'package:fiscogest_rd/features/e_cf/domain/services/codigo_seguridad_ecf.dart';
 
@@ -626,8 +627,11 @@ class ComprobantePdf {
     required String formaPago,
     double costoEnvio = 0,
     double montoDescuento = 0,
-    String etiquetaItbis = 'ITBIS',
+    String? etiquetaItbis,
   }) {
+    final etiq = (etiquetaItbis == null || etiquetaItbis.isEmpty)
+        ? FiscalUiLabels.impuesto
+        : etiquetaItbis;
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
@@ -643,7 +647,7 @@ class ComprobantePdf {
               if ((_empresa?.modoSimplificado != true) &&
                   (_empresa?.docMostrarItbisDesglose ?? true))
                 pw.Text(
-                  '$etiquetaItbis discriminado en esta factura.',
+                  '$etiq discriminado en esta factura.',
                   style: const pw.TextStyle(
                     fontSize: 8,
                     color: PdfColors.grey700,
@@ -668,7 +672,7 @@ class ComprobantePdf {
                   _totalRow('Descuento', '- ${_money(montoDescuento)}'),
                 if (costoEnvio > 0.001)
                   _totalRow('Envío / delivery', _money(costoEnvio)),
-                _totalRow(etiquetaItbis, _money(itbis)),
+                _totalRow(etiq, _money(itbis)),
                 pw.Divider(color: PdfColors.grey600),
               ],
               _totalRow('TOTAL', _money(total), bold: true),
@@ -707,10 +711,10 @@ class ComprobantePdf {
   static pw.Widget _leyendaLegal({required bool esB01, required String ncf}) {
     final texto = esB01
         ? 'Este comprobante (NCF $ncf) es Factura de Crédito Fiscal. '
-              'Permite al comprador sustentar costos y crédito de ITBIS ante la DGII, '
+              'Permite al comprador sustentar costos y crédito de ${FiscalUiLabels.impuesto} ante la autoridad fiscal, '
               'siempre que el RNC del cliente esté correctamente registrado.'
         : 'Este comprobante (NCF $ncf) es Factura de Consumo (consumidor final). '
-              'No otorga crédito fiscal de ITBIS ni sustenta costos del ISR al comprador.';
+              'No otorga crédito fiscal de ${FiscalUiLabels.impuesto} ni sustenta costos al comprador.';
 
     return pw.Container(
       padding: const pw.EdgeInsets.all(8),
@@ -1369,7 +1373,7 @@ class ComprobantePdf {
           'Descripción',
           style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
         ),
-        nums('Cant.', 'Precio', 'ITBIS', 'Importe', header: true),
+        nums('Cant.', 'Precio', FiscalUiLabels.impuesto, 'Importe', header: true),
         gap(3),
         ...lineas,
         sep(),

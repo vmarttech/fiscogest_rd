@@ -38,6 +38,7 @@ import 'package:fiscogest_rd/core/database/database_provider.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/services/recibo_digital_service.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
 class CobroVentaPage extends ConsumerStatefulWidget {
   const CobroVentaPage({super.key});
@@ -2000,7 +2001,7 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
                                 children: [
                                   _totRow('Exento', formatRd(exento)),
                                   _totRow('Gravado', formatRd(gravado)),
-                                  _totRow('ITBIS', formatRd(itbisLineas)),
+                                  _totRow(FiscalUiLabels.impuesto, formatRd(itbisLineas)),
                                   const Divider(height: 12),
                                   _totRow(
                                     'TOTAL',

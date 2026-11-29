@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 class ImpuestoEntity {
   const ImpuestoEntity({
     this.id,
@@ -49,10 +50,10 @@ class ImpuestoEntity {
 }
 
 String etiquetaItbis(double tasaFraccion) {
-  if (tasaFraccion <= 0) return 'ITBIS';
+  if (tasaFraccion <= 0) return FiscalUiLabels.impuesto;
   final pct = tasaFraccion <= 1 ? tasaFraccion * 100 : tasaFraccion;
   final s = (pct - pct.round()).abs() < 0.001
       ? pct.round().toString()
       : pct.toStringAsFixed(2);
-  return 'ITBIS ($s%)';
+  return '${FiscalUiLabels.impuesto} ($s%)';
 }

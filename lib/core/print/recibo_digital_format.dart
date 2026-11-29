@@ -2,13 +2,14 @@ import 'package:intl/intl.dart';
 import 'package:fiscogest_rd/features/ventas/domain/entities/venta.dart';
 import 'package:fiscogest_rd/features/ventas/domain/entities/detalle_venta.dart';
 import 'package:fiscogest_rd/features/configuracion/domain/entities/configuracion_entity.dart';
+import 'package:fiscogest_rd/core/ui/app_formatters.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
-/// Genera un recibo de texto estilizado optimizado para WhatsApp / redes.
-/// Pensado para comercios informales: liviano, legible y sin PDF.
+/// Recibo de texto (WhatsApp / redes). Datos fiscales desde Configuración.
 String generarReciboDigital({
   required Venta venta,
   required ConfiguracionEntity? empresa,
-  String mensajeCierre = '¡Dios bendiga tu día! Vuélvenos a visitar.',
+  String? mensajeCierre,
 }) {
   final buffer = StringBuffer();
   final nombreNegocio = (empresa?.nombreComercial.trim().isNotEmpty == true)
@@ -26,12 +27,31 @@ String generarReciboDigital({
       : 'Consumo';
 
   final fechaStr = DateFormat('dd/MM/yyyy HH:mm').format(venta.fecha);
+  final pie = (mensajeCierre != null && mensajeCierre.trim().isNotEmpty)
+      ? mensajeCierre.trim()
+      : ((empresa?.docPiePagina.trim().isNotEmpty == true)
+          ? empresa!.docPiePagina.trim()
+          : '¡Gracias por su preferencia!');
 
   buffer.writeln('🛍️ ¡Gracias por tu compra en $nombreNegocio!');
+  if (empresa?.docMostrarRnc == true &&
+      (empresa?.rnc.trim().isNotEmpty == true)) {
+    buffer.writeln('RNC: ${empresa!.rnc.trim()}');
+  }
+  if (empresa?.docMostrarDireccion == true &&
+      (empresa?.direccion.trim().isNotEmpty == true)) {
+    buffer.writeln(empresa!.direccion.trim());
+  }
+  if (empresa?.docMostrarTelefono == true &&
+      (empresa?.telefono.trim().isNotEmpty == true)) {
+    buffer.writeln('Tel: ${empresa!.telefono.trim()}');
+  }
   buffer.writeln('----------------------------------');
   buffer.writeln('Doc: #$numero ($tipo)');
   buffer.writeln('Fecha: $fechaStr');
-  if (venta.nombreCliente != null && venta.nombreCliente!.trim().isNotEmpty) {
+  if (empresa?.docMostrarCliente != false &&
+      venta.nombreCliente != null &&
+      venta.nombreCliente!.trim().isNotEmpty) {
     buffer.writeln('Cliente: ${venta.nombreCliente!.trim()}');
   }
   buffer.writeln('----------------------------------');
@@ -42,28 +62,25 @@ String generarReciboDigital({
         ? '${nombre.substring(0, 17)}...'
         : nombre.padRight(20);
     final subtotal = d.subtotalLinea ?? d.subtotal;
-    final monto = 'RD\$ ${subtotal.toStringAsFixed(2)}';
-    buffer.writeln('${d.cantidad}x $nombreCorto - $monto');
+    buffer.writeln('${d.cantidad}x $nombreCorto - ${formatRd(subtotal)}');
   }
 
   buffer.writeln('----------------------------------');
 
   if (venta.montoDescuento > 0.009) {
-    buffer.writeln(
-      'Descuento: -RD\$ ${venta.montoDescuento.toStringAsFixed(2)}',
-    );
+    buffer.writeln('Descuento: -${formatRd(venta.montoDescuento)}');
   }
-  if (venta.itbis > 0.009) {
-    buffer.writeln('ITBIS: RD\$ ${venta.itbis.toStringAsFixed(2)}');
+  if (empresa?.docMostrarItbisDesglose != false && venta.itbis > 0.009) {
+    buffer.writeln('${FiscalUiLabels.impuesto}: ${formatRd(venta.itbis)}');
   }
   if (venta.costoEnvio > 0.009) {
-    buffer.writeln('Envío: RD\$ ${venta.costoEnvio.toStringAsFixed(2)}');
+    buffer.writeln('Envío: ${formatRd(venta.costoEnvio)}');
   }
 
-  buffer.writeln('TOTAL: RD\$ ${venta.montoTotal.toStringAsFixed(2)}');
+  buffer.writeln('TOTAL: ${formatRd(venta.montoTotal)}');
   buffer.writeln('Forma de Pago: ${venta.formaPago}');
   buffer.writeln('----------------------------------');
-  buffer.writeln(mensajeCierre);
+  buffer.writeln(pie);
 
   return buffer.toString();
 }

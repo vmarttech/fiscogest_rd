@@ -12,6 +12,7 @@ import 'package:fiscogest_rd/features/inventario/presentation/providers/categori
 import 'package:fiscogest_rd/features/inventario/domain/entities/categoria.dart';
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
 class CategoriasPage extends ConsumerStatefulWidget {
   const CategoriasPage({super.key});
@@ -495,7 +496,7 @@ class _CategoriasPageState extends ConsumerState<CategoriasPage> {
                   const SizedBox(height: 10),
                   AppTextField(
                     controller: itbisController,
-                    label: 'ITBIS % (opcional)',
+                    label: '${FiscalUiLabels.impuesto} % (opcional)',
                     hint: '18',
                   ),
                   ValueListenableBuilder<bool>(

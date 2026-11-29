@@ -57,6 +57,7 @@ import 'package:fiscogest_rd/features/ventas/presentation/services/recibo_digita
 import 'package:fiscogest_rd/features/almacenes/presentation/providers/almacen_activo_provider.dart';
 import 'package:fiscogest_rd/features/almacenes/presentation/widgets/selector_almacen_activo.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
 /// Hub de la estación de Caja — responsive PC / tablet / móvil.
 class CajaInicioPage extends ConsumerStatefulWidget {
@@ -3966,7 +3967,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                 Expanded(
                                   flex: 2,
                                   child: Text(
-                                    'ITBIS',
+                                    FiscalUiLabels.impuesto,
                                     textAlign: TextAlign.right,
                                     style: ts(9, color: muted),
                                   ),
@@ -4041,7 +4042,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                             if (!simp) ...[
                               Text('SUBTOTAL: ${formatRd(sub)}', style: ts(11)),
                               Text(
-                                '${lineas.isNotEmpty ? etiquetaItbisLineas(lineas.map((e) => (e as DetalleVenta).tasaImpuesto)) : 'ITBIS'}: ${formatRd(itbis)}',
+                                '${lineas.isNotEmpty ? etiquetaItbisLineas(lineas.map((e) => (e as DetalleVenta).tasaImpuesto)) : FiscalUiLabels.impuesto}: ${formatRd(itbis)}',
                                 style: ts(11),
                               ),
                               const SizedBox(height: 4),
@@ -4822,7 +4823,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
                             child: Text(
-                              'ITBIS: ${formatRd(_totalesTicketVivo(_ticketSeleccionado!).itbis)}',
+                              '${FiscalUiLabels.impuesto}: ${formatRd(_totalesTicketVivo(_ticketSeleccionado!).itbis)}',
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: Color(0xFF475569),
@@ -4889,7 +4890,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                   ),
                   if (!_modoSimplificado)
                     _posTotRow(
-                      'ITBIS',
+                      FiscalUiLabels.impuesto,
                       formatRd(
                         _ticketSeleccionado != null
                             ? _totalesTicketVivo(_ticketSeleccionado!).itbis
@@ -5151,7 +5152,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                         children: [
                           if (!simple)
                             Text(
-                              'ITBIS ${formatRd(itbis)}',
+                              '${FiscalUiLabels.impuesto} ${formatRd(itbis)}',
                               style: const TextStyle(
                                 fontSize: 10,
                                 color: Color(0xFF64748B),

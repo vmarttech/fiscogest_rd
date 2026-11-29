@@ -158,13 +158,13 @@ class _DetalleAsientoPageState extends State<DetalleAsientoPage> {
                         ),
                         const Divider(),
                         ListTile(
-                          title: Text(AcctStrings.entryDebit),
+                          title: const Text(AcctStrings.entryDebit),
                           trailing: Text(_fmt(
                             _lineas.fold(0, (s, l) => s + l.debeCents),
                           )),
                         ),
                         ListTile(
-                          title: Text(AcctStrings.entryCredit),
+                          title: const Text(AcctStrings.entryCredit),
                           trailing: Text(_fmt(
                             _lineas.fold(0, (s, l) => s + l.haberCents),
                           )),

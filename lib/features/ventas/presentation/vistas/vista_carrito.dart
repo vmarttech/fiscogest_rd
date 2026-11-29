@@ -10,6 +10,7 @@ import 'package:fiscogest_rd/features/ventas/presentation/providers/registrar_ve
 import 'package:fiscogest_rd/features/ventas/presentation/providers/ventas_navegacion_provider.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
 class VistaCarrito extends ConsumerWidget {
   const VistaCarrito({super.key});
@@ -157,7 +158,7 @@ class VistaCarrito extends ConsumerWidget {
                       ?.modoSimplificado ??
                   false))
                 _FilaTotal(
-                  etiqueta: 'ITBIS',
+                  etiqueta: FiscalUiLabels.impuesto,
                   valor: formatearMonto(venta.itbis),
                 ),
               if (venta.montoDescuento > 0) ...[

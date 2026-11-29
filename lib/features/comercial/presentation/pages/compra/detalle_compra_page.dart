@@ -20,6 +20,7 @@ import 'package:fiscogest_rd/features/comercial/presentation/pages/compra/histor
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
 class DetalleCompraPage extends ConsumerStatefulWidget {
   const DetalleCompraPage({super.key, required this.compraId});
@@ -443,7 +444,7 @@ class _DetalleCompraPageState extends ConsumerState<DetalleCompraPage> {
           const SizedBox(height: 4),
           if (!modoSimplificado)
             _filaTotal(
-              'ITBIS / Impuesto',
+              FiscalUiLabels.impuestoOImpuesto,
               _formatearMonto(compra.montoImpuesto),
               esPequena,
             ),
@@ -594,7 +595,7 @@ class _DetalleCompraPageState extends ConsumerState<DetalleCompraPage> {
                                   ),
                                   if (!modoSimplificado)
                                     Text(
-                                      'Base: ${_formatearMonto(detalle.baseImponibleLinea)} · ITBIS: ${_formatearMonto(detalle.itbisLinea)}',
+                                      FiscalUiLabels.baseEImpuesto(_formatearMonto(detalle.baseImponibleLinea), _formatearMonto(detalle.itbisLinea)),
                                       style: AppTypography.bodySmall,
                                     ),
                                 ],

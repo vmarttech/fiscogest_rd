@@ -9,6 +9,7 @@ import 'package:fiscogest_rd/features/impuestos/presentation/providers/impuesto_
 import 'package:fiscogest_rd/features/impuestos/domain/entities/impuesto_entity.dart';
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
 class ImpuestosPage extends ConsumerStatefulWidget {
   const ImpuestosPage({super.key});
@@ -187,7 +188,7 @@ class _ImpuestosPageState extends ConsumerState<ImpuestosPage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Configuración tributaria e ITBIS',
+                                      FiscalUiLabels.configTributaria,
                                       style: AppTypography.h4.copyWith(
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -471,7 +472,9 @@ class _ImpuestosPageState extends ConsumerState<ImpuestosPage> {
                         TextFormField(
                           controller: nombreController,
                           textCapitalization: TextCapitalization.sentences,
-                          decoration: _inputDeco('Nombre (ej. ITBIS 18%)'),
+                          decoration: _inputDeco(
+                            'Nombre (ej. ${FiscalUiLabels.impuesto} 18%)',
+                          ),
                           validator: (v) => (v == null || v.trim().isEmpty)
                               ? 'Ingrese el nombre'
                               : null,
@@ -482,8 +485,12 @@ class _ImpuestosPageState extends ConsumerState<ImpuestosPage> {
                           decoration: _inputDeco('Tipo'),
                           items: ['ITBIS', 'Exento', 'Adicional', 'Selectivo']
                               .map(
-                                (t) =>
-                                    DropdownMenuItem(value: t, child: Text(t)),
+                                (t) => DropdownMenuItem(
+                                  value: t,
+                                  child: Text(
+                                    t == 'ITBIS' ? FiscalUiLabels.impuesto : t,
+                                  ),
+                                ),
                               )
                               .toList(),
                           onChanged: (val) {
@@ -545,7 +552,7 @@ class _ImpuestosPageState extends ConsumerState<ImpuestosPage> {
                           subtitle: Text(
                             ServicioIdioma.t(
                               ctx,
-                              'Solo un ITBIS puede ser el de la caja',
+                              FiscalUiLabels.soloUnoDefaultCaja,
                             ),
                           ),
                           value: esDefault,
@@ -562,7 +569,9 @@ class _ImpuestosPageState extends ConsumerState<ImpuestosPage> {
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: codigoController,
-                          decoration: _inputDeco('Código (ej. ITBIS-18)'),
+                          decoration: _inputDeco(
+                            'Código (ej. ${FiscalUiLabels.impuesto}-18)',
+                          ),
                         ),
                         const SizedBox(height: 10),
                         TextFormField(

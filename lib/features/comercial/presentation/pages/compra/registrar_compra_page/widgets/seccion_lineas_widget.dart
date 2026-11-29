@@ -4,6 +4,7 @@ import 'package:fiscogest_rd/core/ui/ui.dart';
 import 'package:fiscogest_rd/features/comercial/presentation/pages/compra/registrar_compra_page/widgets/tipos_linea.dart';
 import 'package:fiscogest_rd/features/comercial/presentation/pages/compra/registrar_compra_page/widgets/linea_producto_widget.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
 class SeccionLineasWidget extends StatelessWidget {
   const SeccionLineasWidget({
@@ -200,9 +201,9 @@ class SeccionLineasWidget extends StatelessWidget {
                   bottom: BorderSide(color: Color(0xFFEDF2F7), width: 2),
                 ),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Expanded(
+                  const Expanded(
                     flex: 4,
                     child: Text(
                       'Producto',
@@ -213,7 +214,7 @@ class SeccionLineasWidget extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Expanded(
+                  const Expanded(
                     flex: 2,
                     child: Text(
                       'Cantidad',
@@ -224,7 +225,7 @@ class SeccionLineasWidget extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Expanded(
+                  const Expanded(
                     flex: 2,
                     child: Text(
                       'Precio Unit.',
@@ -238,15 +239,15 @@ class SeccionLineasWidget extends StatelessWidget {
                   Expanded(
                     flex: 2,
                     child: Text(
-                      'ITBIS',
-                      style: TextStyle(
+                      FiscalUiLabels.impuesto,
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF666666),
                       ),
                     ),
                   ),
-                  Expanded(
+                  const Expanded(
                     flex: 2,
                     child: Text(
                       'Total',
@@ -257,7 +258,7 @@ class SeccionLineasWidget extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SizedBox(
+                  const SizedBox(
                     width: 40,
                     child: Text('', textAlign: TextAlign.center),
                   ),

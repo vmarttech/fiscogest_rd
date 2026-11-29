@@ -1,23 +1,23 @@
 import 'dart:typed_data';
 
 import 'package:fiscogest_rd/features/ventas/domain/entities/venta.dart';
+import 'package:fiscogest_rd/features/configuracion/domain/entities/configuracion_entity.dart';
 
 abstract class IFacturaService {
-  /// Texto del ticket (portapapeles / respaldo).
-  String generarTextoFactura(Venta venta);
+  /// Texto del ticket. [empresa] = Configuración (cabecera / flags / pie).
+  String generarTextoFactura(Venta venta, {ConfiguracionEntity? empresa});
 
-  /// Bytes del PDF real.
-  Future<Uint8List> generarPdfBytes(Venta venta);
+  Future<Uint8List> generarPdfBytes(Venta venta, {ConfiguracionEntity? empresa});
 
-  /// Copia el ticket al portapapeles.
-  Future<void> imprimirFactura(Venta venta);
+  Future<void> imprimirFactura(Venta venta, {ConfiguracionEntity? empresa});
 
-  /// Abre el diálogo nativo de impresión con el PDF.
-  Future<void> imprimirPdf(Venta venta);
+  Future<void> imprimirPdf(Venta venta, {ConfiguracionEntity? empresa});
 
-  /// Guarda el PDF en temporal y devuelve la ruta.
-  Future<String> exportarPDF(Venta venta);
+  Future<String> exportarPDF(Venta venta, {ConfiguracionEntity? empresa});
 
-  /// Comparte el PDF (correo / WhatsApp / etc.).
-  Future<void> enviarPorCorreo(Venta venta, String correoDestinatario);
+  Future<void> enviarPorCorreo(
+    Venta venta,
+    String correoDestinatario, {
+    ConfiguracionEntity? empresa,
+  });
 }

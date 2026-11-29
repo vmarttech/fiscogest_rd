@@ -32,6 +32,7 @@ import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/features/impuestos/domain/services/resolver_tasa_itbis.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/services/recibo_digital_service.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
 class NuevaVentaBorradorPage extends ConsumerStatefulWidget {
   const NuevaVentaBorradorPage({super.key});
@@ -1366,7 +1367,7 @@ class _NuevaVentaBorradorPageState
                   subtitle: Text(
                     simp
                         ? '$cantLabel × ${formatRd(precio)}${tieneDesc ? ' · desc.' : ''}'
-                        : '$cantLabel × ${formatRd(precio)} · ITBIS ${formatRd(itbisLinea)}${tieneDesc ? ' · desc.' : ''}',
+                        : '$cantLabel × ${formatRd(precio)} · ${FiscalUiLabels.impuesto} ${formatRd(itbisLinea)}${tieneDesc ? ' · desc.' : ''}',
                     style: TextStyle(
                       fontSize: 11,
                       color: colors.onSurfaceVariant,
@@ -1643,7 +1644,7 @@ class _NuevaVentaBorradorPageState
                           ),
                           if (!simp) ...[
                             const SizedBox(height: 12),
-                            _htmlTotRow('ITBIS (18%)', formatRd(showItbis)),
+                            _htmlTotRow(FiscalUiLabels.impuestoPct('18'), formatRd(showItbis)),
                           ],
                           const SizedBox(height: 12),
                           Divider(height: 1, color: colors.outlineVariant),

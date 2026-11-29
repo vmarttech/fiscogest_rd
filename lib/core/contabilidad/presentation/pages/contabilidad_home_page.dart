@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fiscogest_rd/core/contabilidad/data/config/plantilla_json_loader.dart';
-import 'package:fiscogest_rd/core/contabilidad/data/seed/plan_cuentas_rd_seed.dart';
-import 'package:fiscogest_rd/core/contabilidad/domain/config/contabilidad_pais_config.dart';
-import 'package:fiscogest_rd/core/contabilidad/domain/config/plantilla_contrapartida.dart';
+import 'package:fiscogest_rd/core/config/pais_operacion.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/entities/asiento_contable.dart';
 import 'package:fiscogest_rd/core/contabilidad/presentation/acct_strings.dart';
 import 'package:fiscogest_rd/core/contabilidad/presentation/pages/balance_comprobacion_page.dart';
@@ -44,34 +41,9 @@ class _ContabilidadHomePageState extends State<ContabilidadHomePage> {
     });
   }
 
-  Future<void> _cambiarPais(String codigo) async {
-    ContabilidadPaisConfig.setPais(codigo);
-    final plantilla = await PlantillaJsonLoader.cargar(codigo);
-    ContabilidadPaisConfig.setPlantilla(plantilla);
-
-    try {
-      await PlanCuentasRdSeed(
-        RepositoryInjection.instance.planCuentasRepository,
-      ).asegurarPlanMinimo(paisCodigo: codigo);
-    } catch (_) {}
-
-    if (!mounted) return;
-    setState(() {});
-    _refrescar();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '${AcctStrings.countryLabel}: ${plantilla.nombre} · '
-          '${plantilla.etiquetaImpuesto}',
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
-    final plantilla = ContabilidadPaisConfig.plantilla;
 
     return Scaffold(
       appBar: AppBar(
@@ -101,50 +73,13 @@ class _ContabilidadHomePageState extends State<ContabilidadHomePage> {
           ),
           const SizedBox(height: 12),
           Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                children: [
-                  const Icon(Icons.public),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AcctStrings.countryLabel,
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                        const SizedBox(height: 4),
-                        DropdownButtonFormField<String>(
-                          // ignore: deprecated_member_use
-                          value: ContabilidadPaisConfig.paisCodigo,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                          items: PlantillasContrapartida.todas
-                              .map(
-                                (p) => DropdownMenuItem(
-                                  value: p.paisCodigo,
-                                  child: Text('${p.nombre} (${p.paisCodigo})'),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) _cambiarPais(v);
-                          },
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          plantilla.etiquetaImpuesto,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+            child: ListTile(
+              leading: const Icon(Icons.public),
+              title: Text(PaisOperacionConfig.perfil.nombre),
+              subtitle: Text(
+                '${PaisOperacionConfig.etiquetaImpuesto} · '
+                '${PaisOperacionConfig.simboloMoneda} · '
+                'Cambiar en Configuración',
               ),
             ),
           ),

@@ -1,11 +1,13 @@
 import 'package:intl/intl.dart';
+import 'package:fiscogest_rd/core/config/pais_operacion.dart';
 
-/// Formato unificado de moneda dominicana en toda la app.
-/// Ejemplo: formatRd(1234.5) → RD$1.234.50
+/// Formato unificado de montos según país de operación.
+/// Ejemplo DO: RD$1.234.50 · MX: MX$1.234.50 · PR: US$1.234.50
 final NumberFormat appRdFormat = NumberFormat('#,##0', 'de_DE');
 final NumberFormat appEnteroFormat = NumberFormat('#,##0', 'es_DO');
 
-String formatRd(num value) => 'RD\$${formatRdNumero(value)}';
+String formatRd(num value) =>
+    '${PaisOperacionConfig.simboloMoneda}${formatRdNumero(value)}';
 
 /// Sin prefijo (campos de entrada, ejes de gráfico).
 String formatRdNumero(num value) {

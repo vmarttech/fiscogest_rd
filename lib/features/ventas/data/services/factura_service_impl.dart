@@ -8,6 +8,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 import 'package:fiscogest_rd/features/ventas/domain/entities/venta.dart';
+import 'package:fiscogest_rd/features/configuracion/domain/entities/configuracion_entity.dart';
 import 'package:fiscogest_rd/features/ventas/domain/services/i_factura_service.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
 import 'package:fiscogest_rd/features/impuestos/domain/services/resolver_tasa_itbis.dart';
@@ -19,10 +20,27 @@ class FacturaServiceImpl implements IFacturaService {
   String _monto(double v) => formatRd(v);
 
   @override
-  String generarTextoFactura(Venta venta) {
+  String generarTextoFactura(Venta venta, {ConfiguracionEntity? empresa}) {
     final b = StringBuffer();
+    final nombre = (empresa?.nombreComercial.trim().isNotEmpty == true)
+        ? empresa!.nombreComercial.trim()
+        : (empresa?.razonSocial.trim().isNotEmpty == true
+            ? empresa!.razonSocial.trim()
+            : 'Comprobante de venta');
     b.writeln('========================================');
-    b.writeln('           FISCOGEST RD');
+    b.writeln('           ${nombre.toUpperCase()}');
+    if (empresa?.docMostrarRnc != false &&
+        (empresa?.rnc.trim().isNotEmpty == true)) {
+      b.writeln('RNC: ${empresa!.rnc.trim()}');
+    }
+    if (empresa?.docMostrarDireccion == true &&
+        (empresa?.direccion.trim().isNotEmpty == true)) {
+      b.writeln(empresa!.direccion.trim());
+    }
+    if (empresa?.docMostrarTelefono == true &&
+        (empresa?.telefono.trim().isNotEmpty == true)) {
+      b.writeln('Tel: ${empresa!.telefono.trim()}');
+    }
     b.writeln('         FACTURA DE VENTA');
     b.writeln('========================================');
     b.writeln('');
@@ -64,9 +82,11 @@ class FacturaServiceImpl implements IFacturaService {
     if (venta.montoDescuento > 0) {
       b.writeln('Descuento:         ${_monto(venta.montoDescuento)}');
     }
-    b.writeln(
-      '${etiquetaItbisLineas(venta.detalles.map((d) => d.tasaImpuesto))}:       ${_monto(venta.itbis)}',
-    );
+    if (empresa?.docMostrarItbisDesglose != false && venta.itbis > 0.009) {
+      b.writeln(
+        '${etiquetaItbisLineas(venta.detalles.map((d) => d.tasaImpuesto))}:       ${_monto(venta.itbis)}',
+      );
+    }
     if (venta.costoEnvio > 0) {
       b.writeln('Envío:             ${_monto(venta.costoEnvio)}');
     }
@@ -74,13 +94,16 @@ class FacturaServiceImpl implements IFacturaService {
     b.writeln('TOTAL A PAGAR:     ${_monto(venta.total)}');
     b.writeln('========================================');
     b.writeln('');
-    b.writeln('       ¡GRACIAS POR SU COMPRA!');
+    final pie = (empresa?.docPiePagina.trim().isNotEmpty == true)
+        ? empresa!.docPiePagina.trim()
+        : '¡GRACIAS POR SU COMPRA!';
+    b.writeln('       $pie');
     b.writeln('========================================');
     return b.toString();
   }
 
   @override
-  Future<Uint8List> generarPdfBytes(Venta venta) async {
+  Future<Uint8List> generarPdfBytes(Venta venta, {ConfiguracionEntity? empresa}) async {
     final doc = pw.Document();
     final nro = venta.numeroFactura ?? venta.numeroCotizacion;
 
@@ -103,7 +126,12 @@ class FacturaServiceImpl implements IFacturaService {
             child: pw.Column(
               children: [
                 pw.Text(
-                  'FISCOGEST RD',
+                  ((empresa?.nombreComercial.trim().isNotEmpty == true)
+                          ? empresa!.nombreComercial.trim()
+                          : (empresa?.razonSocial.trim().isNotEmpty == true
+                              ? empresa!.razonSocial.trim()
+                              : 'Comprobante de venta'))
+                      .toUpperCase(),
                   style: pw.TextStyle(
                     fontSize: 18,
                     fontWeight: pw.FontWeight.bold,
@@ -247,19 +275,19 @@ class FacturaServiceImpl implements IFacturaService {
   }
 
   @override
-  Future<void> imprimirFactura(Venta venta) async {
-    final texto = generarTextoFactura(venta);
+  Future<void> imprimirFactura(Venta venta, {ConfiguracionEntity? empresa}) async {
+    final texto = generarTextoFactura(venta, empresa: empresa);
     await Clipboard.setData(ClipboardData(text: texto));
   }
 
   @override
-  Future<void> imprimirPdf(Venta venta) async {
+  Future<void> imprimirPdf(Venta venta, {ConfiguracionEntity? empresa}) async {
     await ComprobantePdf.imprimirFactura(venta, compartir: false);
   }
 
   @override
-  Future<String> exportarPDF(Venta venta) async {
-    final bytes = await ComprobantePdf.generarBytes(venta);
+  Future<String> exportarPDF(Venta venta, {ConfiguracionEntity? empresa}) async {
+    final bytes = await generarPdfBytes(venta, empresa: empresa);
     final directorio = await getTemporaryDirectory();
     final ref = (venta.numeroFactura ?? venta.numeroCotizacion)
         .replaceAll('/', '_')
@@ -270,7 +298,7 @@ class FacturaServiceImpl implements IFacturaService {
   }
 
   @override
-  Future<void> enviarPorCorreo(Venta venta, String correoDestinatario) async {
+  Future<void> enviarPorCorreo(Venta venta, String correoDestinatario, {ConfiguracionEntity? empresa}) async {
     final ruta = await exportarPDF(venta);
     final nro = venta.numeroFactura ?? venta.numeroCotizacion;
     await Share.shareXFiles(

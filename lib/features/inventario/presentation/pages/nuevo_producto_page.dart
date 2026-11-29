@@ -28,6 +28,7 @@ import 'package:fiscogest_rd/core/ui/app_layout.dart';
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/features/configuracion/presentation/providers/configuracion_providers.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
 class NuevoProductoPage extends ConsumerStatefulWidget {
   const NuevoProductoPage({super.key, this.producto});
@@ -894,7 +895,7 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
                                   key: ValueKey(
                                     'imp_${_impSel}_${activos.length}',
                                   ),
-                                  label: 'ITBIS / impuesto',
+                                  label: FiscalUiLabels.impuestoSlashImpuestoLower,
                                   hint: 'Automático (categoría o default)',
                                   value:
                                       _impSel == null ||

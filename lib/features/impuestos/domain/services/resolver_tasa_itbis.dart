@@ -1,6 +1,7 @@
 import 'package:fiscogest_rd/features/impuestos/domain/entities/impuesto_entity.dart';
 import 'package:fiscogest_rd/features/inventario/domain/entities/categoria.dart';
 
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 /// Fracción (0.18). Prioridad: producto → categoría → default global.
 /// Si [tasaGlobal] es 0 (modo simplificado) no se cobra ITBIS.
 double resolverTasaItbisProducto({
@@ -66,8 +67,8 @@ String etiquetaItbisLineas(Iterable<double> tasas) {
     final p = (tasaComoFraccion(raw) * 100).round();
     if (p > 0) pct.add(p);
   }
-  if (pct.length == 1) return 'ITBIS (${pct.first}%)';
-  return 'ITBIS';
+  if (pct.length == 1) return '${FiscalUiLabels.impuesto} (\${pct.first}%)';
+  return FiscalUiLabels.impuesto;
 }
 
 /// " (18%)", " (16%)", " (exento)" o vacio.

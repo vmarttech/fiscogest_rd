@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fiscogest_rd/core/ui/ui.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
 class TotalesCompraWidget extends StatelessWidget {
   const TotalesCompraWidget({
@@ -40,7 +41,7 @@ class TotalesCompraWidget extends StatelessWidget {
             if (descuentoGlobal > 0)
               _fila('Descuento', formatRd(descuentoGlobal)),
             if (mostrarImpuesto)
-              _fila('ITBIS / impuesto', formatRd(montoImpuesto)),
+              _fila(FiscalUiLabels.impuestoSlashImpuestoLower, formatRd(montoImpuesto)),
             AppLayout.vS,
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -106,7 +107,7 @@ class TotalesCompraWidget extends StatelessWidget {
           if (descuentoGlobal > 0)
             _fila('Descuento', formatRd(descuentoGlobal)),
           if (mostrarImpuesto)
-            _fila('ITBIS / Impuesto', formatRd(montoImpuesto)),
+            _fila(FiscalUiLabels.impuestoOImpuesto, formatRd(montoImpuesto)),
           _fila('Retención', formatRd(retencion)),
           const SizedBox(height: 10),
           Container(

@@ -13,6 +13,7 @@ import 'package:fiscogest_rd/core/ui/app_colors.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
 import 'package:fiscogest_rd/core/ui/app_scaffold.dart';
 import 'package:fiscogest_rd/core/ui/app_typography.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 import 'package:fiscogest_rd/features/reportes/presentation/providers/dashboard_providers.dart';
 
 /// Detalle de un reporte operativo o DGII por rango de fechas.
@@ -191,42 +192,42 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
   List<String> _valoresFila(Map<String, dynamic> row) {
     return switch (widget.tipo) {
       'ventas' || '607' => [
-          _fmtCell(row['fecha']),
-          row['cliente']?.toString() ?? '',
-          row['documento']?.toString() ?? '',
-          formatRd((row['total'] as num?)?.toDouble() ?? 0),
-          widget.tipo == '607'
-              ? formatRd((row['itbis'] as num?)?.toDouble() ?? 0)
-              : (row['formaPago']?.toString() ?? ''),
-        ],
+        _fmtCell(row['fecha']),
+        row['cliente']?.toString() ?? '',
+        row['documento']?.toString() ?? '',
+        formatRd((row['total'] as num?)?.toDouble() ?? 0),
+        widget.tipo == '607'
+            ? formatRd((row['itbis'] as num?)?.toDouble() ?? 0)
+            : (row['formaPago']?.toString() ?? ''),
+      ],
       'compras' || '606' => [
-          _fmtCell(row['fecha']),
-          row['proveedor']?.toString() ?? '',
-          widget.tipo == '606'
-              ? (row['ncf']?.toString() ?? '')
-              : (row['documento']?.toString() ?? ''),
-          widget.tipo == '606'
-              ? formatRd((row['total'] as num?)?.toDouble() ?? 0)
-              : (row['ncf']?.toString() ?? ''),
-          widget.tipo == '606'
-              ? formatRd((row['itbis'] as num?)?.toDouble() ?? 0)
-              : formatRd((row['total'] as num?)?.toDouble() ?? 0),
-        ],
+        _fmtCell(row['fecha']),
+        row['proveedor']?.toString() ?? '',
+        widget.tipo == '606'
+            ? (row['ncf']?.toString() ?? '')
+            : (row['documento']?.toString() ?? ''),
+        widget.tipo == '606'
+            ? formatRd((row['total'] as num?)?.toDouble() ?? 0)
+            : (row['ncf']?.toString() ?? ''),
+        widget.tipo == '606'
+            ? formatRd((row['itbis'] as num?)?.toDouble() ?? 0)
+            : formatRd((row['total'] as num?)?.toDouble() ?? 0),
+      ],
       'utilidades' || 'productos' => [
-          row['nombre']?.toString() ?? '',
-          ((row['cantidad'] as num?)?.toDouble() ?? 0).toStringAsFixed(2),
-          formatRd((row['monto'] as num?)?.toDouble() ?? 0),
-        ],
+        row['nombre']?.toString() ?? '',
+        ((row['cantidad'] as num?)?.toDouble() ?? 0).toStringAsFixed(2),
+        formatRd((row['monto'] as num?)?.toDouble() ?? 0),
+      ],
       'clientes' => [
-          row['cliente']?.toString() ?? '',
-          '${row['facturas'] ?? 0}',
-          formatRd((row['total'] as num?)?.toDouble() ?? 0),
-        ],
+        row['cliente']?.toString() ?? '',
+        '${row['facturas'] ?? 0}',
+        formatRd((row['total'] as num?)?.toDouble() ?? 0),
+      ],
       'proveedores' => [
-          row['proveedor']?.toString() ?? '',
-          '${row['compras'] ?? 0}',
-          formatRd((row['total'] as num?)?.toDouble() ?? 0),
-        ],
+        row['proveedor']?.toString() ?? '',
+        '${row['compras'] ?? 0}',
+        formatRd((row['total'] as num?)?.toDouble() ?? 0),
+      ],
       _ => row.values.map(_fmtCell).toList(),
     };
   }
@@ -281,8 +282,8 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
         buf.writeln(
           f
               .map((c) {
-          final s = c.replaceAll('"', '""');
-          return '"$s"';
+                final s = c.replaceAll('"', '""');
+                return '"$s"';
               })
               .join(','),
         );
@@ -491,7 +492,9 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
                             FilledButton.icon(
                               onPressed: _cargando ? null : _generar,
                               style: FilledButton.styleFrom(
-                                backgroundColor: Theme.of(context).colorScheme.primary,
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
                                 foregroundColor: Colors.white,
                               ),
                               icon: _cargando
@@ -613,63 +616,63 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
                         ),
                       )
                     else if (_data != null && mobile) ...[
-                        for (var i = 0; i < regs.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 8),
-                          Builder(
-                            builder: (_) {
+                      for (var i = 0; i < regs.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 8),
+                        Builder(
+                          builder: (_) {
                             final row = Map<String, dynamic>.from(regs[i]);
-                              final vals = _valoresFila(row);
-                              return Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: const Color(0xFFCBD5E1),
-                                  ),
+                            final vals = _valoresFila(row);
+                            return Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFFCBD5E1),
                                 ),
-                                child: Column(
+                              ),
+                              child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
+                                children: [
                                   for (
                                     var c = 0;
-                                        c < cols.length && c < vals.length;
+                                    c < cols.length && c < vals.length;
                                     c++
                                   )
-                                      Padding(
+                                    Padding(
                                       padding: const EdgeInsets.only(bottom: 4),
-                                        child: Row(
-                                          children: [
-                                            SizedBox(
-                                              width: 100,
-                                              child: Text(
-                                                cols[c],
+                                      child: Row(
+                                        children: [
+                                          SizedBox(
+                                            width: 100,
+                                            child: Text(
+                                              cols[c],
                                               style: AppTypography.labelSmall
-                                                    .copyWith(
+                                                  .copyWith(
                                                     color:
                                                         AppColors.textSecondary,
                                                     fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
+                                                  ),
                                             ),
-                                            Expanded(
-                                              child: Text(
-                                                vals[c],
+                                          ),
+                                          Expanded(
+                                            child: Text(
+                                              vals[c],
                                               style: AppTypography.bodySmall
-                                                    .copyWith(
+                                                  .copyWith(
                                                     fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
+                                                  ),
                                             ),
-                                          ],
-                                        ),
+                                          ),
+                                        ],
                                       ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                        ],
+                                    ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ] else if (_data != null)
                       Container(
                         decoration: BoxDecoration(
@@ -687,41 +690,44 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
                                   minWidth: tc.maxWidth,
                                 ),
                                 child: DataTable(
-                            columnSpacing: 28,
-                            horizontalMargin: 16,
-                            headingRowColor: WidgetStatePropertyAll(
-                                    Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.35),
-                            ),
-                            columns: [
-                              for (final c in cols)
-                                DataColumn(
-                                  label: Text(
-                                    c,
-                                    style: AppTypography.labelSmall
-                                        .copyWith(
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                                  columnSpacing: 28,
+                                  horizontalMargin: 16,
+                                  headingRowColor: WidgetStatePropertyAll(
+                                    Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer
+                                        .withValues(alpha: 0.35),
                                   ),
-                                ),
-                            ],
-                            rows: [
-                              for (final r in regs)
-                                DataRow(
-                                  cells: [
-                                    for (final v in _valoresFila(
-                                      Map<String, dynamic>.from(r),
-                                    ))
-                                      DataCell(
-                                        Text(
-                                          v,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                  columns: [
+                                    for (final c in cols)
+                                      DataColumn(
+                                        label: Text(
+                                          c,
+                                          style: AppTypography.labelSmall
+                                              .copyWith(
+                                                fontWeight: FontWeight.w800,
+                                              ),
                                         ),
                                       ),
                                   ],
-                                ),
-                            ],
+                                  rows: [
+                                    for (final r in regs)
+                                      DataRow(
+                                        cells: [
+                                          for (final v in _valoresFila(
+                                            Map<String, dynamic>.from(r),
+                                          ))
+                                            DataCell(
+                                              Text(
+                                                v,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                  ],
                                 ),
                               ),
                             );
@@ -759,7 +765,8 @@ class _ResumenCards extends StatelessWidget {
       if (gastos != null) ('Gastos', formatRd(gastos), AppColors.error),
       if (gananciaNeta != null)
         ('G. neta', formatRd(gananciaNeta), const Color(0xFF0EA5E9)),
-      if (itbis != null) ('ITBIS', formatRd(itbis), AppColors.info),
+      if (itbis != null)
+        (FiscalUiLabels.impuesto, formatRd(itbis), AppColors.info),
     ];
 
     return LayoutBuilder(

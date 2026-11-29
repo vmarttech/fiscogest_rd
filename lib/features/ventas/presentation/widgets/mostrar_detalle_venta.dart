@@ -15,6 +15,7 @@ import 'package:fiscogest_rd/features/facturacion/presentation/pdf/comprobante_p
 import 'package:fiscogest_rd/features/e_cf/presentation/providers/ecfe_providers.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/services/recibo_digital_service.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
 class MostrarDetalleVenta extends ConsumerWidget {
   const MostrarDetalleVenta({super.key, required this.venta});
@@ -628,7 +629,7 @@ class MostrarDetalleVenta extends ConsumerWidget {
           sectionTitle('RESUMEN'),
           const SizedBox(height: 12),
           filaResumen('Subtotal', _formatearMonto(venta.subtotal)),
-          if (!simple) filaResumen('ITBIS', _formatearMonto(venta.itbis)),
+          if (!simple) filaResumen(FiscalUiLabels.impuesto, _formatearMonto(venta.itbis)),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
             child: Divider(height: 1, color: Color(0xFF99F6E4)),

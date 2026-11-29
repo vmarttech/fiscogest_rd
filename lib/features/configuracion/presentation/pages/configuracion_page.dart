@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:fiscogest_rd/core/dependency_injection/repository_injection.dart';
+import 'package:fiscogest_rd/core/contabilidad/data/seed/plan_cuentas_rd_seed.dart';
+import 'package:fiscogest_rd/core/config/pais_operacion.dart';
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 import 'package:fiscogest_rd/core/store/store_channel.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
@@ -44,6 +48,11 @@ class ConfiguracionPage extends ConsumerStatefulWidget {
 class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
   _SeccionConfig _seccion = _SeccionConfig.empresa;
 
+  String get _etiquetaImpuestoSeleccionada =>
+      FiscalUiLabels.impuestoParaPais(_paisCodigo);
+  String get _simboloMonedaSeleccionada =>
+      PaisesOperacion.porCodigo(_paisCodigo).simboloMoneda;
+
   final _formKey = GlobalKey<FormState>();
   final _nombreController = TextEditingController();
   final _razonSocialController = TextEditingController();
@@ -54,6 +63,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
   final _correoController = TextEditingController();
 
   String _monedaSeleccionada = 'DOP';
+  String _paisCodigo = 'DO';
   String _idiomaSeleccionado = 'Español';
   String? _logoPath;
   bool _datosCargados = false;
@@ -120,6 +130,10 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
     _correoController.text = cfg.correo;
     _itbisController.text = cfg.impuestoPorcentaje.toString();
     _monedaSeleccionada = cfg.moneda.contains('DOP') ? 'DOP' : cfg.moneda;
+    _paisCodigo = PaisOperacionConfig.codigoDesdeMoneda(_monedaSeleccionada);
+    // Runtime: símbolo + plantilla fiscal/contable (no bloquea UI).
+    // ignore: unawaited_futures
+    PaisOperacionConfig.setPais(_paisCodigo);
     _idiomaSeleccionado = cfg.idioma;
     _logoPath = cfg.logoUrl.isEmpty ? null : cfg.logoUrl;
     _docLogo = cfg.docMostrarLogo;
@@ -222,7 +236,11 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
       correo: _correoController.text.trim(),
       logoUrl: _logoPath ?? '',
       moneda: _monedaSeleccionada,
-      zonaHoraria: 'America/Santo_Domingo',
+      zonaHoraria: switch (_paisCodigo) {
+        'MX' => 'America/Mexico_City',
+        'PR' => 'America/Puerto_Rico',
+        _ => 'America/Santo_Domingo',
+      },
       formatoImpresion: 'Ticket 80mm',
       formatoFecha: 'DD/MM/YYYY',
       impuestoPorcentaje: double.tryParse(_itbisController.text.trim()) ?? 18.0,
@@ -259,6 +277,16 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
     );
     try {
       await ref.read(configuracionControllerProvider.notifier).guardar(entity);
+      await PaisOperacionConfig.setPais(
+        _paisCodigo,
+        onAfter: (perfil) async {
+          try {
+            await PlanCuentasRdSeed(
+              RepositoryInjection.instance.planCuentasRepository,
+            ).asegurarPlanMinimo(paisCodigo: perfil.codigo);
+          } catch (_) {}
+        },
+      );
       if (!mounted) return;
       FiscoGestNotifications.show(
         SnackBar(
@@ -545,8 +573,9 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
         );
       case _SeccionConfig.impuestos:
         return _seccionEnlace(
-          titulo: 'Impuestos e ITBIS',
-          descripcion: 'Configuración tributaria e ITBIS del sistema.',
+          titulo: 'Impuestos e $_etiquetaImpuestoSeleccionada',
+          descripcion:
+              'Configuración tributaria e $_etiquetaImpuestoSeleccionada del sistema.',
           boton: 'Abrir impuestos',
           onTap: () => context.push('/impuestos'),
         );
@@ -874,40 +903,40 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                           children: [
                             pairOrStack(
                               field(
-                                'Moneda',
+                                'País de operación',
                                 DropdownButtonFormField<String>(
-                                  key: ValueKey(_monedaSeleccionada),
-                                  initialValue: _monedaSeleccionada,
+                                  key: ValueKey(_paisCodigo),
+                                  initialValue: _paisCodigo,
                                   isExpanded: true,
                                   decoration: fieldDeco(),
-                                  items: const [
-                                    DropdownMenuItem(
-                                      value: 'DOP',
-                                      child: Text(
-                                        'DOP (RD\$)',
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
+                                  items: PaisesOperacion.todos
+                                      .map(
+                                        (p) => DropdownMenuItem(
+                                          value: p.codigo,
+                                          child: Text(
+                                            '${p.nombre} (${p.simboloMoneda})',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                    DropdownMenuItem(
-                                      value: 'USD',
-                                      child: Text(
-                                        'USD',
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                                      )
+                                      .toList(),
                                   onChanged: (v) {
-                                    if (v != null) {
-                                      setState(() {
-                                        _monedaSeleccionada = v;
-                                      });
-                                    }
+                                    if (v == null) return;
+                                    setState(() {
+                                      _paisCodigo = v;
+                                      _monedaSeleccionada =
+                                          PaisOperacionConfig.monedaDesdeCodigo(
+                                            v,
+                                          );
+                                      _itbisController.text = switch (v) {
+                                        'MX' => '16.0',
+                                        'PR' => '11.5',
+                                        _ => '18.0',
+                                      };
+                                    });
                                   },
                                 ),
                               ),
@@ -924,7 +953,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                             SizedBox(height: gapH),
                             pairOrStack(
                               field(
-                                'ITBIS (%) *',
+                                '$_etiquetaImpuestoSeleccionada (%) *',
                                 TextFormField(
                                   controller: _itbisController,
                                   onChanged: (_) => setState(() {}),
@@ -1237,8 +1266,8 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                         ServicioIdioma.t(context, 'Subtotal  RD\$ 847.46'),
                         style: AppTypography.bodySmall,
                       ),
-                      const Text(
-                        'ITBIS    RD\$ 152.54',
+                      Text(
+                        '$_etiquetaImpuestoSeleccionada    ${_simboloMonedaSeleccionada}152.54',
                         style: AppTypography.bodySmall,
                       ),
                     ],
@@ -1318,7 +1347,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                       }),
                     ),
                     switchCampo(
-                      'Desglose ITBIS',
+                      'Desglose $_etiquetaImpuestoSeleccionada',
                       _docItbisDesglose,
                       (v) => setState(() {
                         _docItbisDesglose = v;
@@ -1373,7 +1402,10 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                 context,
                 'Edita el contenido del PDF que se genera al transferir entre almacenes.',
               ),
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -1382,7 +1414,10 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
             title: Builder(
               builder: (context) => Text(
                 ServicioIdioma.t(context, 'Imprimir manifiesto al transferir'),
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
               ),
             ),
             subtitle: Builder(
@@ -1450,7 +1485,10 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
               title: Builder(
                 builder: (context) => Text(
                   ServicioIdioma.t(context, 'Mostrar bloque de firmas'),
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
                 ),
               ),
               subtitle: Builder(
@@ -1476,7 +1514,10 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                   context,
                   'Guarda con el botón de esta sección para aplicar los cambios al próximo manifiesto.',
                 ),
-                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
           ],
@@ -1688,7 +1729,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
           ),
           AppLayout.vS,
           Text(
-            'Oculta NCF e ITBIS en pantallas y documentos. '
+            'Oculta NCF e $_etiquetaImpuestoSeleccionada en pantallas y documentos. '
             'Ideal para operación interna o sin facturación fiscal.',
             style: AppTypography.bodySmall.copyWith(
               color: AppColors.textSecondary,

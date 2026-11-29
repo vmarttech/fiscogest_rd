@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/features/impuestos/domain/entities/impuesto_entity.dart';
@@ -165,7 +166,7 @@ class ImpuestoRepositoryImpl {
       throw Exception('Ya existe otro impuesto con este nombre.');
     }
     if (!impuesto.activo && impuesto.esDefault) {
-      throw Exception('No puedes desactivar el ITBIS predeterminado.');
+      throw Exception(FiscalUiLabels.noDesactivarDefault);
     }
     if (impuesto.esDefault && impuesto.tipo == 'ITBIS') {
       await _quitarOtrosDefault(exceptId: impuesto.id, tipo: 'ITBIS');
@@ -194,7 +195,7 @@ class ImpuestoRepositoryImpl {
     if (actual == null) return;
     if (actual.esDefault && actual.tipo == 'ITBIS') {
       throw Exception(
-        'No puedes eliminar el ITBIS predeterminado. Marca otro como predeterminado primero.',
+        FiscalUiLabels.noEliminarDefault,
       );
     }
     await (_db.delete(_db.impuestosTable)..where((t) => t.id.equals(id))).go();
