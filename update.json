@@ -1,7 +1,7 @@
 {
-  "versionName": "3.3.0",
-  "versionCode": 33,
-  "apkUrl": "https://github.com/vmarttech/fiscogest_rd/releases/download/v3.3.0/app-release.apk",
-  "changelog": "Actualización 3.3.0 (build 33).",
+  "versionName": "3.3.1",
+  "versionCode": 34,
+  "apkUrl": "https://github.com/vmarttech/fiscogest_rd/releases/download/v3.3.1/app-release.apk",
+  "changelog": "Actualización 3.3.1 (build 34).",
   "forceUpdate": false
 }
