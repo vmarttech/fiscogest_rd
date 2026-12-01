@@ -14,6 +14,8 @@ import 'package:fiscogest_rd/features/inventario/presentation/providers/producto
 import 'package:fiscogest_rd/features/comercial/data/repositories/providers/repositorio_providers.dart';
 import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
+import 'package:fiscogest_rd/features/licencias/presentation/providers/licencia_providers.dart';
 
 final inventoryFilterProvider = StateProvider.autoDispose<String>(
   (ref) => 'all',
@@ -1251,6 +1253,14 @@ class DashboardDesktopProto extends ConsumerWidget {
 final dashCajaProvider =
     FutureProvider.autoDispose<({bool abierta, double efectivo, String label})>(
       (ref) async {
+        final licencia = ref.watch(licenciaActualProvider).valueOrNull;
+        if (!LicenciaGates(licencia).permiteCajaSeparada) {
+          return (
+            abierta: false,
+            efectivo: 0.0,
+            label: 'Caja integrada en ventas',
+          );
+        }
         final repo = ref.watch(cajaRepositoryProvider);
         final sesion = await repo.obtenerSesionAbierta();
         if (sesion == null || !sesion.estaAbierta) {

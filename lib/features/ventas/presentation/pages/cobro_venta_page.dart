@@ -24,6 +24,7 @@ import 'package:fiscogest_rd/features/ventas/presentation/providers/venta_provid
 import 'package:fiscogest_rd/features/ventas/presentation/providers/registrar_venta_usecase_provider.dart';
 import 'package:fiscogest_rd/features/comercial/data/repositories/providers/repositorio_providers.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/providers/producto_providers.dart';
+import 'package:fiscogest_rd/features/reportes/presentation/providers/dashboard_providers.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/providers/kardex_provider.dart';
 import 'package:fiscogest_rd/features/facturacion/presentation/providers/facturacion_providers.dart';
 import 'package:fiscogest_rd/features/clientes/presentation/providers/cliente_completo_providers.dart';
@@ -771,6 +772,7 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
       }
       final inv = ref.read(ventaInventarioServiceProvider);
       await inv.aplicarSalidaInventario(ventaConDetalle);
+      ref.invalidate(dashboardSnapshotProvider);
       // Refrescar listados de inventario / kárdex en UI
       ref.invalidate(productoControllerProvider);
       try {

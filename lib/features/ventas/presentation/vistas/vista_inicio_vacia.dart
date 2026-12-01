@@ -21,6 +21,8 @@ import 'package:fiscogest_rd/features/ventas/presentation/contenedor/enums_venta
 import 'package:fiscogest_rd/features/ventas/presentation/providers/ventas_navegacion_provider.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/providers/registrar_venta_provider.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/providers/registrar_venta_usecase_provider.dart';
+import 'package:fiscogest_rd/features/inventario/presentation/providers/producto_providers.dart';
+import 'package:fiscogest_rd/features/reportes/presentation/providers/dashboard_providers.dart';
 import 'package:fiscogest_rd/features/apartados/presentation/providers/apartado_provider.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/widgets/panel_carrito.dart';
 import 'package:fiscogest_rd/features/creditos/presentation/widgets/formulario_credito_vista.dart';
@@ -104,6 +106,11 @@ class _VistaInicioVaciaState extends ConsumerState<VistaInicioVacia> {
         if (ventaGuardada.id == null) {
           throw Exception('El repositorio no devolvió ID de venta');
         }
+        // El inventario ya fue descontado por el caso de uso. Al volver a
+        // Productos hay que descartar la lista que quedó en caché antes de la
+        // venta para mostrar la existencia actual.
+        ref.invalidate(productoControllerProvider);
+        ref.invalidate(dashboardSnapshotProvider);
       }
 
       final saldoPendiente = estadoConCredito.total - abonoRecibido;

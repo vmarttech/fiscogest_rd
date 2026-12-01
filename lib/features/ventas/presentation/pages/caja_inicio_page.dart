@@ -14,6 +14,7 @@ import 'package:fiscogest_rd/features/ventas/presentation/providers/registrar_ve
 import 'package:fiscogest_rd/features/facturacion/presentation/providers/facturacion_providers.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/providers/kardex_provider.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/providers/producto_providers.dart';
+import 'package:fiscogest_rd/features/reportes/presentation/providers/dashboard_providers.dart';
 import 'package:fiscogest_rd/features/inventario/domain/entities/producto.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/providers/venta_providers.dart'
     as venta_providers;
@@ -2273,6 +2274,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
 
       final inv = ref.read(ventaInventarioServiceProvider);
       await inv.aplicarSalidaInventario(ventaConDetalle);
+      ref.invalidate(dashboardSnapshotProvider);
       ref.invalidate(productoControllerProvider);
       try {
         ref.invalidate(kardexPorProductoProvider);

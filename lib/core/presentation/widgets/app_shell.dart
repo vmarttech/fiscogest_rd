@@ -90,6 +90,7 @@ class AppShell extends ConsumerWidget {
     final permiteFiaoLicencia = gatesLic.permiteFiao;
     final permiteCreditoFormalLicencia = gatesLic.permiteCreditoFormal;
     final permiteAlmacenesLicencia = gatesLic.permiteAlmacenes;
+    final permiteCajaSeparadaLicencia = gatesLic.permiteCajaSeparada;
     final permiteReportesLicencia = gatesLic.permiteReportes;
     final permiteUsuariosExtraLicencia = gatesLic.permiteUsuariosExtra;
 
@@ -133,6 +134,7 @@ class AppShell extends ConsumerWidget {
               permiteFiaoLicencia: permiteFiaoLicencia,
               permiteCreditoFormalLicencia: permiteCreditoFormalLicencia,
               permiteAlmacenesLicencia: permiteAlmacenesLicencia,
+              permiteCajaSeparadaLicencia: permiteCajaSeparadaLicencia,
               permiteReportesLicencia: permiteReportesLicencia,
               permiteUsuariosExtraLicencia: permiteUsuariosExtraLicencia,
               pedidosPendientes: pedidosPendientes,
@@ -208,6 +210,7 @@ class AppShell extends ConsumerWidget {
                 permiteFiaoLicencia: permiteFiaoLicencia,
                 permiteCreditoFormalLicencia: permiteCreditoFormalLicencia,
                 permiteAlmacenesLicencia: permiteAlmacenesLicencia,
+                permiteCajaSeparadaLicencia: permiteCajaSeparadaLicencia,
                 permiteReportesLicencia: permiteReportesLicencia,
                 permiteUsuariosExtraLicencia: permiteUsuariosExtraLicencia,
                 pedidosPendientes: pedidosPendientes,
@@ -463,6 +466,7 @@ class AppShell extends ConsumerWidget {
     required bool permiteFiaoLicencia,
     required bool permiteCreditoFormalLicencia,
     required bool permiteAlmacenesLicencia,
+    required bool permiteCajaSeparadaLicencia,
     required bool permiteReportesLicencia,
     required bool permiteUsuariosExtraLicencia,
     required int pedidosPendientes,
@@ -605,7 +609,8 @@ class AppShell extends ConsumerWidget {
                         currentPath,
                         isPermanent,
                       ),
-                    if (puede(Permiso.cajaCobrar) &&
+                    if (permiteCajaSeparadaLicencia &&
+                        puede(Permiso.cajaCobrar) &&
                         !AppBreakpoints.isMobile(context))
                       if (!modoSimplificado)
                         _buildNavItem(
@@ -659,8 +664,10 @@ class AppShell extends ConsumerWidget {
                         isPermanent,
                       ),
 
-                    const SizedBox(height: 16),
-                    _buildSectionTitle(context, 'ADMINISTRACIÓN'),
+                    if (AppBreakpoints.isDesktop(context))
+                      const SizedBox(height: 16),
+                    if (AppBreakpoints.isDesktop(context))
+                      _buildSectionTitle(context, 'ADMINISTRACIÓN'),
                     if (AppBreakpoints.isDesktop(context) &&
                         (puede(Permiso.nominaVer) || esAdmin))
                       _buildNavItem(

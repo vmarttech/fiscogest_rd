@@ -92,9 +92,14 @@ final cajaMovimientosDaoProvider = Provider<CajaMovimientosDao>((ref) {
 });
 
 final cajaRepositoryProvider = Provider<ICajaRepository>((ref) {
+  final db = ref.watch(databaseProvider);
   final dao = ref.watch(cajaMovimientosDaoProvider);
   final sesiones = ref.watch(cajaSesionesDaoProvider);
-  return CajaRepositoryImpl(cajaMovimientosDao: dao, cajaSesionesDao: sesiones);
+  return CajaRepositoryImpl(
+    db: db,
+    cajaMovimientosDao: dao,
+    cajaSesionesDao: sesiones,
+  );
 });
 
 final clienteDaoProvider = Provider<ClienteDao>((ref) {

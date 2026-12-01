@@ -161,6 +161,27 @@ class _InventarioRepositoryAdapter implements InventarioRepositoryInterface {
   }
 }
 
+void _programarCambioDiaCaja(Future<void> Function() revisarCaja) {
+  void programarSiguienteRevision() {
+    final ahora = DateTime.now();
+    final medianocheSiguiente = DateTime(
+      ahora.year,
+      ahora.month,
+      ahora.day + 1,
+    );
+    Timer(medianocheSiguiente.difference(ahora), () async {
+      try {
+        await revisarCaja();
+      } catch (e) {
+        debugPrint('Caja diaria automática: $e');
+      }
+      programarSiguienteRevision();
+    });
+  }
+
+  programarSiguienteRevision();
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ServicioIdioma.preparar();
@@ -181,6 +202,13 @@ void main() async {
   try {
     final licenciaSvc = LicenciaService(db);
     await licenciaSvc.ensureLicenciaInicial();
+    // Asegura el turno automático del día en planes sin Caja independiente y
+    // realiza el cierre de rollover pendiente antes de que opere el negocio.
+    try {
+      await RepositoryInjection.instance.cajaRepository.obtenerSesionAbierta();
+    } catch (e) {
+      debugPrint('Caja diaria automática: $e');
+    }
     await DispositivoService(db).ensureDispositivoRegistrado();
     debugPrint(
       'Supabase configurado: ${SupabaseConfig.isConfigured} '
@@ -222,6 +250,9 @@ void main() async {
     debugPrint('Licencia ensure: $e');
     debugPrint('$st');
   }
+  _programarCambioDiaCaja(() async {
+    await RepositoryInjection.instance.cajaRepository.obtenerSesionAbierta();
+  });
   final InventarioRepositoryInterface inventarioRepo =
       _InventarioRepositoryAdapter(db);
   final InventarioFisicoRepositoryInterface inventarioFisicoRepo =

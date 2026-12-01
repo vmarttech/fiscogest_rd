@@ -18,7 +18,9 @@ class CajaSync {
       return;
     }
 
-    final sesiones = await _db.select(_db.cajaSesionesTable).get();
+    final sesiones = (await _db.select(_db.cajaSesionesTable).get())
+        .where((s) => !(s.observacion?.startsWith('[AUTO_DIA_PLAN]') ?? false))
+        .toList();
     if (sesiones.isNotEmpty) {
       final payload = sesiones
           .map(

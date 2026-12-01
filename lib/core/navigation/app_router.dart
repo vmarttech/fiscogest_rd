@@ -228,6 +228,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         final lic = await licSvc.obtenerActual();
         final gates = LicenciaGates(lic);
         final path = state.uri.path;
+        // Caja independiente (apertura/cierre manual) solo está incluida en
+        // los planes que ofrecen turnos separados de la operación de ventas.
+        if (!gates.permiteCajaSeparada &&
+            (path == '/ventas/cobro' || path.startsWith('/ventas/cobro/'))) {
+          return '/ventas/cotizaciones/nueva';
+        }
         const fiscalPrefixes = <String>[
           '/ecfe',
           '/impuestos',

@@ -386,9 +386,18 @@ class VentasRepositoryImpl implements IVentasRepository {
     int ventaId,
     EstadoDocumento nuevoEstado,
   ) async {
+    final actual = await _ventasDao.obtenerVentaPorId(ventaId);
+    if (actual == null) throw StateError('Venta $ventaId no encontrada');
     await _ventasDao.actualizarVenta(
       ventaId,
-      VentasTableCompanion(estadoDocumento: Value(nuevoEstado.name)),
+      VentasTableCompanion(
+        estadoDocumento: Value(nuevoEstado.name),
+        fechaRegistro:
+            nuevoEstado == EstadoDocumento.facturado &&
+                actual.estadoDocumento != EstadoDocumento.facturado.name
+            ? Value(DateTime.now())
+            : const Value.absent(),
+      ),
     );
     final registro = await _ventasDao.obtenerVentaPorId(ventaId);
     return _mapearDesdeVentasTableData(registro!);
@@ -591,6 +600,10 @@ class VentasRepositoryImpl implements IVentasRepository {
         cotizacionId,
         VentasTableCompanion(
           estadoDocumento: Value(EstadoDocumento.facturado.name),
+          fechaRegistro:
+              actual.estadoDocumento == EstadoDocumento.facturado.name
+              ? const Value.absent()
+              : Value(DateTime.now()),
           numeroFactura: Value(numeroFactura),
           formaPago: formaPago != null
               ? Value(formaPago)
@@ -664,6 +677,10 @@ class VentasRepositoryImpl implements IVentasRepository {
         ventaId,
         VentasTableCompanion(
           estadoDocumento: Value(EstadoDocumento.facturado.name),
+          fechaRegistro:
+              actual.estadoDocumento == EstadoDocumento.facturado.name
+              ? const Value.absent()
+              : Value(DateTime.now()),
           numeroFactura: Value(numeroFactura),
           abonoInicial: Value(montoAbono),
           formaPago: formaPago != null
@@ -699,6 +716,9 @@ class VentasRepositoryImpl implements IVentasRepository {
       ventaId,
       VentasTableCompanion(
         estadoDocumento: Value(EstadoDocumento.facturado.name),
+        fechaRegistro: actual.estadoDocumento == EstadoDocumento.facturado.name
+            ? const Value.absent()
+            : Value(DateTime.now()),
         numeroFactura: Value(ncf),
         formaPago: formaPago != null ? Value(formaPago) : const Value.absent(),
       ),

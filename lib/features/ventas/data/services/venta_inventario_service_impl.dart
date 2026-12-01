@@ -10,6 +10,9 @@ import 'package:fiscogest_rd/features/ventas/domain/entities/resultado_venta_inv
 import 'package:fiscogest_rd/features/ventas/domain/entities/venta.dart';
 import 'package:fiscogest_rd/features/ventas/domain/repositories/i_ventas_repository.dart';
 import 'package:fiscogest_rd/features/ventas/domain/services/i_venta_inventario_service.dart';
+import 'package:fiscogest_rd/core/sync/supabase/producto_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/sesion_nube.dart';
+import 'package:fiscogest_rd/core/sync/supabase/supabase_config.dart';
 
 class VentaInventarioServiceImpl implements IVentaInventarioService {
   VentaInventarioServiceImpl({
@@ -67,9 +70,10 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
       final global = producto?.stock ?? 0.0;
       if (global > 0) actual = global;
     }
-    await stockAlmacenDao.setCantidad(productoId, almacenId, actual - cantidad);
+    final nuevoStock = actual - cantidad;
+    await stockAlmacenDao.setCantidad(productoId, almacenId, nuevoStock);
     if (principal != null && almacenId == principal) {
-      await inventarioService.restarStock(productoId, cantidad);
+      await _alinearStockGlobal(productoId, nuevoStock);
     }
   }
 
@@ -82,7 +86,50 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
     await stockAlmacenDao.setCantidad(productoId, almacenId, actual + cantidad);
     final principal = await stockAlmacenDao.idPrincipal();
     if (principal != null && almacenId == principal) {
-      await inventarioService.sumarStock(productoId, cantidad);
+      await _alinearStockGlobal(productoId, actual + cantidad);
+    }
+  }
+
+  /// El stock global de productos refleja el principal. Alinear con el saldo
+  /// exacto evita que una divergencia previa entre tablas se perpetúe tras la
+  /// siguiente venta o devolución.
+  Future<void> _alinearStockGlobal(
+    int productoId,
+    double saldoPrincipal,
+  ) async {
+    final producto = await productosDao.obtenerPorId(productoId);
+    if (producto == null) {
+      throw StateError('No se encontró el producto $productoId');
+    }
+    final diferencia = (producto.stock ?? 0) - saldoPrincipal;
+    if (diferencia > 0.0000001) {
+      await inventarioService.restarStock(productoId, diferencia);
+    } else if (diferencia < -0.0000001) {
+      await inventarioService.sumarStock(productoId, -diferencia);
+    }
+  }
+
+  Map<int, double> _agruparCantidades(List<DetalleVenta> detalles) {
+    final cantidades = <int, double>{};
+    for (final detalle in detalles) {
+      cantidades.update(
+        detalle.productoId,
+        (actual) => actual + detalle.cantidad,
+        ifAbsent: () => detalle.cantidad,
+      );
+    }
+    return cantidades;
+  }
+
+  Future<void> _empujarStockActualizado() async {
+    if (!SupabaseConfig.isConfigured) return;
+    try {
+      final jwt = await SesionNube.tokenVigente();
+      if (jwt == null || jwt.isEmpty || !await SupabaseConfig.hayRed()) return;
+      await ProductoSync(productosDao.attachedDatabase).pushTodos();
+    } catch (e) {
+      // La venta ya quedó aplicada localmente. El scheduler reintentará el push.
+      debugPrint('VentaInventario: no se pudo sincronizar stock: $e');
     }
   }
 
@@ -100,30 +147,32 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
   Future<void> _validarExistencias(
     List<DetalleVenta> detalles,
     int almacenId,
+    Map<int, double> cantidades,
   ) async {
-    final cantidades = <int, double>{};
     final disponibles = <int, double>{};
-    for (final detalle in detalles) {
-      final id = detalle.productoId;
+    for (final entry in cantidades.entries) {
+      final id = entry.key;
       disponibles[id] ??= await _stockEnAlmacen(id, almacenId);
-      final acumulada = (cantidades[id] ?? 0) + detalle.cantidad;
-      cantidades[id] = acumulada;
-      if (acumulada > disponibles[id]!) {
+      if (entry.value > disponibles[id]!) {
+        final detalle = detalles.firstWhere((d) => d.productoId == id);
         throw StateError(
           'Stock insuficiente en esta sucursal (almacén $almacenId): '
           '${detalle.nombreProducto ?? 'producto'}, '
-          'disponible=${disponibles[id]}, vendiendo=$acumulada',
+          'disponible=${disponibles[id]}, vendiendo=${entry.value}',
         );
       }
     }
   }
 
   @override
-  Future<ResultadoVentaInventario> registrarVentaConInventario(Venta venta) async {
+  Future<ResultadoVentaInventario> registrarVentaConInventario(
+    Venta venta,
+  ) async {
     final almacenId = await _almacenIdDeVenta(venta);
+    final cantidades = _agruparCantidades(venta.detalles);
 
     // Validar contra la existencia de la sucursal activa (stock_almacen).
-    await _validarExistencias(venta.detalles, almacenId);
+    await _validarExistencias(venta.detalles, almacenId, cantidades);
     final ventaRegistrada = await ventasRepository.registrarVenta(venta);
 
     if (ventaRegistrada.id == null) {
@@ -131,51 +180,44 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
     }
 
     var costoTotalCents = 0;
-    for (final elemento in venta.detalles) {
-      final detalle = elemento;
-
-      final saldoAnterior = await _stockEnAlmacen(
-        detalle.productoId,
-        almacenId,
-      );
-      if (saldoAnterior < detalle.cantidad) {
-        throw Exception(
-          'Stock insuficiente en esta sucursal: '
-          '${detalle.nombreProducto ?? "producto"}, '
-          'disponible=$saldoAnterior, vendiendo=${detalle.cantidad}',
+    await productosDao.attachedDatabase.transaction(() async {
+      for (final entry in cantidades.entries) {
+        final detalle = venta.detalles.firstWhere(
+          (d) => d.productoId == entry.key,
         );
+        final cantidad = entry.value;
+        final saldoAnterior = await _stockEnAlmacen(entry.key, almacenId);
+        if (saldoAnterior < cantidad) {
+          throw StateError(
+            'Stock insuficiente en esta sucursal: '
+            '${detalle.nombreProducto ?? "producto"}, '
+            'disponible=$saldoAnterior, vendiendo=$cantidad',
+          );
+        }
+        final producto = await productosDao.obtenerPorId(entry.key);
+        final promedio = producto?.costoPromedio ?? 0.0;
+        final costoUnitario = promedio > 0
+            ? promedio
+            : (producto?.precioCompra ?? 0.0);
+        costoTotalCents += (costoUnitario * cantidad * 100).round();
+        final movimientoKardex = Kardex(
+          productoId: entry.key,
+          tipoMovimiento: TipoMovimiento.salida,
+          cantidad: cantidad,
+          saldoAnterior: saldoAnterior,
+          saldoNuevo: saldoAnterior - cantidad,
+          costoUnitario: costoUnitario,
+          totalMovimiento: costoUnitario * cantidad,
+          fechaMovimiento: venta.fecha,
+          documentoReferencia: 'Venta #${ventaRegistrada.numero}',
+          observacion:
+              'Venta de ${detalle.nombreProducto ?? "Producto"} — almacén $almacenId',
+          usuarioId: venta.usuarioId,
+        );
+        await kardexRepository.registrarMovimiento(movimientoKardex);
+        await _descontarEnAlmacen(entry.key, almacenId, cantidad);
       }
-
-      final producto = await productosDao.obtenerPorId(detalle.productoId);
-      final promedio = producto?.costoPromedio ?? 0.0;
-      final costoUnitario = promedio > 0
-          ? promedio
-          : (producto?.precioCompra ?? 0.0);
-      costoTotalCents += (costoUnitario * detalle.cantidad * 100).round();
-      final saldoNuevo = saldoAnterior - detalle.cantidad;
-
-      final movimientoKardex = Kardex(
-        productoId: detalle.productoId,
-        tipoMovimiento: TipoMovimiento.salida,
-        cantidad: detalle.cantidad.toDouble(),
-        saldoAnterior: saldoAnterior,
-        saldoNuevo: saldoNuevo,
-        costoUnitario: costoUnitario,
-        totalMovimiento: costoUnitario * detalle.cantidad,
-        fechaMovimiento: venta.fecha,
-        documentoReferencia: 'Venta #${ventaRegistrada.numero}',
-        observacion:
-            'Venta de ${detalle.nombreProducto ?? "Producto"} — almacén $almacenId',
-        usuarioId: venta.usuarioId,
-      );
-
-      await kardexRepository.registrarMovimiento(movimientoKardex);
-      await _descontarEnAlmacen(
-        detalle.productoId,
-        almacenId,
-        detalle.cantidad.toDouble(),
-      );
-    }
+    });
 
     if (ventaRegistrada.id != null) {
       try {
@@ -184,6 +226,7 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
         debugPrint('[Venta] actualizarEnCascada sin implementar: $e');
       }
     }
+    await _empujarStockActualizado();
 
     return ResultadoVentaInventario(
       venta: ventaRegistrada,
@@ -202,59 +245,63 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
         'La venta no tiene líneas de detalle. No se puede descontar inventario.',
       );
     }
-    await _validarExistencias(venta.detalles, almacenId);
+    final cantidades = _agruparCantidades(venta.detalles);
     final refDoc =
         (venta.numeroFactura != null && venta.numeroFactura!.isNotEmpty)
         ? 'Factura ${venta.numeroFactura}'
         : 'Venta #${venta.numeroCotizacion}';
-    for (final detalle in venta.detalles) {
-      final historial = await kardexRepository.obtenerHistorialPorProducto(
-        detalle.productoId,
-      );
-      final yaRegistrada = historial.any(
-        (m) =>
-            m.tipoMovimiento == TipoMovimiento.salida &&
-            m.documentoReferencia == refDoc,
-      );
-      if (yaRegistrada) continue;
-
-      final producto = await productosDao.obtenerPorId(detalle.productoId);
-      final nombre =
-          (detalle.nombreProducto != null &&
-              detalle.nombreProducto!.trim().isNotEmpty)
-          ? detalle.nombreProducto!.trim()
-          : (producto?.nombre ?? 'Producto ${detalle.productoId}');
-      final saldoAnterior = await _stockEnAlmacen(
-        detalle.productoId,
-        almacenId,
-      );
-      final cant = detalle.cantidad.toDouble();
-      if (saldoAnterior < cant) {
-        throw Exception(
-          'Stock insuficiente: $nombre, disponible=$saldoAnterior, vendiendo=$cant',
+    var cambioAplicado = false;
+    await productosDao.attachedDatabase.transaction(() async {
+      for (final entry in cantidades.entries) {
+        final historial = await kardexRepository.obtenerHistorialPorProducto(
+          entry.key,
         );
+        final yaRegistrada = historial.any(
+          (m) =>
+              m.tipoMovimiento == TipoMovimiento.salida &&
+              m.documentoReferencia == refDoc,
+        );
+        if (yaRegistrada) continue;
+
+        final detalle = venta.detalles.firstWhere(
+          (d) => d.productoId == entry.key,
+        );
+        final producto = await productosDao.obtenerPorId(entry.key);
+        final nombre =
+            (detalle.nombreProducto != null &&
+                detalle.nombreProducto!.trim().isNotEmpty)
+            ? detalle.nombreProducto!.trim()
+            : (producto?.nombre ?? 'Producto ${entry.key}');
+        final saldoAnterior = await _stockEnAlmacen(entry.key, almacenId);
+        final cantidad = entry.value;
+        if (saldoAnterior < cantidad) {
+          throw StateError(
+            'Stock insuficiente: $nombre, disponible=$saldoAnterior, vendiendo=$cantidad',
+          );
+        }
+        final promedio = producto?.costoPromedio ?? 0.0;
+        final costoUnitario = promedio > 0
+            ? promedio
+            : (producto?.precioCompra ?? 0.0);
+        final movimientoKardex = Kardex(
+          productoId: entry.key,
+          tipoMovimiento: TipoMovimiento.salida,
+          cantidad: cantidad,
+          saldoAnterior: saldoAnterior,
+          saldoNuevo: saldoAnterior - cantidad,
+          costoUnitario: costoUnitario,
+          totalMovimiento: costoUnitario * cantidad,
+          fechaMovimiento: venta.fecha,
+          documentoReferencia: refDoc,
+          observacion: 'Salida por cobro Caja — $nombre',
+          usuarioId: venta.usuarioId,
+        );
+        await kardexRepository.registrarMovimiento(movimientoKardex);
+        await _descontarEnAlmacen(entry.key, almacenId, cantidad);
+        cambioAplicado = true;
       }
-      final promedio = producto?.costoPromedio ?? 0.0;
-      final costoUnitario = promedio > 0
-          ? promedio
-          : (producto?.precioCompra ?? 0.0);
-      final saldoNuevo = saldoAnterior - cant;
-      final movimientoKardex = Kardex(
-        productoId: detalle.productoId,
-        tipoMovimiento: TipoMovimiento.salida,
-        cantidad: cant,
-        saldoAnterior: saldoAnterior,
-        saldoNuevo: saldoNuevo,
-        costoUnitario: costoUnitario,
-        totalMovimiento: costoUnitario * cant,
-        fechaMovimiento: venta.fecha,
-        documentoReferencia: refDoc,
-        observacion: 'Salida por cobro Caja — $nombre',
-        usuarioId: venta.usuarioId,
-      );
-      await kardexRepository.registrarMovimiento(movimientoKardex);
-      await _descontarEnAlmacen(detalle.productoId, almacenId, cant);
-    }
+    });
+    if (cambioAplicado) await _empujarStockActualizado();
   }
 
   @override

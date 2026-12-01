@@ -26,14 +26,17 @@ class CajaSesionesDao extends DatabaseAccessor<AppDatabase>
     required double fondoInicial,
     int usuarioId = 1,
     int? almacenId,
+    DateTime? fechaApertura,
+    String? observacion,
   }) {
     return into(cajaSesionesTable).insert(
       CajaSesionesTableCompanion.insert(
-        fechaApertura: DateTime.now(),
+        fechaApertura: fechaApertura ?? DateTime.now(),
         fondoInicial: fondoInicial,
         usuarioId: Value(usuarioId),
         estado: const Value('abierta'),
         almacenId: Value(almacenId),
+        observacion: Value(observacion),
       ),
     );
   }
@@ -43,6 +46,7 @@ class CajaSesionesDao extends DatabaseAccessor<AppDatabase>
     required double saldoTeorico,
     required double montoContado,
     String? observacion,
+    DateTime? fechaCierre,
   }) async {
     final diferencia = montoContado - saldoTeorico;
     final n =
@@ -51,7 +55,7 @@ class CajaSesionesDao extends DatabaseAccessor<AppDatabase>
         )..where((t) => t.id.equals(sesionId))).write(
           CajaSesionesTableCompanion(
             estado: const Value('cerrada'),
-            fechaCierre: Value(DateTime.now()),
+            fechaCierre: Value(fechaCierre ?? DateTime.now()),
             saldoTeorico: Value(saldoTeorico),
             montoContado: Value(montoContado),
             diferencia: Value(diferencia),
@@ -73,9 +77,9 @@ class CajaSesionesDao extends DatabaseAccessor<AppDatabase>
           ..where((t) => t.estado.equals('cerrada'))
           ..orderBy([
             (t) => OrderingTerm(
-                  expression: t.fechaCierre,
-                  mode: OrderingMode.desc,
-                ),
+              expression: t.fechaCierre,
+              mode: OrderingMode.desc,
+            ),
           ])
           ..limit(1))
         .getSingleOrNull();

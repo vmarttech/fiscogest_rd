@@ -110,6 +110,7 @@ class RepositoryInjection {
       devolucionesDao: devolucionesDao,
     );
     final cajaRepository = CajaRepositoryImpl(
+      db: db,
       cajaMovimientosDao: cajaMovimientosDao,
       cajaSesionesDao: cajaSesionesDao,
     );

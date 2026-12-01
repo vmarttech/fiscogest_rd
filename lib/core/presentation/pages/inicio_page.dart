@@ -22,6 +22,14 @@ import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
 final dashboardCajaProvider =
     FutureProvider.autoDispose<({bool abierta, double efectivo, String label})>(
       (ref) async {
+        final licencia = ref.watch(licenciaActualProvider).valueOrNull;
+        if (!LicenciaGates(licencia).permiteCajaSeparada) {
+          return (
+            abierta: false,
+            efectivo: 0.0,
+            label: 'Caja integrada en ventas',
+          );
+        }
         final repo = ref.watch(cajaRepositoryProvider);
         final sesion = await repo.obtenerSesionAbierta();
         if (sesion == null || !sesion.estaAbierta) {

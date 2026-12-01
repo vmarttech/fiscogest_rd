@@ -43,6 +43,11 @@ class LicenciaGates {
     return limites.permiteAlmacenes;
   }
 
+  bool get permiteCajaSeparada {
+    if (esDesarrollador || esDemo) return true;
+    return limites.permiteCajaSeparada;
+  }
+
   bool get permiteUsuariosExtra {
     if (esDesarrollador || esDemo) return true;
     return limites.permiteUsuariosExtra;

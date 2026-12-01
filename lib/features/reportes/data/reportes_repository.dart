@@ -147,7 +147,7 @@ class ReportesRepository {
            WHERE d.venta_id = v.id)
         ), 0.0) AS costo
       FROM ventas_table v
-      WHERE v.fecha >= ? AND v.fecha < ?
+      WHERE v.fecha_registro >= ? AND v.fecha_registro < ?
         AND v.estado_documento IN $_estadosVenta
       ''',
           variables: [
@@ -174,12 +174,12 @@ class ReportesRepository {
     final rows = await _db
         .customSelect(
           '''
-      SELECT date(v.fecha, 'unixepoch') AS dia,
+      SELECT date(v.fecha_registro / 1000, 'unixepoch', 'localtime') AS dia,
              COALESCE(SUM(v.monto_total), 0.0) AS total
       FROM ventas_table v
-      WHERE v.fecha >= ? AND v.fecha < ?
+      WHERE v.fecha_registro >= ? AND v.fecha_registro < ?
         AND v.estado_documento IN $_estadosVenta
-      GROUP BY date(v.fecha, 'unixepoch')
+      GROUP BY date(v.fecha_registro / 1000, 'unixepoch', 'localtime')
       ORDER BY dia
       ''',
           variables: [
@@ -222,7 +222,7 @@ class ReportesRepository {
       SELECT COALESCE(v.forma_pago, 'Otro') AS fp,
              COALESCE(SUM(v.monto_total), 0.0) AS total
       FROM ventas_table v
-      WHERE v.fecha >= ? AND v.fecha < ?
+      WHERE v.fecha_registro >= ? AND v.fecha_registro < ?
         AND v.estado_documento IN $_estadosVenta
       GROUP BY fp
       ORDER BY total DESC
@@ -265,7 +265,7 @@ class ReportesRepository {
       FROM ventas_detalle_table d
       INNER JOIN ventas_table v ON v.id = d.venta_id
       LEFT JOIN productos_table p ON p.id = d.producto_id
-      WHERE v.fecha >= ? AND v.fecha < ?
+      WHERE v.fecha_registro >= ? AND v.fecha_registro < ?
         AND v.estado_documento IN $_estadosVenta
         AND d.producto_id IS NOT NULL
         AND d.producto_id > 0
@@ -305,12 +305,12 @@ class ReportesRepository {
     final rows = await _db
         .customSelect(
           '''
-      SELECT v.id, v.fecha, v.nombre_cliente, v.numero_factura, v.numero_cotizacion,
+      SELECT v.id, v.fecha_registro AS fecha, v.nombre_cliente, v.numero_factura, v.numero_cotizacion,
              v.monto_total, v.itbis, v.monto_subtotal, v.forma_pago, v.estado_documento
       FROM ventas_table v
-      WHERE v.fecha >= ? AND v.fecha < ?
+      WHERE v.fecha_registro >= ? AND v.fecha_registro < ?
         AND v.estado_documento IN $_estadosVenta
-      ORDER BY v.fecha DESC
+      ORDER BY v.fecha_registro DESC
       ''',
           variables: [
             Variable.withDateTime(desde),
@@ -526,7 +526,7 @@ class ReportesRepository {
              COUNT(*) AS facturas,
              COALESCE(SUM(v.monto_total), 0.0) AS total
       FROM ventas_table v
-      WHERE v.fecha >= ? AND v.fecha < ?
+      WHERE v.fecha_registro >= ? AND v.fecha_registro < ?
         AND v.estado_documento IN $_estadosVenta
       GROUP BY COALESCE(v.nombre_cliente, 'Consumidor Final')
       ORDER BY total DESC

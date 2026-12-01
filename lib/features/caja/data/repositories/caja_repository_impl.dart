@@ -1,18 +1,104 @@
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/features/caja/domain/repositories/i_caja_repository.dart';
+import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
+import 'package:fiscogest_rd/features/licencias/domain/licencia_service.dart';
 import 'package:fiscogest_rd/features/comercial/data/dao/caja_movimientos_dao.dart';
 import 'package:fiscogest_rd/features/comercial/data/dao/caja_sesiones_dao.dart';
 import 'package:fiscogest_rd/features/comercial/data/enums/comercial_enums.dart';
 
 class CajaRepositoryImpl implements ICajaRepository {
   CajaRepositoryImpl({
+    required this.db,
     required this.cajaMovimientosDao,
     required this.cajaSesionesDao,
   });
 
+  final AppDatabase db;
   final CajaMovimientosDao cajaMovimientosDao;
   final CajaSesionesDao cajaSesionesDao;
+
+  static const marcaSesionAutomatica = '[AUTO_DIA_PLAN]';
+
+  Future<bool> _permiteCajaSeparada() async {
+    final licencia = await LicenciaService(db).obtenerActual();
+    return LicenciaGates(licencia).permiteCajaSeparada;
+  }
+
+  Future<void> _cerrarSesionAutomatica(
+    CajaSesionData sesion, {
+    required DateTime fechaCierre,
+    required String motivo,
+  }) async {
+    final movimientos = await cajaMovimientosDao.obtenerPorSesion(sesion.id);
+    var efectivoEsperado = sesion.fondoInicial;
+    for (final movimiento in movimientos) {
+      if (movimiento.formaPago != FormaPago.efectivo) continue;
+      efectivoEsperado += movimiento.tipo == MovimientoCaja.ingreso
+          ? movimiento.monto
+          : -movimiento.monto;
+    }
+    await cajaSesionesDao.cerrarSesion(
+      sesionId: sesion.id,
+      saldoTeorico: efectivoEsperado,
+      montoContado: efectivoEsperado,
+      observacion: '$marcaSesionAutomatica $motivo',
+      fechaCierre: fechaCierre,
+    );
+  }
+
+  /// Mantiene un turno interno por día para planes sin módulo de Caja.
+  /// No requiere conteo manual y el saldo del día anterior queda cuadrado con
+  /// el saldo teórico. Solo se ejecuta localmente; no es una caja compartida.
+  Future<CajaSesionData?> _asegurarSesionDiariaAutomatica() async {
+    if (await _permiteCajaSeparada()) {
+      return db.transaction(() async {
+        final abierta = await cajaSesionesDao.obtenerSesionAbierta();
+        if (abierta?.observacion?.startsWith(marcaSesionAutomatica) ?? false) {
+          await _cerrarSesionAutomatica(
+            abierta!,
+            fechaCierre: DateTime.now(),
+            motivo: 'Cierre automático por cambio al plan con Caja separada.',
+          );
+          return null;
+        }
+        return abierta;
+      });
+    }
+
+    final ahora = DateTime.now();
+    final inicioHoy = DateTime(ahora.year, ahora.month, ahora.day);
+    return db.transaction(() async {
+      final abierta = await cajaSesionesDao.obtenerSesionAbierta();
+      if (abierta != null &&
+          abierta.fechaApertura.year == inicioHoy.year &&
+          abierta.fechaApertura.month == inicioHoy.month &&
+          abierta.fechaApertura.day == inicioHoy.day) {
+        return abierta;
+      }
+
+      if (abierta != null) {
+        final finDelDiaAnterior = DateTime(
+          abierta.fechaApertura.year,
+          abierta.fechaApertura.month,
+          abierta.fechaApertura.day,
+        ).add(const Duration(days: 1));
+        await _cerrarSesionAutomatica(
+          abierta,
+          fechaCierre: finDelDiaAnterior,
+          motivo: 'Cierre automático al cambiar el día.',
+        );
+      }
+
+      final id = await cajaSesionesDao.abrirSesion(
+        fondoInicial: 0,
+        usuarioId: 1,
+        fechaApertura: inicioHoy,
+        observacion: '$marcaSesionAutomatica Apertura automática diaria.',
+      );
+      return cajaSesionesDao.obtenerPorId(id);
+    });
+  }
 
   FormaPago _parseFormaPago(String valor) {
     final v = valor.toLowerCase().trim();
@@ -45,16 +131,16 @@ class CajaRepositoryImpl implements ICajaRepository {
   }
 
   CajaMovimientoResumen _mapMov(CajaMovimientoData m) => CajaMovimientoResumen(
-        id: m.id,
-        tipo: m.tipo.name,
-        monto: m.monto,
-        formaPago: m.formaPago.name,
-        saldoNuevo: m.saldoNuevo,
-        fecha: m.fecha,
-        referenciaTipo: m.referenciaTipo.name,
-        referenciaId: m.referenciaId,
-        sesionId: m.sesionId,
-      );
+    id: m.id,
+    tipo: m.tipo.name,
+    monto: m.monto,
+    formaPago: m.formaPago.name,
+    saldoNuevo: m.saldoNuevo,
+    fecha: m.fecha,
+    referenciaTipo: m.referenciaTipo.name,
+    referenciaId: m.referenciaId,
+    sesionId: m.sesionId,
+  );
 
   /// Efectivo del cajón de la sesión = fondo + ingresos EFECTIVO − egresos EFECTIVO.
   /// No incluye tarjeta, transferencia, cheque ni crédito.
@@ -124,7 +210,7 @@ class CajaRepositoryImpl implements ICajaRepository {
 
   @override
   Future<double?> obtenerSaldoActual() async {
-    final sesion = await cajaSesionesDao.obtenerSesionAbierta();
+    final sesion = await _asegurarSesionDiariaAutomatica();
     if (sesion == null) return null;
     final movs = await cajaMovimientosDao.obtenerPorSesion(sesion.id);
     return _efectivoEsperadoSesion(
@@ -145,7 +231,7 @@ class CajaRepositoryImpl implements ICajaRepository {
       throw Exception('El monto del movimiento debe ser mayor a cero');
     }
 
-    final sesion = await cajaSesionesDao.obtenerSesionAbierta();
+    final sesion = await _asegurarSesionDiariaAutomatica();
     if (sesion == null) {
       throw Exception(
         'No hay caja abierta. Abra un turno antes de registrar movimientos.',
@@ -196,7 +282,7 @@ class CajaRepositoryImpl implements ICajaRepository {
 
   @override
   Future<CajaSesionResumen?> obtenerSesionAbierta() async {
-    final s = await cajaSesionesDao.obtenerSesionAbierta();
+    final s = await _asegurarSesionDiariaAutomatica();
     if (s == null) return null;
     return CajaSesionResumen(
       id: s.id,
@@ -216,6 +302,9 @@ class CajaRepositoryImpl implements ICajaRepository {
     int usuarioId = 1,
     int? almacenId,
   }) async {
+    if (!await _permiteCajaSeparada()) {
+      throw StateError('El plan no incluye Caja separada.');
+    }
     if (fondoInicial < 0) {
       throw Exception('El fondo inicial no puede ser negativo');
     }
@@ -279,6 +368,9 @@ class CajaRepositoryImpl implements ICajaRepository {
     required double montoContado,
     String? observacion,
   }) async {
+    if (!await _permiteCajaSeparada()) {
+      throw StateError('El plan no incluye cierre manual de Caja.');
+    }
     // Siempre recalcular efectivo de la sesión (no confiar en saldo global).
     final resumen = await obtenerResumenSesion(sesionId);
     final teorico = resumen.efectivoEsperado;

@@ -62,6 +62,7 @@ class LimitesPlan {
     required this.permiteFiscal,
     required this.permiteReportes,
     required this.permiteAlmacenes,
+    required this.permiteCajaSeparada,
     required this.permiteUsuariosExtra,
     required this.permiteEcf,
     required this.permiteContabilidad,
@@ -79,8 +80,12 @@ class LimitesPlan {
   final bool permiteFiscal;
   final bool permiteReportes;
   final bool permiteAlmacenes;
+
+  /// Caja con turnos de apertura/cierre manuales, independiente de Ventas.
+  final bool permiteCajaSeparada;
   final bool permiteUsuariosExtra;
   final bool permiteEcf;
+
   /// Módulo contable (partida doble, libros). Solo pro / empresa / demo / dev.
   final bool permiteContabilidad;
   final bool notificaPagosFiaoWhatsapp;
@@ -99,6 +104,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: true,
     permiteReportes: true,
     permiteAlmacenes: true,
+    permiteCajaSeparada: true,
     permiteUsuariosExtra: true,
     permiteEcf: true,
     permiteContabilidad: true,
@@ -114,6 +120,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: false,
     permiteReportes: false,
     permiteAlmacenes: false,
+    permiteCajaSeparada: false,
     permiteUsuariosExtra: false,
     permiteEcf: false,
     permiteContabilidad: false,
@@ -129,6 +136,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: false,
     permiteReportes: true,
     permiteAlmacenes: false,
+    permiteCajaSeparada: false,
     permiteUsuariosExtra: false,
     permiteEcf: false,
     permiteContabilidad: false,
@@ -145,6 +153,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: false,
     permiteReportes: true,
     permiteAlmacenes: false,
+    permiteCajaSeparada: false,
     permiteUsuariosExtra: false,
     permiteEcf: false,
     permiteContabilidad: false,
@@ -161,6 +170,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: true,
     permiteReportes: true,
     permiteAlmacenes: true,
+    permiteCajaSeparada: true,
     permiteUsuariosExtra: true,
     permiteEcf: true,
     permiteContabilidad: true,
@@ -176,6 +186,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: true,
     permiteReportes: true,
     permiteAlmacenes: true,
+    permiteCajaSeparada: true,
     permiteUsuariosExtra: true,
     permiteEcf: true,
     permiteContabilidad: true,
@@ -190,6 +201,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: true,
     permiteReportes: true,
     permiteAlmacenes: true,
+    permiteCajaSeparada: true,
     permiteUsuariosExtra: true,
     permiteEcf: true,
     permiteContabilidad: true,
@@ -204,6 +216,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: true,
     permiteReportes: true,
     permiteAlmacenes: true,
+    permiteCajaSeparada: true,
     permiteUsuariosExtra: true,
     permiteEcf: true,
     permiteContabilidad: true,

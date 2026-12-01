@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/database/database_provider.dart';
 import 'package:fiscogest_rd/features/reportes/data/reportes_repository.dart';
@@ -9,6 +11,12 @@ final reportesRepositoryProvider = Provider<ReportesRepository>((ref) {
 
 final dashboardSnapshotProvider = FutureProvider.autoDispose<DashboardSnapshot>(
   (ref) async {
+    // Mantener el KPI de "hoy" alineado al día local aunque la app permanezca
+    // abierta durante la medianoche.
+    final ahora = DateTime.now();
+    final siguienteDia = DateTime(ahora.year, ahora.month, ahora.day + 1);
+    final cambioDia = Timer(siguienteDia.difference(ahora), ref.invalidateSelf);
+    ref.onDispose(cambioDia.cancel);
     return ref.watch(reportesRepositoryProvider).cargarDashboard();
   },
 );

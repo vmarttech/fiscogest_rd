@@ -120,8 +120,8 @@ class LicenciaLimitesGuard {
     }
   }
 
-  /// Solo ventas del mes calendario actual (por columna [fecha]).
-  /// No aplica a borradores/cotizaciones si [soloConfirmadas] y el estado no es venta.
+  /// Solo facturas confirmadas del mes calendario actual (por fecha de registro
+  /// efectivo). Cotizaciones, borradores y documentos anulados no consumen cupo.
   Future<void> assertPuedeRegistrarVenta({
     bool contarBorradores = false,
     int? excluirVentaId,
@@ -136,8 +136,8 @@ class LicenciaLimitesGuard {
     final finMes = DateTime(ahora.year, ahora.month + 1, 1);
 
     final q = db.select(db.ventasTable)
-      ..where((t) => t.fecha.isBiggerOrEqualValue(inicio))
-      ..where((t) => t.fecha.isSmallerThanValue(finMes));
+      ..where((t) => t.fechaRegistro.isBiggerOrEqualValue(inicio))
+      ..where((t) => t.fechaRegistro.isSmallerThanValue(finMes));
 
     final rows = await q.get();
     int count = rows.length;
@@ -145,11 +145,7 @@ class LicenciaLimitesGuard {
       count = rows.where((v) {
         if (v.id == excluirVentaId) return false;
         final e = v.estadoDocumento.toLowerCase();
-        // Cotización / borrador no consumen cupo de "venta del mes"
-        return e != 'borrador' &&
-            e != 'cotizacion' &&
-            e != 'cotización' &&
-            e != 'draft';
+        return e == 'facturado';
       }).length;
     }
     if (count >= max) {
@@ -171,15 +167,12 @@ class LicenciaLimitesGuard {
     final finMes = DateTime(ahora.year, ahora.month + 1, 1);
     final rows =
         await (db.select(db.ventasTable)
-              ..where((t) => t.fecha.isBiggerOrEqualValue(inicio))
-              ..where((t) => t.fecha.isSmallerThanValue(finMes)))
+              ..where((t) => t.fechaRegistro.isBiggerOrEqualValue(inicio))
+              ..where((t) => t.fechaRegistro.isSmallerThanValue(finMes)))
             .get();
     return rows.where((v) {
       final estado = v.estadoDocumento.toLowerCase();
-      return estado != 'borrador' &&
-          estado != 'cotizacion' &&
-          estado != 'cotización' &&
-          estado != 'draft';
+      return estado == 'facturado';
     }).length;
   }
 }

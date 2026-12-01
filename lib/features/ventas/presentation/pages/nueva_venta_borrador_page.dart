@@ -28,6 +28,7 @@ import 'package:fiscogest_rd/features/facturacion/presentation/pdf/comprobante_p
 import 'package:fiscogest_rd/features/comercial/data/repositories/providers/repositorio_providers.dart'
     show cajaRepositoryProvider;
 import 'package:fiscogest_rd/features/inventario/presentation/providers/producto_providers.dart';
+import 'package:fiscogest_rd/features/reportes/presentation/providers/dashboard_providers.dart';
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/features/impuestos/domain/services/resolver_tasa_itbis.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/services/recibo_digital_service.dart';
@@ -584,6 +585,7 @@ class _NuevaVentaBorradorPageState
         }
         final inv = ref.read(ventaInventarioServiceProvider);
         await inv.aplicarSalidaInventario(ventaConDetalle);
+        ref.invalidate(dashboardSnapshotProvider);
         try {
           ref.invalidate(productoControllerProvider);
         } catch (_) {}
@@ -1644,7 +1646,10 @@ class _NuevaVentaBorradorPageState
                           ),
                           if (!simp) ...[
                             const SizedBox(height: 12),
-                            _htmlTotRow(FiscalUiLabels.impuestoPct('18'), formatRd(showItbis)),
+                            _htmlTotRow(
+                              FiscalUiLabels.impuestoPct('18'),
+                              formatRd(showItbis),
+                            ),
                           ],
                           const SizedBox(height: 12),
                           Divider(height: 1, color: colors.outlineVariant),
