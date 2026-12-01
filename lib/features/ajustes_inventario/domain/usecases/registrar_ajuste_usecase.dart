@@ -10,12 +10,8 @@ class RegistrarAjusteUsecase {
     if (ajuste.cantidad <= 0) {
       throw Exception('La cantidad debe ser mayor a cero');
     }
-    // ✅ NO se agrega método nuevo: la validación de stock va DENTRO del repositorio existente
+    // El repositorio registra historial, stock por almacén y Kárdex en una
+    // sola transacción local.
     await _repository.registrarAjuste(ajuste);
-    await _repository.actualizarExistencias(
-      ajuste.productoId,
-      ajuste.cantidad,
-      ajuste.tipoAjuste,
-    );
   }
 }

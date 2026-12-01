@@ -451,6 +451,20 @@ class VentasRepositoryImpl implements IVentasRepository {
 
   @override
   Future<Venta> registrarVentaBorrador(Venta cotizacion) async {
+    // Si el flujo se reintenta después de guardar (por ejemplo, falló Caja o
+    // la salida de inventario), reutilizar la cotización original. Nunca crear
+    // otra factura por volver a pulsar Guardar sobre el mismo borrador.
+    if (cotizacion.id != null) {
+      final existente = await obtenerVentaPorId(cotizacion.id!);
+      if (existente == null) {
+        throw StateError('No se encontró el borrador ${cotizacion.id}.');
+      }
+      if (existente.estadoDocumento == EstadoDocumento.facturado) {
+        return existente;
+      }
+      return actualizarVentaBorrador(cotizacion);
+    }
+
     final numero = await _numeroCotizacionLibre(
       preferido: cotizacion.numeroCotizacion,
       esCredito: cotizacion.numeroCotizacion.trim().toUpperCase().startsWith(

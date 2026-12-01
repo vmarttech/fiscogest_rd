@@ -29,9 +29,9 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
   final ProductosDao productosDao;
   final StockAlmacenDao stockAlmacenDao;
 
-  /// `productos_table.stock` es el saldo que muestran las pantallas de
-  /// inventario. Algunas entradas antiguas actualizaron esa columna sin crear
-  /// un movimiento de kárdex; por eso Caja debe usarla como fuente principal.
+  /// El último saldo de Kárdex gobierna las salidas del almacén principal.
+  /// La ficha de producto y `stock_almacen` se usan como respaldo cuando aún
+  /// no existe historial para ese artículo.
   /// Almacén de la venta: venta.almacenId; si es nulo (borradores viejos),
   /// se cae al almacén principal.
   Future<int> _almacenIdDeVenta(Venta venta) async {
@@ -48,6 +48,12 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
   Future<double> _stockEnAlmacen(int productoId, int almacenId) async {
     final cantidad = await stockAlmacenDao.cantidad(productoId, almacenId);
     final principal = await stockAlmacenDao.idPrincipal();
+    if (principal != null && almacenId == principal) {
+      final historial = await kardexRepository.obtenerHistorialPorProducto(
+        productoId,
+      );
+      if (historial.isNotEmpty) return historial.first.saldoNuevo;
+    }
     // FALLBACK_PRINCIPAL: fila ausente (seed pendiente o producto nuevo) en el
     // principal: no bloquear la venta; se cae al stock global (espejo).
     if (principal != null && almacenId == principal && cantidad <= 0) {
@@ -63,13 +69,8 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
     int almacenId,
     double cantidad,
   ) async {
-    var actual = await stockAlmacenDao.cantidad(productoId, almacenId);
+    final actual = await _stockEnAlmacen(productoId, almacenId);
     final principal = await stockAlmacenDao.idPrincipal();
-    if (principal != null && almacenId == principal && actual <= 0) {
-      final producto = await productosDao.obtenerPorId(productoId);
-      final global = producto?.stock ?? 0.0;
-      if (global > 0) actual = global;
-    }
     final nuevoStock = actual - cantidad;
     await stockAlmacenDao.setCantidad(productoId, almacenId, nuevoStock);
     if (principal != null && almacenId == principal) {
@@ -82,7 +83,7 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
     int almacenId,
     double cantidad,
   ) async {
-    final actual = await stockAlmacenDao.cantidad(productoId, almacenId);
+    final actual = await _stockEnAlmacen(productoId, almacenId);
     await stockAlmacenDao.setCantidad(productoId, almacenId, actual + cantidad);
     final principal = await stockAlmacenDao.idPrincipal();
     if (principal != null && almacenId == principal) {
@@ -214,8 +215,8 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
               'Venta de ${detalle.nombreProducto ?? "Producto"} — almacén $almacenId',
           usuarioId: venta.usuarioId,
         );
-        await kardexRepository.registrarMovimiento(movimientoKardex);
         await _descontarEnAlmacen(entry.key, almacenId, cantidad);
+        await kardexRepository.registrarMovimiento(movimientoKardex);
       }
     });
 
@@ -296,8 +297,8 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
           observacion: 'Salida por cobro Caja — $nombre',
           usuarioId: venta.usuarioId,
         );
-        await kardexRepository.registrarMovimiento(movimientoKardex);
         await _descontarEnAlmacen(entry.key, almacenId, cantidad);
+        await kardexRepository.registrarMovimiento(movimientoKardex);
         cambioAplicado = true;
       }
     });
@@ -350,8 +351,8 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
         observacion: 'Entrada por nota de crédito — $nombre',
         usuarioId: venta.usuarioId,
       );
-      await kardexRepository.registrarMovimiento(movimientoKardex);
       await _sumarEnAlmacen(detalle.productoId, almacenId, cant);
+      await kardexRepository.registrarMovimiento(movimientoKardex);
     }
   }
 }

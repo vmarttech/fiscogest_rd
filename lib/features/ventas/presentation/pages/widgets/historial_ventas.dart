@@ -8,6 +8,7 @@ import 'package:fiscogest_rd/core/ui/app_typography.dart';
 import 'package:fiscogest_rd/core/ui/app_breakpoints.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
 import 'package:fiscogest_rd/features/ventas/domain/entities/venta.dart';
+import 'package:fiscogest_rd/features/ventas/domain/enums/estado_documento.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/contenedor/enums_ventas.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
 
@@ -36,12 +37,14 @@ class _HistorialVentasState extends ConsumerState<HistorialVentas> {
   String _monto(double v) => formatRd(v);
 
   String _tipo(Venta v) {
+    if (_esAnulada(v)) return 'Anulada';
     if (_esCotizacion(v)) return 'Cotización';
     if (_esApartado(v)) return 'Apartado';
     return 'Venta';
   }
 
   Color _colorTipo(Venta v) {
+    if (_esAnulada(v)) return AppColors.error;
     if (_esCotizacion(v)) return AppColors.info;
     if (_esApartado(v)) return AppColors.warning;
     return AppColors.success;
@@ -51,6 +54,8 @@ class _HistorialVentasState extends ConsumerState<HistorialVentas> {
     final e = v.estadoDocumento.name.toLowerCase();
     return e == 'cotizado' || e == 'aprobado';
   }
+
+  bool _esAnulada(Venta v) => v.estadoDocumento == EstadoDocumento.anulado;
 
   bool _esApartado(Venta v) {
     final e = v.estadoDocumento.name.toLowerCase();
@@ -85,6 +90,7 @@ class _HistorialVentasState extends ConsumerState<HistorialVentas> {
     var montoHoy = 0.0;
     var cotiz = 0;
     for (final v in ventas) {
+      if (_esAnulada(v)) continue;
       if (_esCotizacion(v)) {
         cotiz++;
         continue;

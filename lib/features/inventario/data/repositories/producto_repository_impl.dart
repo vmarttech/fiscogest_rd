@@ -10,6 +10,7 @@ import 'package:fiscogest_rd/features/inventario/data/mappers/producto_mapper.da
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:fiscogest_rd/core/sync/supabase/producto_sync.dart';
+import 'package:fiscogest_rd/features/almacenes/data/dao/stock_almacen_dao.dart';
 
 class ProductoRepositoryImpl implements IProductoRepository {
   ProductoRepositoryImpl(this._db, this._kardexRepo);
@@ -18,10 +19,50 @@ class ProductoRepositoryImpl implements IProductoRepository {
 
   @override
   Future<List<Producto>> obtenerProductos() async {
-    final results = await (_db.select(
-      _db.productosTable,
-    )..where((t) => t.activo.equals(1))).get();
-    return results.map(ProductoDataMapper.toDomain).toList();
+    return _db.transaction(() async {
+      final results = await (_db.select(
+        _db.productosTable,
+      )..where((t) => t.activo.equals(1))).get();
+      if (results.isEmpty) return <Producto>[];
+
+      final ids = results.map((p) => p.id).toList();
+      final movimientos = await (_db.select(_db.kardexTable)
+            ..where((k) => k.productoId.isIn(ids))
+            ..orderBy([
+              (k) => OrderingTerm.desc(k.fechaMovimiento),
+              (k) => OrderingTerm.desc(k.id),
+            ]))
+          .get();
+      final ultimoSaldoPorProducto = <int, double>{};
+      for (final movimiento in movimientos) {
+        ultimoSaldoPorProducto.putIfAbsent(
+          movimiento.productoId,
+          () => movimiento.saldoNuevo,
+        );
+      }
+
+      final stockAlmacenDao = StockAlmacenDao(_db);
+      final almacenPrincipalId = await stockAlmacenDao.idPrincipal();
+      for (final producto in results) {
+        final saldoKardex = ultimoSaldoPorProducto[producto.id];
+        if (saldoKardex == null || producto.stock == saldoKardex) continue;
+        await (_db.update(_db.productosTable)
+              ..where((p) => p.id.equals(producto.id)))
+            .write(ProductosTableCompanion(stock: Value(saldoKardex)));
+        if (almacenPrincipalId != null) {
+          await stockAlmacenDao.setCantidad(
+            producto.id,
+            almacenPrincipalId,
+            saldoKardex,
+          );
+        }
+      }
+
+      final reconciliados = await (_db.select(
+        _db.productosTable,
+      )..where((t) => t.activo.equals(1))).get();
+      return reconciliados.map(ProductoDataMapper.toDomain).toList();
+    });
   }
 
   @override

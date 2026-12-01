@@ -16,19 +16,17 @@ class AjusteInventarioProvider {
 
   final AjusteInventarioRepository _repoAjuste;
   final dynamic _repoInventario;
+  String? ultimoError;
 
   Future<bool> registrar(AjusteInventario ajuste) async {
+    ultimoError = null;
     try {
       await _repoAjuste.registrarAjuste(ajuste);
-      await _repoAjuste.actualizarExistencias(
-        ajuste.productoId,
-        ajuste.cantidad,
-        ajuste.tipoAjuste,
-      );
       // Referencia para evitar warning de campo sin usar
       _repoInventario.hashCode;
       return true;
     } catch (e) {
+      ultimoError = e.toString().replaceFirst('Bad state: ', '');
       return false;
     }
   }

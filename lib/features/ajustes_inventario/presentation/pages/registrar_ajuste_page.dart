@@ -124,13 +124,6 @@ class _RegistrarAjustePageState extends ConsumerState<RegistrarAjustePage> {
       );
       return;
     }
-    final stockActual = producto.stock ?? 0.0;
-    if (_tipoSeleccionado == 'salida' && cant > stockActual) {
-      FiscoGestNotifications.show(
-        SnackBar(content: Text('Stock insuficiente. Disponible: $stockActual')),
-      );
-      return;
-    }
     final usuarioId = ref.read(usuarioAutenticadoProvider);
     if (usuarioId == null) {
       FiscoGestNotifications.show(
@@ -159,22 +152,26 @@ class _RegistrarAjustePageState extends ConsumerState<RegistrarAjustePage> {
         usuarioId: usuarioId,
         fechaCreacion: DateTime.now(),
       );
-      final exito = await ref.read(ajusteInventarioProvider).registrar(ajuste);
+      final ajusteProvider = ref.read(ajusteInventarioProvider);
+      final exito = await ajusteProvider.registrar(ajuste);
       if (!mounted) return;
-      setState(() {
-        final stockBase = _productoSeleccionado?.stock ?? 0;
-        final stockNuevo = _tipoSeleccionado == 'entrada'
-            ? stockBase + cant
-            : stockBase - cant;
-        _productoSeleccionado = _productoSeleccionado?.copyWith(
-          stock: stockNuevo,
+      if (!exito) {
+        FiscoGestNotifications.show(
+          SnackBar(
+            content: Text(
+              ajusteProvider.ultimoError ??
+                  'No se pudo aplicar el ajuste. Intente de nuevo.',
+            ),
+            backgroundColor: const Color(0xFFDC2626),
+          ),
         );
-      });
+        return;
+      }
       ref.invalidate(productoControllerProvider);
       ref.invalidate(kardexHistorialCompletoProvider);
       ref.invalidate(kardexPorProductoProvider);
       ref.invalidate(ajusteInventarioListaProvider);
-      if (!exito || !context.mounted) return;
+      if (!context.mounted) return;
       FiscoGestNotifications.show(
         const SnackBar(content: Text('✅ Ajuste guardado — stock actualizado')),
       );

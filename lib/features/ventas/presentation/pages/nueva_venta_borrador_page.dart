@@ -51,6 +51,7 @@ class _NuevaVentaBorradorPageState
   DateTime? _fechaVencimientoSeleccionada;
   bool _esCredito = false;
   bool _modoFormularioCredito = false;
+  bool _checkoutAbierto = false;
   RegistrarVentaState? _estadoFormularioCredito;
   bool _guardando = false;
   final FocusNode _posRootFocus = FocusNode(debugLabel: 'pos-desktop-root');
@@ -92,7 +93,11 @@ class _NuevaVentaBorradorPageState
     _atajoPosAbierto = true;
 
     final st = ref.read(ventaBorradorProvider);
-    final puede = st.detalles.isNotEmpty && st.montoTotal > 0 && !_guardando;
+    final puede =
+        st.detalles.isNotEmpty &&
+        st.montoTotal > 0 &&
+        !_guardando &&
+        !_checkoutAbierto;
 
     try {
       if (key == LogicalKeyboardKey.f3) {
@@ -398,58 +403,64 @@ class _NuevaVentaBorradorPageState
   }
 
   Future<void> _onGenerarVentaSimplificada() async {
-    final estado = ref.read(ventaBorradorProvider);
-    if (estado.detalles.isEmpty || estado.montoTotal <= 0) {
-      if (!mounted) return;
-      FiscoGestNotifications.show(
-        const SnackBar(
-          content: Text('Agregue productos antes de generar la venta'),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    final totalTexto = formatRd(estado.montoTotal);
-    final nombre = (estado.clienteNombre ?? '').trim();
-
-    final resultado = await SheetContadoFiao.show(
-      context,
-      totalTexto: totalTexto,
-      nombreCliente: nombre.isEmpty ? null : nombre,
-    );
-
-    if (!mounted || resultado == null) return;
-
-    switch (resultado) {
-      case ResultadoCobro.contado:
-        final formaPago = await SheetContadoFiao.showMetodoPago(context);
-        if (!mounted || formaPago == null) return;
-        await _guardarCotizacion(
-          esCredito: false,
-          abrirCobro: true,
-          formaPago: formaPago,
-        );
-        break;
-      case ResultadoCobro.fiao:
-        final ok = await SheetAnotarFiao.show(
-          context,
-          total: estado.montoTotal,
-          nombreInicial: nombre.isEmpty ? null : nombre,
-        );
+    if (!mounted || _guardando || _checkoutAbierto) return;
+    setState(() => _checkoutAbierto = true);
+    try {
+      final estado = ref.read(ventaBorradorProvider);
+      if (estado.detalles.isEmpty || estado.montoTotal <= 0) {
         if (!mounted) return;
-        if (ok == true) {
-          FiscoGestNotifications.show(
-            SnackBar(
-              content: Text('Fiao anotado: ${formatRd(estado.montoTotal)}'),
-              backgroundColor: AppColors.success,
-              behavior: SnackBarBehavior.floating,
-            ),
+        FiscoGestNotifications.show(
+          const SnackBar(
+            content: Text('Agregue productos antes de generar la venta'),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      final totalTexto = formatRd(estado.montoTotal);
+      final nombre = (estado.clienteNombre ?? '').trim();
+
+      final resultado = await SheetContadoFiao.show(
+        context,
+        totalTexto: totalTexto,
+        nombreCliente: nombre.isEmpty ? null : nombre,
+      );
+
+      if (!mounted || resultado == null) return;
+
+      switch (resultado) {
+        case ResultadoCobro.contado:
+          final formaPago = await SheetContadoFiao.showMetodoPago(context);
+          if (!mounted || formaPago == null) return;
+          await _guardarCotizacion(
+            esCredito: false,
+            abrirCobro: true,
+            formaPago: formaPago,
           );
-          _limpiarFormulario();
-        }
-        break;
+          break;
+        case ResultadoCobro.fiao:
+          final ok = await SheetAnotarFiao.show(
+            context,
+            total: estado.montoTotal,
+            nombreInicial: nombre.isEmpty ? null : nombre,
+          );
+          if (!mounted) return;
+          if (ok == true) {
+            FiscoGestNotifications.show(
+              SnackBar(
+                content: Text('Fiao anotado: ${formatRd(estado.montoTotal)}'),
+                backgroundColor: AppColors.success,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+            _limpiarFormulario();
+          }
+          break;
+      }
+    } finally {
+      if (mounted) setState(() => _checkoutAbierto = false);
     }
   }
 
@@ -458,6 +469,7 @@ class _NuevaVentaBorradorPageState
     bool abrirCobro = false,
     String formaPago = 'efectivo',
   }) async {
+    if (!mounted || _guardando) return;
     setState(() {
       _guardando = true;
     });
@@ -2864,7 +2876,7 @@ class _NuevaVentaBorradorPageState
     final flujoDirecto =
         simplificado ||
         (!_esCredito && (esPantallaPequena || esPlataformaMovil));
-    final onTap = !puedeGenerar || _guardando
+    final onTap = !puedeGenerar || _guardando || _checkoutAbierto
         ? null
         : flujoDirecto
         ? _onGenerarVentaSimplificada

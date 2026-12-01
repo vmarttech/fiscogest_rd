@@ -80,6 +80,7 @@ class _VistaInicioVaciaState extends ConsumerState<VistaInicioVacia> {
   }
 
   void _confirmarCredito(ResultadoFormularioCredito resultadoCredito) async {
+    if (!mounted || _guardando) return;
     _cerrarFormularioCredito();
     if (!mounted) return;
     setState(() {

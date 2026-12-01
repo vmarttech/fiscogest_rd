@@ -17,6 +17,10 @@ class DriftKardexDatasource {
               expression: t.fechaMovimiento,
               mode: OrderingMode.desc,
             ),
+            (t) => OrderingTerm(
+              expression: t.id,
+              mode: OrderingMode.desc,
+            ),
           ]))
         .get();
   }
@@ -48,7 +52,10 @@ class DriftKardexDatasource {
   Future<KardexData?> obtenerUltimo(int idProducto) async {
     return await (_db.select(_db.kardexTable)
           ..where((t) => t.productoId.equals(idProducto))
-          ..orderBy([(t) => OrderingTerm.desc(t.fechaMovimiento)])
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.fechaMovimiento),
+            (t) => OrderingTerm.desc(t.id),
+          ])
           ..limit(1))
         .getSingleOrNull();
   }
