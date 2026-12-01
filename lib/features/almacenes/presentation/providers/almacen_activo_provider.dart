@@ -34,18 +34,19 @@ class AlmacenActivoIdNotifier extends StateNotifier<int?> {
 /// Almacén activo resuelto (objeto). Si no hay id guardado, usa el principal.
 final almacenActivoProvider = Provider<Almacen?>((ref) {
   final id = ref.watch(almacenActivoIdProvider);
+  final permiteCambiar = ref.watch(almacenesHabilitadosProvider);
   final listaAsync = ref.watch(almacenesControllerProvider);
   return listaAsync.maybeWhen(
     data: (lista) {
       if (lista.isEmpty) return null;
+      final principal = lista.where((a) => a.esPrincipal && a.activo);
+      if (!permiteCambiar && principal.isNotEmpty) return principal.first;
       if (id != null) {
         for (final a in lista) {
           if (a.id == id && a.activo) return a;
         }
       }
-      for (final a in lista) {
-        if (a.esPrincipal && a.activo) return a;
-      }
+      if (principal.isNotEmpty) return principal.first;
       for (final a in lista) {
         if (a.activo) return a;
       }

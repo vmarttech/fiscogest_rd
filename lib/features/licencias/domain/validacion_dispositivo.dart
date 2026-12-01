@@ -25,6 +25,7 @@ class ResultadoValidacionDispositivo {
     this.errorCodigo,
     this.fechaInicio,
     this.fechaFin,
+    this.remoteId,
   });
 
   final EstadoValidacionDispositivo estado;
@@ -32,6 +33,7 @@ class ResultadoValidacionDispositivo {
   final String? errorCodigo;
   final DateTime? fechaInicio;
   final DateTime? fechaFin;
+  final String? remoteId;
 
   bool get puedeContinuar =>
       estado == EstadoValidacionDispositivo.autorizado ||

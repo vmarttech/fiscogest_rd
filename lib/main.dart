@@ -1,4 +1,5 @@
 import 'package:fiscogest_rd/features/almacenes/data/dao/stock_almacen_dao.dart';
+import 'package:fiscogest_rd/features/almacenes/data/dao/almacenes_dao.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -446,6 +447,9 @@ class _UpdateGateState extends ConsumerState<_UpdateGate>
 /// porque la app Flutter no corre en VM (dart:ui ausente).
 Future<void> _seedStockAlmacenUnaVez(AppDatabase db) async {
   try {
+    // La reparación del almacén principal siempre se ejecuta, aunque la
+    // siembra histórica del stock ya se haya completado en este dispositivo.
+    await AlmacenesDao(db).asegurarPrincipal();
     final prefs = await SharedPreferences.getInstance();
     const flag = 'seed_stock_almacen_v1';
     if (prefs.getBool(flag) == true) return;

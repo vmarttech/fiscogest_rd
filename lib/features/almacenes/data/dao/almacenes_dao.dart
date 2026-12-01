@@ -157,15 +157,67 @@ class AlmacenesDao {
   }
 
   Future<void> asegurarPrincipal() async {
-    final todos = await (_db.select(_db.almacenesTable)).get();
-    if (todos.isNotEmpty) return;
-    await insertar(
-      const Almacen(
-        codigo: 'ALM-01',
-        nombre: 'Almacén principal',
-        tipo: TipoAlmacen.principal,
-        activo: true,
-      ),
-    );
+    await _db.transaction(() async {
+      final todos = await (_db.select(
+        _db.almacenesTable,
+      )..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+      final principales = todos
+          .where((a) => a.tipo == TipoAlmacen.principal.name)
+          .toList();
+      final principalActivo = principales.where((a) => a.activo).firstOrNull;
+      if (principalActivo != null) {
+        final duplicados = principales.where((a) => a.id != principalActivo.id);
+        for (final duplicado in duplicados) {
+          await (_db.update(
+            _db.almacenesTable,
+          )..where((t) => t.id.equals(duplicado.id))).write(
+            AlmacenesTableCompanion(
+              tipo: const Value('tienda'),
+              actualizadoEn: Value(DateTime.now()),
+            ),
+          );
+        }
+        return;
+      }
+
+      // Reutiliza la ubicación existente para conservar su configuración y
+      // existencias. Solo crea un registro cuando la empresa aún no tiene
+      // ningún almacén.
+      final candidato =
+          todos.where((a) => a.activo).firstOrNull ??
+          (todos.isNotEmpty ? todos.first : null);
+      if (candidato == null) {
+        await _db
+            .into(_db.almacenesTable)
+            .insert(
+              AlmacenesTableCompanion.insert(
+                codigo: 'ALM-01',
+                nombre: 'Almacén principal',
+                tipo: const Value('principal'),
+                activo: const Value(true),
+              ),
+            );
+        return;
+      }
+
+      final ahora = DateTime.now();
+      await (_db.update(
+        _db.almacenesTable,
+      )..where((t) => t.tipo.equals('principal'))).write(
+        AlmacenesTableCompanion(
+          tipo: const Value('tienda'),
+          actualizadoEn: Value(ahora),
+        ),
+      );
+      await (_db.update(
+        _db.almacenesTable,
+      )..where((t) => t.id.equals(candidato.id))).write(
+        AlmacenesTableCompanion(
+          tipo: const Value('principal'),
+          activo: const Value(true),
+          actualizadoEn: Value(ahora),
+        ),
+      );
+    });
   }
 }

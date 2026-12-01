@@ -1,7 +1,6 @@
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
 import 'package:fiscogest_rd/core/ui/scanner/barcode_scanner_page.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +13,9 @@ import 'package:fiscogest_rd/features/inventario/presentation/providers/producto
 import 'package:fiscogest_rd/features/inventario/presentation/providers/categoria_providers.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/providers/marca_providers.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/providers/unidad_medida_providers.dart';
+import 'package:fiscogest_rd/features/inventario/domain/entities/tipo_producto_dinamico.dart';
+import 'package:fiscogest_rd/features/inventario/domain/entities/atributo_producto_dinamico.dart';
+import 'package:fiscogest_rd/features/inventario/presentation/providers/inventario_dinamico_providers.dart';
 import 'package:fiscogest_rd/features/impuestos/presentation/providers/impuesto_providers.dart';
 import 'package:fiscogest_rd/core/ui/app_colors.dart';
 import 'package:fiscogest_rd/core/ui/app_typography.dart';
@@ -29,6 +31,7 @@ import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/features/configuracion/presentation/providers/configuracion_providers.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
 import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
+import 'package:intl/intl.dart';
 
 class NuevoProductoPage extends ConsumerStatefulWidget {
   const NuevoProductoPage({super.key, this.producto});
@@ -65,6 +68,16 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
   bool _activo = true;
   Producto? _productoEditar;
   bool _esEdicion = false;
+  int? _tipoDinamicoSel;
+  int? _tipoDinamicoOriginal;
+  final Map<int, TextEditingController> _ctrlAtributos = {};
+  final Map<int, bool?> _valorBooleano = {};
+  final Map<int, String?> _valorOpcion = {};
+  final Map<int, String?> _valorFechaIso = {};
+  final Map<int, Map<int, String>> _valoresPorTipoDinamico = {};
+  bool _cargandoDinamicos = false;
+  bool _errorCargaDinamicos = false;
+  bool _guardandoProducto = false;
 
   /// En edición, costos/stock los define Compra (solo lectura).
   bool get _costesSoloLectura => _esEdicion;
@@ -133,6 +146,10 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
       _esEdicion = true;
       _cargarDatosProducto(args);
       _skuAutomatico = false;
+      _cargandoDinamicos = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _cargarDatosDinamicos(args);
+      });
     }
     _skuCtrl.addListener(_alCambiarSkuManualmente);
   }
@@ -176,6 +193,9 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
     _precioMinCtrl.dispose();
     _precioMayCtrl.dispose();
     _precioEspCtrl.dispose();
+    for (final controller in _ctrlAtributos.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -474,8 +494,519 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
     _actualizandoSkuAutomaticamente = false;
   }
 
-  void _guardarProducto() {
+  Future<void> _cargarDatosDinamicos(Producto producto) async {
+    final productoId = producto.id;
+    if (productoId == null || productoId <= 0) {
+      if (mounted) setState(() => _cargandoDinamicos = false);
+      return;
+    }
+    try {
+      final repo = ref.read(valoresAtributosRepositoryProvider);
+      final tipoId = await repo.leerTipoProducto(productoId);
+      final valores = await repo.leerValores(productoId);
+      List<AtributoProductoDinamico> atributos = const [];
+      if (tipoId != null) {
+        atributos = await ref.read(
+          atributosPorTipoControllerProvider(tipoId).future,
+        );
+      }
+      if (!mounted) return;
+      if (tipoId != null) _valoresPorTipoDinamico[tipoId] = valores;
+      _hidratarAtributos(atributos, valores);
+      setState(() {
+        _tipoDinamicoOriginal = tipoId;
+        _tipoDinamicoSel = tipoId;
+        _cargandoDinamicos = false;
+        _errorCargaDinamicos = false;
+      });
+    } catch (error, stackTrace) {
+      debugPrint(
+        'No se pudieron cargar los atributos del producto: $error\n$stackTrace',
+      );
+      if (!mounted) return;
+      setState(() {
+        _cargandoDinamicos = false;
+        _errorCargaDinamicos = true;
+      });
+    }
+  }
+
+  void _hidratarAtributos(
+    List<AtributoProductoDinamico> atributos,
+    Map<int, String> valores,
+  ) {
+    for (final atributo in atributos) {
+      final id = atributo.id;
+      if (id == null) continue;
+      final valor = valores[id] ?? '';
+      switch (atributo.tipoDato) {
+        case AtributoProductoDinamico.booleano:
+          _valorBooleano[id] = switch (valor.trim().toLowerCase()) {
+            '1' || 'true' || 'si' || 'sí' => true,
+            '0' || 'false' || 'no' => false,
+            _ => null,
+          };
+          break;
+        case AtributoProductoDinamico.opcionesTipo:
+          _valorOpcion[id] = valor.isEmpty ? null : valor;
+          break;
+        case AtributoProductoDinamico.fecha:
+          final parsed = DateTime.tryParse(valor);
+          if (parsed != null) {
+            _valorFechaIso[id] = DateFormat('yyyy-MM-dd').format(parsed);
+            _ctrlAtributos[id] = TextEditingController(
+              text: DateFormat('dd/MM/yyyy').format(parsed),
+            );
+          } else {
+            _ctrlAtributos[id] = TextEditingController(text: valor);
+          }
+          break;
+        default:
+          _ctrlAtributos[id] = TextEditingController(text: valor);
+      }
+    }
+  }
+
+  Future<void> _cambiarTipoDinamico(int? tipoId) async {
+    if (_tipoDinamicoSel == tipoId) return;
+    final tipoAnterior = _tipoDinamicoSel;
+    if (tipoAnterior != null) {
+      final atributosAnteriores =
+          ref
+              .read(atributosPorTipoControllerProvider(tipoAnterior))
+              .valueOrNull ??
+          const <AtributoProductoDinamico>[];
+      _valoresPorTipoDinamico[tipoAnterior] = _valoresAtributos(
+        atributosAnteriores,
+      );
+    }
+    for (final controller in _ctrlAtributos.values) {
+      controller.dispose();
+    }
+    setState(() {
+      _tipoDinamicoSel = tipoId;
+      _ctrlAtributos.clear();
+      _valorBooleano.clear();
+      _valorOpcion.clear();
+      _valorFechaIso.clear();
+    });
+    if (tipoId == null) return;
+    try {
+      final atributos = await ref.read(
+        atributosPorTipoControllerProvider(tipoId).future,
+      );
+      if (!mounted || _tipoDinamicoSel != tipoId) return;
+      final guardados =
+          _valoresPorTipoDinamico[tipoId] ?? const <int, String>{};
+      setState(() => _hidratarAtributos(atributos, guardados));
+    } catch (error) {
+      debugPrint(
+        'No se pudieron cargar los atributos del tipo $tipoId: $error',
+      );
+    }
+  }
+
+  Widget _seccionAtributosDinamicos() {
+    final tiposAsync = ref.watch(tipoProductoDinamicoControllerProvider);
+    if (tiposAsync.isLoading) {
+      if (!_esEdicion && _tipoDinamicoSel == null) {
+        return const SizedBox.shrink();
+      }
+      return _seccionCard(
+        titulo: 'Tipo y atributos personalizados',
+        icono: Icons.tune,
+        children: const [
+          LinearProgressIndicator(),
+          AppLayout.vM,
+          Text('Cargando tipos de producto…'),
+        ],
+      );
+    }
+    if (tiposAsync.hasError) {
+      if (!_esEdicion && _tipoDinamicoSel == null) {
+        return const SizedBox.shrink();
+      }
+      return _seccionCard(
+        titulo: 'Tipo y atributos personalizados',
+        icono: Icons.tune,
+        children: [
+          Text(
+            _errorCargaDinamicos
+                ? 'No se pudieron recuperar los datos personalizados existentes. Reintenta la carga antes de guardar.'
+                : 'No se pudieron cargar los tipos. Revisa la conexión local e inténtalo de nuevo.',
+            style: AppTypography.bodyMedium.copyWith(color: AppColors.error),
+          ),
+          TextButton.icon(
+            onPressed: () {
+              ref.invalidate(tipoProductoDinamicoControllerProvider);
+              if (_esEdicion && _productoEditar != null) {
+                setState(() {
+                  _cargandoDinamicos = true;
+                  _errorCargaDinamicos = false;
+                });
+                _cargarDatosDinamicos(_productoEditar!);
+              }
+            },
+            icon: const Icon(Icons.refresh),
+            label: const Text('Reintentar'),
+          ),
+        ],
+      );
+    }
+
+    final todos = tiposAsync.valueOrNull ?? const <TipoProductoDinamico>[];
+    final tiposVisibles = todos
+        .where((tipo) => tipo.activo || tipo.id == _tipoDinamicoOriginal)
+        .toList();
+    if (_tipoDinamicoSel != null &&
+        tiposVisibles.every((tipo) => tipo.id != _tipoDinamicoSel)) {
+      tiposVisibles.add(
+        TipoProductoDinamico(
+          id: _tipoDinamicoSel,
+          nombre: 'Tipo no disponible',
+          clave: 'tipo_no_disponible',
+          activo: false,
+        ),
+      );
+    }
+    final tipos = tiposVisibles.toList(growable: false);
+    if (tipos.isEmpty && _tipoDinamicoSel == null) {
+      return const SizedBox.shrink();
+    }
+    final tipoSeleccionado = tipos
+        .where((tipo) => tipo.id == _tipoDinamicoSel)
+        .firstOrNull;
+    final AsyncValue<List<AtributoProductoDinamico>> atributosAsync =
+        _tipoDinamicoSel == null
+        ? const AsyncValue<List<AtributoProductoDinamico>>.data([])
+        : ref.watch(atributosPorTipoControllerProvider(_tipoDinamicoSel!));
+    final atributos = (atributosAsync.valueOrNull ?? const [])
+        .where((atributo) => atributo.activo)
+        .toList(growable: false);
+
+    return _seccionCard(
+      titulo: 'Tipo y atributos personalizados',
+      icono: Icons.tune,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                key: ValueKey<int?>(_tipoDinamicoSel),
+                initialValue: _tipoDinamicoSel,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Tipo de producto (opcional)',
+                  hintText: 'Selecciona una clasificación',
+                ),
+                items: [
+                  for (final tipo in tipos)
+                    DropdownMenuItem<int>(
+                      value: tipo.id,
+                      enabled: tipo.activo || _tipoDinamicoSel == tipo.id,
+                      child: Text(
+                        tipo.activo ? tipo.nombre : '${tipo.nombre} (inactivo)',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _guardandoProducto ? null : _cambiarTipoDinamico,
+              ),
+            ),
+            if (_tipoDinamicoSel != null) ...[
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                tooltip: 'Quitar tipo y atributos',
+                onPressed: _guardandoProducto
+                    ? null
+                    : () => _cambiarTipoDinamico(null),
+                icon: const Icon(Icons.clear),
+              ),
+            ],
+          ],
+        ),
+        if (tipoSeleccionado?.activo == false &&
+            tipoSeleccionado?.id == _tipoDinamicoOriginal) ...[
+          AppLayout.vS,
+          Text(
+            'Este tipo fue desactivado. Sus datos existentes se conservarán; selecciona otro tipo si deseas cambiar la clasificación.',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+        if (_tipoDinamicoSel != null) ...[
+          AppLayout.vM,
+          if (atributosAsync.isLoading)
+            const LinearProgressIndicator()
+          else if (atributosAsync.hasError)
+            Text(
+              'No se pudieron cargar los campos de este tipo. Reintenta antes de guardar.',
+              style: AppTypography.bodyMedium.copyWith(color: AppColors.error),
+            )
+          else if (atributos.isEmpty)
+            Text(
+              'Este tipo no tiene atributos activos configurados.',
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            )
+          else
+            for (final atributo in atributos) ...[
+              _campoAtributoDinamico(
+                atributo,
+                editable: tipoSeleccionado?.activo ?? false,
+              ),
+              AppLayout.vM,
+            ],
+        ],
+      ],
+    );
+  }
+
+  Widget _campoAtributoDinamico(
+    AtributoProductoDinamico atributo, {
+    required bool editable,
+  }) {
+    final id = atributo.id!;
+    final etiqueta = '${atributo.nombre}${atributo.requerido ? ' *' : ''}';
+    final controller = _ctrlAtributos.putIfAbsent(
+      id,
+      TextEditingController.new,
+    );
+    switch (atributo.tipoDato) {
+      case AtributoProductoDinamico.booleano:
+        return DropdownButtonFormField<bool>(
+          key: ValueKey('booleano-$id'),
+          initialValue: _valorBooleano[id],
+          isExpanded: true,
+          decoration: InputDecoration(labelText: etiqueta),
+          items: const [
+            DropdownMenuItem<bool>(value: true, child: Text('Sí')),
+            DropdownMenuItem<bool>(value: false, child: Text('No')),
+          ],
+          validator: (value) => editable && atributo.requerido && value == null
+              ? 'Selecciona Sí o No para "$etiqueta".'
+              : null,
+          onChanged: !editable || _guardandoProducto
+              ? null
+              : (value) => setState(() => _valorBooleano[id] = value),
+        );
+      case AtributoProductoDinamico.opcionesTipo:
+        final valorGuardado = _valorOpcion[id];
+        final opcionActual = valorGuardado;
+        return DropdownButtonFormField<String>(
+          key: ValueKey('opciones-$id'),
+          initialValue: opcionActual,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: etiqueta),
+          items: [
+            if (opcionActual != null &&
+                !atributo.opciones.contains(opcionActual))
+              DropdownMenuItem<String>(
+                value: opcionActual,
+                enabled: false,
+                child: Text(
+                  '$opcionActual (opción anterior)',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            for (final opcion in atributo.opciones)
+              DropdownMenuItem<String>(
+                value: opcion,
+                child: Text(opcion, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          validator: (value) =>
+              editable &&
+                  atributo.requerido &&
+                  (value == null || value.trim().isEmpty)
+              ? 'Selecciona una opción para "$etiqueta".'
+              : editable && value != null && !atributo.opciones.contains(value)
+              ? 'La opción guardada ya no está disponible. Selecciona una opción vigente.'
+              : null,
+          onChanged: !editable || _guardandoProducto
+              ? null
+              : (value) => setState(() => _valorOpcion[id] = value),
+        );
+      case AtributoProductoDinamico.fecha:
+        return TextFormField(
+          key: ValueKey('fecha-$id'),
+          controller: controller,
+          readOnly: true,
+          decoration: InputDecoration(
+            labelText: etiqueta,
+            suffixIcon: const Icon(Icons.calendar_today_outlined),
+          ),
+          validator: (value) =>
+              editable &&
+                  atributo.requerido &&
+                  (_valorFechaIso[id] == null || value?.trim().isEmpty == true)
+              ? 'Selecciona una fecha para "$etiqueta".'
+              : null,
+          onTap: !editable || _guardandoProducto
+              ? null
+              : () async {
+                  final parsed = DateTime.tryParse(_valorFechaIso[id] ?? '');
+                  final hoy = DateTime.now();
+                  final inicial =
+                      parsed != null &&
+                          parsed.year >= 1900 &&
+                          parsed.year <= 2100
+                      ? parsed
+                      : hoy;
+                  final elegida = await showDatePicker(
+                    context: context,
+                    firstDate: DateTime(1900),
+                    lastDate: DateTime(2100),
+                    initialDate: inicial,
+                  );
+                  if (elegida == null || !mounted) return;
+                  setState(() {
+                    _valorFechaIso[id] = DateFormat(
+                      'yyyy-MM-dd',
+                    ).format(elegida);
+                    controller.text = DateFormat('dd/MM/yyyy').format(elegida);
+                  });
+                },
+        );
+      case AtributoProductoDinamico.numero:
+        return TextFormField(
+          key: ValueKey('numero-$id'),
+          controller: controller,
+          enabled: editable && !_guardandoProducto,
+          keyboardType: const TextInputType.numberWithOptions(
+            decimal: true,
+            signed: true,
+          ),
+          decoration: InputDecoration(labelText: etiqueta),
+          validator: (value) {
+            final normalized = (value ?? '').trim().replaceAll(',', '.');
+            if (!editable) return null;
+            if (atributo.requerido && normalized.isEmpty) {
+              return 'Completa "$etiqueta".';
+            }
+            if (normalized.isNotEmpty) {
+              final number = num.tryParse(normalized);
+              if (number == null || !number.isFinite) {
+                return 'Escribe un número válido.';
+              }
+            }
+            return null;
+          },
+        );
+      default:
+        return TextFormField(
+          key: ValueKey('texto-$id'),
+          controller: controller,
+          enabled: editable && !_guardandoProducto,
+          maxLength: 2000,
+          decoration: InputDecoration(labelText: etiqueta),
+          validator: (value) =>
+              editable && atributo.requerido && (value?.trim().isEmpty ?? true)
+              ? 'Completa "$etiqueta".'
+              : null,
+        );
+    }
+  }
+
+  Map<int, String> _valoresAtributos(List<AtributoProductoDinamico> atributos) {
+    final valores = <int, String>{};
+    for (final atributo in atributos.where((item) => item.activo)) {
+      final id = atributo.id!;
+      switch (atributo.tipoDato) {
+        case AtributoProductoDinamico.booleano:
+          final value = _valorBooleano[id];
+          valores[id] = value == null
+              ? ''
+              : value
+              ? '1'
+              : '0';
+          break;
+        case AtributoProductoDinamico.opcionesTipo:
+          final opcion = _valorOpcion[id];
+          valores[id] = atributo.opciones.contains(opcion) ? opcion! : '';
+          break;
+        case AtributoProductoDinamico.fecha:
+          valores[id] = _valorFechaIso[id] ?? '';
+          break;
+        default:
+          final raw = _ctrlAtributos[id]?.text.trim() ?? '';
+          valores[id] = atributo.tipoDato == AtributoProductoDinamico.numero
+              ? raw.replaceAll(',', '.')
+              : raw;
+      }
+    }
+    return valores;
+  }
+
+  String? _validarDinamicos() {
+    if (_cargandoDinamicos || _errorCargaDinamicos) {
+      return 'Espera o reintenta la carga de los datos personalizados antes de guardar.';
+    }
+    final tipoId = _tipoDinamicoSel;
+    if (tipoId == null) return null;
+    final tipo =
+        (ref.read(tipoProductoDinamicoControllerProvider).valueOrNull ?? [])
+            .where((item) => item.id == tipoId)
+            .firstOrNull;
+    if (tipo == null) return 'El tipo seleccionado ya no está disponible.';
+    if (!tipo.activo && tipoId != _tipoDinamicoOriginal) {
+      return 'Selecciona un tipo activo para asignarlo al producto.';
+    }
+    final estado = ref.read(atributosPorTipoControllerProvider(tipoId));
+    if (estado.hasError) {
+      return 'No se pudieron cargar los campos personalizados. Inténtalo de nuevo.';
+    }
+    if (!estado.hasValue) {
+      return 'Los campos personalizados todavía se están cargando. Inténtalo de nuevo.';
+    }
+    return null;
+  }
+
+  String _mensajeErrorAlGuardar(
+    Object error, {
+    required bool productoGuardado,
+  }) {
+    final detalle = error.toString();
+    if (detalle.contains('atributo_dinamico_requerido')) {
+      return 'Completa todos los atributos obligatorios antes de guardar.';
+    }
+    if (detalle.contains('numero_invalido')) {
+      return 'Uno de los atributos numéricos tiene un valor inválido.';
+    }
+    if (detalle.contains('fecha_invalida')) {
+      return 'Una de las fechas personalizadas no es válida.';
+    }
+    if (detalle.contains('opcion_invalida')) {
+      return 'Una opción seleccionada ya no está disponible. Revisa los campos.';
+    }
+    if (detalle.contains('texto_demasiado_largo')) {
+      return 'Un atributo supera el máximo de 2,000 caracteres.';
+    }
+    if (detalle.contains('tipo_dinamico_inactivo') ||
+        detalle.contains('tipo_producto_dinamico_inactivo')) {
+      return 'El tipo seleccionado se desactivó. Elige un tipo activo.';
+    }
+    if (productoGuardado) {
+      return 'El producto quedó guardado, pero no se pudieron guardar sus atributos. Vuelve a guardar para reintentar sin crear otro producto.';
+    }
+    return 'No se pudo guardar el producto. Verifica los datos e inténtalo otra vez.';
+  }
+
+  Future<void> _guardarProducto() async {
+    if (_guardandoProducto) return;
     if (!_formKey.currentState!.validate()) return;
+    final errorDinamico = _validarDinamicos();
+    if (errorDinamico != null) {
+      FiscoGestNotifications.show(
+        SnackBar(
+          content: Text(errorDinamico),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
     final categorias = ref.read(categoriaControllerProvider).valueOrNull ?? [];
     final unidades = ref.read(unidadMedidaControllerProvider).valueOrNull ?? [];
     final marcas = ref.read(marcaControllerProvider).valueOrNull ?? [];
@@ -583,68 +1114,122 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
       return;
     }
 
-    if (_esEdicion && _productoEditar?.id != null) {
-      final actualizado = _productoEditar!.copyWith(
-        codigo: sku,
-        nombre: _nombreCtrl.text.trim(),
-        precioCompra: precioCompra,
-        gastosAsociados: gastosAsoc,
-        margenGanancia: margen,
-        precioVenta: precioVenta,
-        precioMinimo: precioMin,
-        precioMayorista: precioMay,
-        precioEspecial: precioEsp,
-        stock: stockVal,
-        stockMinimo: stockMinVal,
-        categoriaId: categoriaId,
-        marcaId: marcaId ?? 1,
-        unidadMedidaId: unidadId,
-        impuestoId: _impSel,
-        clearImpuesto: _impSel == null,
-        activo: _activo,
-      );
-      ref.read(productoControllerProvider.notifier).guardar(actualizado);
+    final productoActual = _productoEditar;
+    final esActualizacion = productoActual?.id != null;
+    final producto = esActualizacion
+        ? productoActual!.copyWith(
+            codigo: sku,
+            nombre: _nombreCtrl.text.trim(),
+            precioCompra: precioCompra,
+            gastosAsociados: gastosAsoc,
+            margenGanancia: margen,
+            precioVenta: precioVenta,
+            precioMinimo: precioMin,
+            precioMayorista: precioMay,
+            precioEspecial: precioEsp,
+            stock: stockVal,
+            stockMinimo: stockMinVal,
+            categoriaId: categoriaId,
+            marcaId: marcaId ?? 1,
+            unidadMedidaId: unidadId,
+            impuestoId: _impSel,
+            clearImpuesto: _impSel == null,
+            activo: _activo,
+          )
+        : Producto(
+            codigo: sku,
+            nombre: _nombreCtrl.text.trim(),
+            descripcion: null,
+            precioCompra: precioCompra,
+            gastosAsociados: gastosAsoc,
+            precioVenta: precioVenta,
+            margenGanancia: margen,
+            precioMinimo: precioMin,
+            precioMayorista: precioMay,
+            precioEspecial: precioEsp,
+            stock: stockVal,
+            stockMinimo: stockMinVal,
+            categoriaId: categoriaId,
+            marcaId: marcaId ?? 1,
+            unidadMedidaId: unidadId,
+            impuestoId: _impSel,
+            activo: _activo,
+          );
+
+    final tipoId = _tipoDinamicoSel;
+    final atributos = tipoId == null
+        ? const <AtributoProductoDinamico>[]
+        : ref
+                  .read(atributosPorTipoControllerProvider(tipoId))
+                  .valueOrNull
+                  ?.where((atributo) => atributo.activo)
+                  .toList(growable: false) ??
+              const <AtributoProductoDinamico>[];
+    final valores = _valoresAtributos(atributos);
+    final tipoSeleccionado =
+        (ref.read(tipoProductoDinamicoControllerProvider).valueOrNull ??
+                const <TipoProductoDinamico>[])
+            .where((tipo) => tipo.id == tipoId)
+            .firstOrNull;
+    final conservarTipoInactivo =
+        tipoId != null &&
+        tipoId == _tipoDinamicoOriginal &&
+        tipoSeleccionado?.activo == false;
+
+    setState(() => _guardandoProducto = true);
+    int? idGuardado;
+    try {
+      idGuardado = await ref
+          .read(productoControllerProvider.notifier)
+          .guardar(producto);
+      if (idGuardado == null || idGuardado <= 0) {
+        throw StateError('producto_id_no_generado');
+      }
+
+      // Si la persistencia dinámica falla después de crear el producto, se
+      // convierte el formulario en edición para que el reintento no duplique.
+      if (!esActualizacion) {
+        _productoEditar = producto.copyWith(id: idGuardado);
+        _esEdicion = true;
+      }
+
+      if (!conservarTipoInactivo) {
+        await ref
+            .read(valoresAtributosRepositoryProvider)
+            .guardarTipoYValores(idGuardado, tipoId, valores);
+      }
+
+      if (!mounted) return;
+      setState(() => _guardandoProducto = false);
       FiscoGestNotifications.show(
         SnackBar(
           content: Text(
-            ServicioIdioma.t(context, '¡Producto actualizado correctamente!'),
+            ServicioIdioma.t(
+              context,
+              esActualizacion
+                  ? '¡Producto actualizado correctamente!'
+                  : '¡Producto registrado correctamente!',
+            ),
           ),
         ),
       );
-    } else {
-      final nuevoProd = Producto(
-        codigo: sku,
-        nombre: _nombreCtrl.text.trim(),
-        descripcion: null,
-        precioCompra: precioCompra,
-        gastosAsociados: gastosAsoc,
-        precioVenta: precioVenta,
-        margenGanancia: margen,
-        precioMinimo: precioMin,
-        precioMayorista: precioMay,
-        precioEspecial: precioEsp,
-        stock: stockVal,
-        stockMinimo: stockMinVal,
-        categoriaId: categoriaId,
-        marcaId: marcaId ?? 1,
-        unidadMedidaId: unidadId,
-        impuestoId: _impSel,
-        activo: _activo,
+      if (context.canPop()) context.pop();
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Error guardando producto y atributos dinámicos: $error\n$stackTrace',
       );
-      ref.read(productoControllerProvider.notifier).guardar(nuevoProd);
+      if (!mounted) return;
+      setState(() => _guardandoProducto = false);
       FiscoGestNotifications.show(
         SnackBar(
           content: Text(
-            ServicioIdioma.t(context, '¡Producto registrado correctamente!'),
+            _mensajeErrorAlGuardar(error, productoGuardado: idGuardado != null),
           ),
+          backgroundColor: AppColors.error,
+          duration: const Duration(seconds: 6),
         ),
       );
     }
-    if (!mounted) return;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (context.canPop()) context.pop();
-    });
   }
 
   Widget _seccionCard({
@@ -675,7 +1260,14 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
                   ),
                   const SizedBox(width: 8),
                 ],
-                Text(titulo, style: AppTypography.h4),
+                Expanded(
+                  child: Text(
+                    titulo,
+                    style: AppTypography.h4,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -895,7 +1487,8 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
                                   key: ValueKey(
                                     'imp_${_impSel}_${activos.length}',
                                   ),
-                                  label: FiscalUiLabels.impuestoSlashImpuestoLower,
+                                  label:
+                                      FiscalUiLabels.impuestoSlashImpuestoLower,
                                   hint: 'Automático (categoría o default)',
                                   value:
                                       _impSel == null ||
@@ -1157,6 +1750,7 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
                           ),
                         ],
                       ),
+                      _seccionAtributosDinamicos(),
                       _seccionCard(
                         titulo: 'Estado',
                         icono: Icons.toggle_on_outlined,
@@ -1188,12 +1782,19 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
                           AppButton(
                             text: 'Cancelar',
                             icon: Icons.close,
-                            onPressed: () => context.pop(),
+                            onPressed: _guardandoProducto
+                                ? null
+                                : () => context.pop(),
                           ),
                           AppButton(
-                            text: _esEdicion ? 'Actualizar' : 'Guardar',
+                            text: _guardandoProducto
+                                ? 'Guardando…'
+                                : _esEdicion
+                                ? 'Actualizar'
+                                : 'Guardar',
                             icon: Icons.check_circle_outline,
                             onPressed: _guardarProducto,
+                            isLoading: _guardandoProducto,
                           ),
                         ],
                       ),

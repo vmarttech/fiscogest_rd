@@ -24,13 +24,15 @@ class ProductoController extends StateNotifier<AsyncValue<List<Producto>>> {
     }
   }
 
-  Future<void> guardar(Producto producto) async {
+  Future<int?> guardar(Producto producto) async {
     try {
       final idUsuario = _ref.read(usuarioAutenticadoProvider) ?? 0;
-      await _repository.guardarProducto(producto, idUsuario);
+      final id = await _repository.guardarProducto(producto, idUsuario);
       await cargarProductos();
-    } catch (e) {
-      state = AsyncValue.error(e, StackTrace.current);
+      return id;
+    } catch (error, stackTrace) {
+      state = AsyncValue.error(error, stackTrace);
+      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 
@@ -38,8 +40,9 @@ class ProductoController extends StateNotifier<AsyncValue<List<Producto>>> {
     try {
       await _repository.actualizarProducto(producto);
       await cargarProductos();
-    } catch (e) {
-      state = AsyncValue.error(e, StackTrace.current);
+    } catch (error, stackTrace) {
+      state = AsyncValue.error(error, stackTrace);
+      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 

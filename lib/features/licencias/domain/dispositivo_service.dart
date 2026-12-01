@@ -3,7 +3,6 @@ import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/features/licencias/domain/device_fingerprint.dart';
 import 'package:fiscogest_rd/features/licencias/domain/licencia_service.dart';
 import 'package:fiscogest_rd/features/licencias/domain/planes_precios.dart';
-import 'package:uuid/uuid.dart';
 
 class DispositivoInfo {
   const DispositivoInfo({
@@ -39,7 +38,7 @@ class DispositivoInfo {
   final bool pendienteValidacionRemota;
 }
 
-/// Registro local de equipos. Listo para upsert a Supabase.
+/// Persistencia local de equipos y estado pendiente de validación remota.
 class DispositivoService {
   DispositivoService(this._db);
   final AppDatabase _db;
@@ -101,8 +100,8 @@ class DispositivoService {
       )).firstWhere((d) => d.fingerprint == fp);
     }
 
-    // Desactiva el fingerprint anterior. El sincronizador mantiene este
-    // registro inactivo y registra el nuevo hash sin colisionar el remoteId.
+    // Desactiva el fingerprint anterior. La identidad nueva conserva su
+    // registro local; el servidor asignará el remoteId al confirmar el alta.
     final legacy = identidad.legacyFingerprint;
     if (legacy != null && legacy.isNotEmpty) {
       final anterior = await (_db.select(
@@ -145,7 +144,6 @@ class DispositivoService {
             tipo: Value(DeviceFingerprint.tipoActual()),
             registradoEn: Value(ahora),
             ultimoUso: Value(ahora),
-            remoteId: Value(const Uuid().v4()),
             pendienteSync: const Value(true),
             activo: const Value(true),
           ),
@@ -172,35 +170,24 @@ class DispositivoService {
     );
   }
 
-  /// Payload listo para POST/UPSERT a Supabase.
-  Future<List<Map<String, dynamic>>> toSupabasePayload() async {
-    final rows = await _db.select(_db.dispositivosLicenciaTable).get();
-    return [
-      for (final r in rows)
-        {
-          'id': r.remoteId,
-          'negocio_id': r.negocioId,
-          'fingerprint': r.fingerprint,
-          'alias': r.alias,
-          'plataforma': r.plataforma,
-          'tipo': r.tipo,
-          'activo': r.activo,
-          'registrado_en': r.registradoEn,
-          'ultimo_uso': r.ultimoUso,
-        },
-    ];
-  }
-
-  Future<void> marcarSincronizados() async {
+  Future<void> marcarSincronizados({
+    required String fingerprint,
+    String? remoteId,
+  }) async {
+    final normalizado = fingerprint.trim();
+    if (normalizado.isEmpty) return;
     final ahora = DateTime.now().toIso8601String();
-    await _db
-        .update(_db.dispositivosLicenciaTable)
-        .write(
-          DispositivosLicenciaTableCompanion(
-            pendienteSync: const Value(false),
-            sincronizadoEn: Value(ahora),
-          ),
-        );
+    final consulta = _db.update(_db.dispositivosLicenciaTable);
+    consulta.where((t) => t.fingerprint.equals(normalizado));
+    await consulta.write(
+      DispositivosLicenciaTableCompanion(
+        remoteId: remoteId == null || remoteId.trim().isEmpty
+            ? const Value.absent()
+            : Value(remoteId.trim()),
+        pendienteSync: const Value(false),
+        sincronizadoEn: Value(ahora),
+      ),
+    );
   }
 
   Future<int> contarActivos() async {

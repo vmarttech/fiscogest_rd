@@ -304,7 +304,9 @@ class InicioPage extends ConsumerWidget {
         );
     final modoCfg = ref.watch(modoSimplificadoProvider);
     final mostrarCredito = !modoCfg && gates.permiteCreditoFormal;
-    final mostrarContabilidad = !modoCfg && gates.permiteContabilidad;
+    final mostrarModulosPc = AppBreakpoints.isDesktop(context);
+    final mostrarContabilidad =
+        mostrarModulosPc && !modoCfg && gates.permiteContabilidad;
     final ruta = await showModalBottomSheet<String>(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -394,13 +396,14 @@ class InicioPage extends ConsumerWidget {
                     AppColors.info,
                     '/contabilidad',
                   ),
-                tile(
-                  Icons.groups_outlined,
-                  ServicioIdioma.t(context, 'Nómina'),
-                  'Empleados y planilla',
-                  AppColors.success,
-                  '/nomina',
-                ),
+                if (mostrarModulosPc)
+                  tile(
+                    Icons.groups_outlined,
+                    ServicioIdioma.t(context, 'Nómina'),
+                    'Empleados y planilla',
+                    AppColors.success,
+                    '/nomina',
+                  ),
               ],
             ),
           ),

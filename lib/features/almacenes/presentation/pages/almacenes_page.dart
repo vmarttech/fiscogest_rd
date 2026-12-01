@@ -929,124 +929,140 @@ class _AlmacenesPageState extends ConsumerState<AlmacenesPage> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (ctx) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 12,
-            bottom: MediaQuery.viewInsetsOf(ctx).bottom + 24,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+        final media = MediaQuery.of(ctx);
+        final availableHeight =
+            media.size.height - media.padding.top - media.padding.bottom;
+        final maxHeight = AppBreakpoints.isMobile(ctx)
+            ? availableHeight * 0.88
+            : 640.0;
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  12,
+                  20,
+                  MediaQuery.viewInsetsOf(ctx).bottom + 16,
                 ),
-                const SizedBox(height: 16),
-                Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE5F2F3),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
                           color: const Color(0xFFCBD5E1),
-                          width: 1.5,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                      child: Icon(
-                        Icons.warehouse_outlined,
-                        color: a.activo
-                            ? Theme.of(context).colorScheme.primary
-                            : _muted2,
-                      ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            a.nombre,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE5F2F3),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: const Color(0xFFCBD5E1),
+                              width: 1.5,
                             ),
                           ),
-                          Text(
-                            '${a.codigo} · ${a.tipo.label}'
-                            '${a.activo ? '' : ' · Inactivo'}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF334155),
-                            ),
+                          child: Icon(
+                            Icons.warehouse_outlined,
+                            color: a.activo
+                                ? Theme.of(context).colorScheme.primary
+                                : _muted2,
                           ),
-                        ],
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                a.nombre,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                              Text(
+                                '${a.codigo} · ${a.tipo.label}'
+                                '${a.activo ? '' : ' · Inactivo'}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF334155),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    _detalleRow(
+                      'Stock',
+                      '${a.stockTotal.toStringAsFixed(2)} U',
+                    ),
+                    _detalleRow('SKUs', '${a.skus}'),
+                    _detalleRow(
+                      'Responsable',
+                      (a.responsable == null || a.responsable!.isEmpty)
+                          ? '—'
+                          : a.responsable!,
+                    ),
+                    _detalleRow(
+                      'Ubicación',
+                      (a.direccion == null || a.direccion!.isEmpty)
+                          ? '—'
+                          : a.direccion!,
+                    ),
+                    _detalleRow(
+                      'Teléfono',
+                      (a.telefono == null || a.telefono!.isEmpty)
+                          ? '—'
+                          : a.telefono!,
+                    ),
+                    _detalleRow('Estado', a.activo ? 'Activo' : 'Inactivo'),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _formulario(existente: a);
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: Text(
+                        ServicioIdioma.t(ctx, 'Editar almacén'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
-                _detalleRow('Stock', '${a.stockTotal.toStringAsFixed(2)} U'),
-                _detalleRow('SKUs', '${a.skus}'),
-                _detalleRow(
-                  'Responsable',
-                  (a.responsable == null || a.responsable!.isEmpty)
-                      ? '—'
-                      : a.responsable!,
-                ),
-                _detalleRow(
-                  'Ubicación',
-                  (a.direccion == null || a.direccion!.isEmpty)
-                      ? '—'
-                      : a.direccion!,
-                ),
-                _detalleRow(
-                  'Teléfono',
-                  (a.telefono == null || a.telefono!.isEmpty)
-                      ? '—'
-                      : a.telefono!,
-                ),
-                _detalleRow('Estado', a.activo ? 'Activo' : 'Inactivo'),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    _formulario(existente: a);
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: Text(
-                    ServicioIdioma.t(ctx, 'Editar almacén'),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         );

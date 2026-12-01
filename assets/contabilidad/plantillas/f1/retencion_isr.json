@@ -5,7 +5,7 @@
   "requiere_impuesto": false,
   "activa": true,
   "lineas": [
-    {"lado": "debe", "cuenta": "5.101", "regla": "total"},
+    {"lado": "debe", "cuenta": "6.101", "regla": "total"},
     {"lado": "haber", "cuenta": "1.102", "regla": "neto"},
     {"lado": "haber", "cuenta": "2.104", "regla": "isr"}
   ]

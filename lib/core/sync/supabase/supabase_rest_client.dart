@@ -7,13 +7,15 @@ import 'package:fiscogest_rd/core/sync/supabase/supabase_config.dart';
 
 class SupabaseRestClient {
   SupabaseRestClient({http.Client? httpClient})
-      : _http = httpClient ?? http.Client();
+    : _http = httpClient ?? http.Client();
 
   final http.Client _http;
-  static const _timeout = Duration(seconds: 3);
+  static const _timeout = Duration(seconds: 20);
 
   static const _tablasConNegocio = {
     'productos',
+    'compras',
+    'compras_detalle',
     'clientes',
     'ventas',
     'ventas_detalle',
@@ -22,6 +24,10 @@ class SupabaseRestClient {
     'fios',
     'usuarios',
     'dispositivos_licencia',
+    'tipos_producto_dinamicos',
+    'atributos_producto_dinamicos',
+    'producto_tipo_dinamico',
+    'producto_atributos_dinamicos',
   };
 
   void _assertNegocio(String table, Map<String, String>? filters) {
@@ -46,7 +52,7 @@ class SupabaseRestClient {
     await RenovarToken.asegurar();
     var bearer = SupabaseConfig.anonKey;
     if (usarJwt) {
-            final jwt = await SesionNube.tokenVigente();
+      final jwt = await SesionNube.tokenVigente();
       if (jwt != null && jwt.isNotEmpty) bearer = jwt;
     }
     return {

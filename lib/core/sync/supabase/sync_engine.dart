@@ -7,6 +7,9 @@ import 'package:fiscogest_rd/core/sync/supabase/cliente_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/dispositivo_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/pedido_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/producto_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/tipo_dinamico_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/atributo_dinamico_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/valores_dinamico_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/supabase_config.dart';
 import 'package:fiscogest_rd/core/sync/supabase/sync_pull.dart';
 import 'package:fiscogest_rd/core/sync/supabase/usuario_sync.dart';
@@ -53,12 +56,19 @@ class SyncEngine {
     await step('licencia', () => LicenciaSync(_db).pushAlNegocio());
     await step('dispositivos', () => DispositivoSync(_db).pushEsteEquipo());
     await step('usuarios', () => UsuarioSync(_db).pushTodos());
-    await step('pedidos', () => PedidoSync(_db).pushTodos());
-    if (!await LicenciaSyncPolicy.puedeSincronizarDatosOperativos(_db)) {
+if (!await LicenciaSyncPolicy.puedeSincronizarDatosOperativos(_db)) {
       debugPrint('SyncEngine.pushAll: plan local sin sync operativo');
       return;
     }
     await step('productos', () => ProductoSync(_db).pushTodos());
+    await step('pedidos', () => PedidoSync(_db).pushTodos());
+    // Inventario dinámico depende de los productos y de su catálogo local.
+    await step('tipos_dinamicos', () => TipoDinamicoSync(_db).pushTodos());
+    await step(
+      'atributos_dinamicos',
+      () => AtributoDinamicoSync(_db).pushTodos(),
+    );
+    await step('valores_dinamicos', () => ValoresDinamicoSync(_db).pushTodos());
     await step('clientes', () => ClienteSync(_db).pushTodos());
     await step('ventas', () => VentaSync(_db).pushTodos());
     await step('compras', () => CompraSync(_db).pushTodos());

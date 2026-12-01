@@ -1,6 +1,7 @@
 // ignore_for_file: avoid_dynamic_calls
 import 'package:fiscogest_rd/core/sync/supabase/renovar_token.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fiscogest_rd/features/comercial/data/enums/comercial_enums.dart';
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
@@ -8,6 +9,7 @@ import 'package:fiscogest_rd/core/sync/supabase/supabase_config.dart';
 import 'package:fiscogest_rd/core/sync/supabase/supabase_rest_client.dart';
 import 'package:fiscogest_rd/core/sync/supabase/licencia_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/licencia_sync_policy.dart';
+import 'package:fiscogest_rd/features/licencias/domain/device_fingerprint.dart';
 
 /// Baja datos de Supabase → Drift para el negocio actual.
 class SyncPull {
@@ -42,10 +44,16 @@ class SyncPull {
       return;
     }
     await _pullProductos(negocioId);
+    // Inventario dinámico (catálogo + valores) — multiempresa / multi-dispositivo
+    await _pullTiposDinamicos(negocioId);
+    await _pullAtributosDinamicos(negocioId);
+    await _pullProductoTipoDinamico(negocioId);
+    await _pullProductoAtributosDinamicos(negocioId);
     await _pullClientes(negocioId);
     await _pullPedidos(negocioId);
     await _pullDispositivos(negocioId);
     await _pullVentas(negocioId);
+    await _pullCompras(negocioId);
     await _pullCaja(negocioId);
     await _pullFios(negocioId);
 
@@ -297,22 +305,34 @@ class SyncPull {
       table: 'dispositivos_licencia',
       filters: {'negocio_id': 'eq.$negocioId'},
     );
+    final identidadActual = await DeviceFingerprint.obtenerResultado();
+    final fingerprintsRemotos = <String>{};
+
     for (final r in rows) {
-      final fp = (r['fingerprint'] as String?) ?? '';
+      final fp = r['fingerprint']?.toString().trim() ?? '';
       if (fp.isEmpty) continue;
+      fingerprintsRemotos.add(fp);
 
       final existing = await (_db.select(
         _db.dispositivosLicenciaTable,
       )..where((t) => t.fingerprint.equals(fp))).getSingleOrNull();
 
-      final remoteId = r['id']?.toString();
-      final alias = (r['alias'] as String?) ?? 'Equipo';
-      final plataforma = (r['plataforma'] as String?) ?? 'android';
-      final tipo = (r['tipo'] as String?) ?? 'movil';
-      final activo = r['activo'] != false;
+      final remoteIdRaw = r['id']?.toString().trim();
+      final remoteId = remoteIdRaw == null || remoteIdRaw.isEmpty
+          ? null
+          : remoteIdRaw;
+      final alias = r['alias']?.toString().trim();
+      final plataforma = r['plataforma']?.toString().trim();
+      final tipo = r['tipo']?.toString().trim();
+      final aliasSeguro = alias != null && alias.isNotEmpty ? alias : 'Equipo';
+      final plataformaSegura = plataforma != null && plataforma.isNotEmpty
+          ? plataforma
+          : 'android';
+      final tipoSeguro = tipo != null && tipo.isNotEmpty ? tipo : 'movil';
+      final activo = _boolDispositivoRemoto(r['activo']);
       final reg =
-          (r['registrado_en'] as String?) ?? DateTime.now().toIso8601String();
-      final uso = (r['ultimo_uso'] as String?) ?? reg;
+          r['registrado_en']?.toString() ?? DateTime.now().toIso8601String();
+      final uso = r['ultimo_uso']?.toString() ?? reg;
 
       if (existing == null) {
         await _db
@@ -320,27 +340,47 @@ class SyncPull {
             .insert(
               DispositivosLicenciaTableCompanion.insert(
                 fingerprint: fp,
-                plataforma: plataforma,
+                plataforma: plataformaSegura,
                 registradoEn: reg,
                 ultimoUso: uso,
                 remoteId: Value(remoteId),
                 negocioId: Value(negocioId),
-                alias: Value(alias),
-                tipo: Value(tipo),
+                alias: Value(aliasSeguro),
+                tipo: Value(tipoSeguro),
                 activo: Value(activo),
                 pendienteSync: const Value(false),
               ),
             );
+      } else if (existing.pendienteSync) {
+        // Los cambios locales pendientes conservan alias/plataforma/tipo y su
+        // bandera. El estado de autorización y la identidad remota sí vienen
+        // exclusivamente del servidor.
+        await (_db.update(
+          _db.dispositivosLicenciaTable,
+        )..where((t) => t.id.equals(existing.id))).write(
+          DispositivosLicenciaTableCompanion(
+            remoteId: remoteId == null ? const Value.absent() : Value(remoteId),
+            negocioId: Value(negocioId),
+            activo: Value(activo),
+          ),
+        );
       } else {
         await (_db.update(
           _db.dispositivosLicenciaTable,
         )..where((t) => t.id.equals(existing.id))).write(
           DispositivosLicenciaTableCompanion(
-            remoteId: Value(remoteId),
+            remoteId: remoteId == null ? const Value.absent() : Value(remoteId),
             negocioId: Value(negocioId),
-            alias: Value(alias),
-            plataforma: Value(plataforma),
-            tipo: Value(tipo),
+            alias: Value(
+              alias != null && alias.isNotEmpty ? alias : existing.alias,
+            ),
+            plataforma: Value(
+              plataforma != null && plataforma.isNotEmpty
+                  ? plataforma
+                  : existing.plataforma,
+            ),
+            tipo: Value(tipo != null && tipo.isNotEmpty ? tipo : existing.tipo),
+            registradoEn: Value(reg),
             activo: Value(activo),
             ultimoUso: Value(uso),
             pendienteSync: const Value(false),
@@ -348,7 +388,44 @@ class SyncPull {
         );
       }
     }
+
+    // Si un equipo remoto fue retirado del negocio, no debe seguir apareciendo
+    // como activo en esta instalación. Se conserva la identidad remota y la
+    // bandera local pendiente para no borrar posibles cambios pendientes.
+    final locales =
+        await (_db.select(_db.dispositivosLicenciaTable)..where(
+              (t) =>
+                  t.activo.equals(true) &
+                  (t.negocioId.equals(negocioId) | t.remoteId.isNotNull()),
+            ))
+            .get();
+    for (final local in locales) {
+      if (local.fingerprint == identidadActual.fingerprint ||
+          fingerprintsRemotos.contains(local.fingerprint)) {
+        continue;
+      }
+      await (_db.update(
+        _db.dispositivosLicenciaTable,
+      )..where((t) => t.id.equals(local.id))).write(
+        const DispositivosLicenciaTableCompanion(activo: Value(false)),
+      );
+    }
     debugPrint('SyncPull: dispositivos ${rows.length}');
+  }
+
+  bool _boolDispositivoRemoto(dynamic value) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      return const {
+        'true',
+        't',
+        '1',
+        'yes',
+      }.contains(value.trim().toLowerCase());
+    }
+    // Fail closed ante una respuesta incompleta o con tipo inesperado.
+    return false;
   }
 
   Future<void> _pullVentas(String negocioId) async {
@@ -540,21 +617,343 @@ class SyncPull {
     debugPrint('SyncPull: ventas_detalle ${dets.length}');
   }
 
+  Future<void> _pullCompras(String negocioId) async {
+    final rows = await _client.select(
+      table: 'compras',
+      filters: {'negocio_id': 'eq.$negocioId'},
+    );
+    for (final r in rows) {
+      final idLocal = r['id_local'];
+      final numero = (r['numero_comprobante'] as String?)?.trim() ?? '';
+      try {
+        dynamic existing;
+        if (idLocal is int) {
+          existing = await (_db.select(_db.comprasTable)
+                ..where((t) => t.id.equals(idLocal)))
+              .getSingleOrNull();
+        }
+        // Multi-equipo: mismo comprobante + proveedor
+        if (existing == null && numero.isNotEmpty) {
+          final provId = (r['proveedor_id'] as num?)?.toInt();
+          final candidatos = await (_db.select(_db.comprasTable)
+                ..where((t) => t.numeroComprobante.equals(numero)))
+              .get();
+          if (provId != null) {
+            for (final c in candidatos) {
+              if (c.proveedorId == provId) {
+                existing = c;
+                break;
+              }
+            }
+          }
+          existing ??= candidatos.isNotEmpty ? candidatos.first : null;
+        }
+
+        final fechaEmision =
+            DateTime.tryParse('${r['fecha_emision'] ?? ''}') ?? DateTime.now();
+        DateTime? parseDt(dynamic v) {
+          if (v == null || '$v'.isEmpty) return null;
+          return DateTime.tryParse('$v');
+        }
+
+        final estadoEnum = _estadoCompraFromRemote(r['estado']);
+
+        if (existing == null) {
+          await _db.into(_db.comprasTable).insert(
+                ComprasTableCompanion.insert(
+                  numeroComprobante:
+                      numero.isEmpty ? 'C-${DateTime.now().millisecondsSinceEpoch}' : numero,
+                  tipoComprobante: (r['tipo_comprobante'] as String?) ?? 'compra',
+                  fechaEmision: fechaEmision,
+                  fechaConfirmacion: Value(parseDt(r['fecha_confirmacion'])),
+                  fechaVencimiento: Value(parseDt(r['fecha_vencimiento'])),
+                  fechaRecepcion: Value(parseDt(r['fecha_recepcion'])),
+                  fechaPago: Value(parseDt(r['fecha_pago'])),
+                  ncf: Value((r['ncf'] as String?) ?? ''),
+                  formaPago: Value((r['forma_pago'] as String?) ?? 'contado'),
+                  diasCredito: Value((r['dias_credito'] as num?)?.toInt() ?? 0),
+                  condicionPago: (r['condicion_pago'] as String?) ?? 'contado',
+                  subtotalSinImpuestos: _toDouble(r['subtotal_sin_impuestos']),
+                  montoDescuentoGlobal: _toDouble(r['monto_descuento_global']),
+                  tasaImpuesto: _toDouble(r['tasa_impuesto']),
+                  montoImpuesto: _toDouble(r['monto_impuesto']),
+                  totalCompra: _toDouble(r['total_compra']),
+                  proveedorId: (r['proveedor_id'] as num?)?.toInt() ?? 0,
+                  nombreProveedor: (r['nombre_proveedor'] as String?) ?? '',
+                  estado: Value(estadoEnum),
+                  observaciones: Value(r['observaciones'] as String?),
+                  creadoEn:
+                      parseDt(r['creado_en']) ?? fechaEmision,
+                  actualizadoEn: Value(parseDt(r['actualizado_en'])),
+                ),
+              );
+        } else {
+          await (_db.update(_db.comprasTable)
+                ..where((t) => t.id.equals(existing.id as int)))
+              .write(
+            ComprasTableCompanion(
+              numeroComprobante: Value(
+                numero.isEmpty ? existing.numeroComprobante as String : numero,
+              ),
+              tipoComprobante: Value(
+                (r['tipo_comprobante'] as String?) ??
+                    existing.tipoComprobante as String,
+              ),
+              fechaEmision: Value(fechaEmision),
+              fechaConfirmacion: Value(parseDt(r['fecha_confirmacion'])),
+              fechaVencimiento: Value(parseDt(r['fecha_vencimiento'])),
+              fechaRecepcion: Value(parseDt(r['fecha_recepcion'])),
+              fechaPago: Value(parseDt(r['fecha_pago'])),
+              ncf: Value((r['ncf'] as String?) ?? ''),
+              formaPago: Value((r['forma_pago'] as String?) ?? 'contado'),
+              diasCredito: Value((r['dias_credito'] as num?)?.toInt() ?? 0),
+              condicionPago: Value(
+                (r['condicion_pago'] as String?) ??
+                    existing.condicionPago as String,
+              ),
+              subtotalSinImpuestos: Value(_toDouble(r['subtotal_sin_impuestos'])),
+              montoDescuentoGlobal: Value(_toDouble(r['monto_descuento_global'])),
+              tasaImpuesto: Value(_toDouble(r['tasa_impuesto'])),
+              montoImpuesto: Value(_toDouble(r['monto_impuesto'])),
+              totalCompra: Value(_toDouble(r['total_compra'])),
+              nombreProveedor: Value(
+                (r['nombre_proveedor'] as String?) ??
+                    existing.nombreProveedor as String,
+              ),
+              estado: Value(estadoEnum),
+              observaciones: Value(r['observaciones'] as String?),
+              actualizadoEn: Value(parseDt(r['actualizado_en'])),
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint('SyncPull compra skip: $e');
+      }
+    }
+    debugPrint('SyncPull: compras ${rows.length}');
+
+    final dets = await _client.select(
+      table: 'compras_detalle',
+      filters: {'negocio_id': 'eq.$negocioId'},
+    );
+    for (final r in dets) {
+      final idLocal = r['id_local'];
+      final compraId = r['compra_id'];
+      final productoId = r['producto_id'];
+      if (compraId is! int || productoId is! int) continue;
+      // PK local de detalle es TEXT (legacy + numérico)
+      final idText = idLocal == null ? null : '$idLocal';
+      try {
+        dynamic existing;
+        if (idText != null && idText.isNotEmpty) {
+          existing = await (_db.select(_db.detalleCompraTable)
+                ..where((t) => t.id.equals(idText)))
+              .getSingleOrNull();
+        }
+        final nombre = (r['nombre_producto'] as String?) ?? '';
+        final cantidad = _toDouble(r['cantidad']);
+        final costo = _toDouble(r['costo_unitario']);
+        if (existing == null) {
+          if (idText == null || idText.isEmpty) continue;
+          await _db.into(_db.detalleCompraTable).insert(
+                DetalleCompraTableCompanion.insert(
+                  id: idText,
+                  compraId: compraId,
+                  productoId: productoId,
+                  nombreProducto: nombre.isEmpty ? 'Producto' : nombre,
+                  cantidad: Value(cantidad),
+                  costoUnitario: Value(costo),
+                  fleteUnitario: Value(_toDouble(r['flete_unitario'])),
+                  seguroUnitario: Value(_toDouble(r['seguro_unitario'])),
+                  arancelesUnitario: Value(_toDouble(r['aranceles_unitario'])),
+                  gastosUnitario: Value(_toDouble(r['gastos_unitario'])),
+                  descuentoPorcentaje:
+                      Value(_toDouble(r['descuento_porcentaje'])),
+                  montoDescuentoLinea:
+                      Value(_toDouble(r['monto_descuento_linea'])),
+                  subtotalLinea: Value(_toDouble(r['subtotal_linea'])),
+                  baseImponibleLinea:
+                      Value(_toDouble(r['base_imponible_linea'])),
+                  itbisLinea: Value(_toDouble(r['itbis_linea'])),
+                  totalLinea: Value(_toDouble(r['total_linea'])),
+                  costoAdquisicion: Value(_toDouble(r['costo_adquisicion'])),
+                ),
+              );
+        } else {
+          await (_db.update(_db.detalleCompraTable)
+                ..where((t) => t.id.equals(existing.id as String)))
+              .write(
+            DetalleCompraTableCompanion(
+              productoId: Value(productoId),
+              nombreProducto: Value(
+                nombre.isEmpty ? existing.nombreProducto as String : nombre,
+              ),
+              cantidad: Value(cantidad),
+              costoUnitario: Value(costo),
+              fleteUnitario: Value(_toDouble(r['flete_unitario'])),
+              seguroUnitario: Value(_toDouble(r['seguro_unitario'])),
+              arancelesUnitario: Value(_toDouble(r['aranceles_unitario'])),
+              gastosUnitario: Value(_toDouble(r['gastos_unitario'])),
+              descuentoPorcentaje: Value(_toDouble(r['descuento_porcentaje'])),
+              montoDescuentoLinea: Value(_toDouble(r['monto_descuento_linea'])),
+              subtotalLinea: Value(_toDouble(r['subtotal_linea'])),
+              baseImponibleLinea: Value(_toDouble(r['base_imponible_linea'])),
+              itbisLinea: Value(_toDouble(r['itbis_linea'])),
+              totalLinea: Value(_toDouble(r['total_linea'])),
+              costoAdquisicion: Value(_toDouble(r['costo_adquisicion'])),
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint('SyncPull compra_detalle skip: $e');
+      }
+    }
+    debugPrint('SyncPull: compras_detalle ${dets.length}');
+  }
+
   Future<void> _pullCaja(String negocioId) async {
     final sesiones = await _client.select(
       table: 'caja_sesiones',
       filters: {'negocio_id': 'eq.$negocioId'},
     );
-    debugPrint(
-      'SyncPull: caja_sesiones ${sesiones.length} (push prioritario en v1)',
-    );
+    for (final r in sesiones) {
+      final idLocal = r['id_local'];
+      if (idLocal is! int) continue;
+      try {
+        final existing = await (_db.select(_db.cajaSesionesTable)
+              ..where((t) => t.id.equals(idLocal)))
+            .getSingleOrNull();
+        final fechaApertura = DateTime.tryParse('${r['fecha_apertura'] ?? ''}') ??
+            DateTime.now();
+        final fechaCierre = r['fecha_cierre'] != null
+            ? DateTime.tryParse('${r['fecha_cierre']}')
+            : null;
+        final fondo = _toDouble(r['fondo_inicial']);
+        final estado = (r['estado'] as String?) ?? 'abierta';
+        final usuarioId = (r['usuario_id_local'] as int?) ?? 1;
+        final saldoTeorico = r['saldo_teorico'] != null
+            ? _toDouble(r['saldo_teorico'])
+            : null;
+        final montoContado = r['monto_contado'] != null
+            ? _toDouble(r['monto_contado'])
+            : null;
+        final diferencia = r['diferencia'] != null
+            ? _toDouble(r['diferencia'])
+            : null;
+        final observacion = r['observacion'] as String?;
+
+        if (existing == null) {
+          await _db.into(_db.cajaSesionesTable).insert(
+                CajaSesionesTableCompanion.insert(
+                  fechaApertura: fechaApertura,
+                  fondoInicial: fondo,
+                  usuarioId: Value(usuarioId),
+                  estado: Value(estado),
+                  fechaCierre: Value(fechaCierre),
+                  saldoTeorico: Value(saldoTeorico),
+                  montoContado: Value(montoContado),
+                  diferencia: Value(diferencia),
+                  observacion: Value(observacion),
+                ),
+              );
+        } else {
+          await (_db.update(_db.cajaSesionesTable)
+                ..where((t) => t.id.equals(idLocal)))
+              .write(
+            CajaSesionesTableCompanion(
+              estado: Value(estado),
+              fechaCierre: Value(fechaCierre),
+              saldoTeorico: Value(saldoTeorico),
+              montoContado: Value(montoContado),
+              diferencia: Value(diferencia),
+              observacion: Value(observacion),
+              fondoInicial: Value(fondo),
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint('SyncPull caja_sesion skip id_local=$idLocal: $e');
+      }
+    }
+    debugPrint('SyncPull: caja_sesiones ${sesiones.length}');
+
     final movs = await _client.select(
       table: 'caja_movimientos',
       filters: {'negocio_id': 'eq.$negocioId'},
     );
-    debugPrint(
-      'SyncPull: caja_movimientos ${movs.length} (push prioritario en v1)',
-    );
+    for (final r in movs) {
+      final idLocal = r['id_local'];
+      if (idLocal is! int) continue;
+      try {
+        final existing = await (_db.select(_db.cajaMovimientosTable)
+              ..where((t) => t.id.equals(idLocal)))
+            .getSingleOrNull();
+        final tipoStr = (r['tipo'] as String?) ?? 'ingreso';
+        final refTipoStr = (r['referencia_tipo'] as String?) ?? 'otro';
+        final formaStr = (r['forma_pago'] as String?) ?? 'efectivo';
+        final monto = _toDouble(r['monto']);
+        final saldoAnterior = _toDouble(r['saldo_anterior']);
+        final saldoNuevo = _toDouble(r['saldo_nuevo']);
+        final fecha = DateTime.tryParse('${r['fecha'] ?? ''}') ?? DateTime.now();
+        final referenciaId = (r['referencia_id'] as num?)?.toInt() ?? 0;
+        final sesionId = r['sesion_id_local'] ?? r['sesion_id'];
+
+        // Enums Drift (textEnum): parse seguro por nombre
+        MovimientoCaja tipo;
+        try {
+          tipo = MovimientoCaja.values.byName(tipoStr);
+        } catch (_) {
+          tipo = MovimientoCaja.values.first;
+        }
+        ReferenciaTipo refTipo;
+        try {
+          refTipo = ReferenciaTipo.values.byName(refTipoStr);
+        } catch (_) {
+          refTipo = ReferenciaTipo.values.first;
+        }
+        FormaPago forma;
+        try {
+          forma = FormaPago.values.byName(formaStr);
+        } catch (_) {
+          forma = FormaPago.values.first;
+        }
+
+        if (existing == null) {
+          await _db.into(_db.cajaMovimientosTable).insert(
+                CajaMovimientosTableCompanion.insert(
+                  tipo: tipo,
+                  referenciaTipo: refTipo,
+                  referenciaId: referenciaId,
+                  monto: monto,
+                  formaPago: forma,
+                  saldoAnterior: saldoAnterior,
+                  saldoNuevo: saldoNuevo,
+                  fecha: Value(fecha),
+                  sesionId: sesionId is int ? Value(sesionId) : const Value.absent(),
+                ),
+              );
+        } else {
+          await (_db.update(_db.cajaMovimientosTable)
+                ..where((t) => t.id.equals(idLocal)))
+              .write(
+            CajaMovimientosTableCompanion(
+              tipo: Value(tipo),
+              referenciaTipo: Value(refTipo),
+              referenciaId: Value(referenciaId),
+              monto: Value(monto),
+              formaPago: Value(forma),
+              saldoAnterior: Value(saldoAnterior),
+              saldoNuevo: Value(saldoNuevo),
+              fecha: Value(fecha),
+              sesionId: sesionId is int ? Value(sesionId) : const Value.absent(),
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint('SyncPull caja_mov skip id_local=$idLocal: $e');
+      }
+    }
+    debugPrint('SyncPull: caja_movimientos ${movs.length}');
   }
 
   Future<void> _pullFios(String negocioId) async {
@@ -601,6 +1000,282 @@ class SyncPull {
       }
     }
     debugPrint('SyncPull: fios ${rows.length}');
+  }
+
+
+  // ---------------------------------------------------------------------------
+  // Inventario dinámico · PULL (multiempresa + merge multi-dispositivo por clave)
+  // ---------------------------------------------------------------------------
+  /// id_local remoto → id local (tipos)
+  final Map<int, int> _mapTipoLocal = {};
+  /// id_local remoto → id local (atributos)
+  final Map<int, int> _mapAtributoLocal = {};
+
+  Future<void> _pullTiposDinamicos(String negocioId) async {
+    final rows = await _client.select(
+      table: 'tipos_producto_dinamicos',
+      filters: {'negocio_id': 'eq.$negocioId'},
+    );
+    _mapTipoLocal.clear();
+
+    for (final r in rows) {
+      final idLocalRemoto = r['id_local'];
+      final clave = (r['clave'] as String?)?.trim() ?? '';
+      final nombre = (r['nombre'] as String?)?.trim() ?? '';
+      if (clave.isEmpty && nombre.isEmpty) continue;
+
+      final activo = r['activo'] != false;
+      final descripcion = r['descripcion'] as String?;
+      final esSistema = r['es_sistema'] == true;
+      final createdAt = r['created_at']?.toString();
+
+      dynamic existing;
+      if (idLocalRemoto is int) {
+        existing = await (_db.select(_db.tiposProductoDinamicos)
+              ..where((t) => t.id.equals(idLocalRemoto)))
+            .getSingleOrNull();
+      }
+      // Multi-dispositivo: misma clave = mismo tipo
+      if (existing == null && clave.isNotEmpty) {
+        existing = await (_db.select(_db.tiposProductoDinamicos)
+              ..where((t) => t.clave.equals(clave)))
+            .getSingleOrNull();
+      }
+
+      late int localId;
+      if (existing == null) {
+        if (!activo) continue;
+        localId = await _db.into(_db.tiposProductoDinamicos).insert(
+              TiposProductoDinamicosCompanion.insert(
+                nombre: nombre.isEmpty ? clave : nombre,
+                clave: clave.isEmpty
+                    ? 't-${DateTime.now().millisecondsSinceEpoch}'
+                    : clave,
+                descripcion: Value(descripcion),
+                esSistema: Value(esSistema),
+                activo: Value(activo),
+                createdAt: Value(createdAt),
+              ),
+            );
+      } else {
+        localId = existing.id as int;
+        await (_db.update(_db.tiposProductoDinamicos)
+              ..where((t) => t.id.equals(localId)))
+            .write(
+          TiposProductoDinamicosCompanion(
+            nombre: Value(nombre.isEmpty ? existing.nombre as String : nombre),
+            clave: Value(clave.isEmpty ? existing.clave as String : clave),
+            descripcion: Value(descripcion ?? existing.descripcion as String?),
+            esSistema: Value(esSistema),
+            activo: Value(activo),
+            createdAt: Value(createdAt ?? existing.createdAt as String?),
+          ),
+        );
+      }
+      if (idLocalRemoto is int) {
+        _mapTipoLocal[idLocalRemoto] = localId;
+      }
+    }
+    debugPrint(
+      'SyncPull: tipos_dinamicos ${rows.length} (map=${_mapTipoLocal.length})',
+    );
+  }
+
+  Future<void> _pullAtributosDinamicos(String negocioId) async {
+    final rows = await _client.select(
+      table: 'atributos_producto_dinamicos',
+      filters: {'negocio_id': 'eq.$negocioId'},
+    );
+    _mapAtributoLocal.clear();
+
+    for (final r in rows) {
+      final idLocalRemoto = r['id_local'];
+      final tipoIdRemoto = r['tipo_id_local'];
+      final clave = (r['clave'] as String?)?.trim() ?? '';
+      final nombre = (r['nombre'] as String?)?.trim() ?? '';
+      if (clave.isEmpty && nombre.isEmpty) continue;
+
+      final tipoIdLocal = tipoIdRemoto is int
+          ? (_mapTipoLocal[tipoIdRemoto] ?? tipoIdRemoto)
+          : null;
+      if (tipoIdLocal == null) continue;
+
+      final tipoExiste = await (_db.select(_db.tiposProductoDinamicos)
+            ..where((t) => t.id.equals(tipoIdLocal)))
+          .getSingleOrNull();
+      if (tipoExiste == null) continue;
+
+      final activo = r['activo'] != false;
+      final tipoDato = (r['tipo_dato'] as String?) ?? 'texto';
+      final requerido = r['requerido'] == true;
+      final opcionesJson = r['opciones_json'] as String?;
+      final orden = (r['orden'] as num?)?.toInt() ?? 0;
+
+      dynamic existing;
+      if (idLocalRemoto is int) {
+        existing = await (_db.select(_db.atributosProductoDinamicos)
+              ..where((t) => t.id.equals(idLocalRemoto)))
+            .getSingleOrNull();
+      }
+      if (existing == null && clave.isNotEmpty) {
+        existing = await (_db.select(_db.atributosProductoDinamicos)
+              ..where(
+                (t) => t.tipoId.equals(tipoIdLocal) & t.clave.equals(clave),
+              ))
+            .getSingleOrNull();
+      }
+
+      late int localId;
+      if (existing == null) {
+        if (!activo) continue;
+        localId = await _db.into(_db.atributosProductoDinamicos).insert(
+              AtributosProductoDinamicosCompanion.insert(
+                tipoId: tipoIdLocal,
+                nombre: nombre.isEmpty ? clave : nombre,
+                clave: clave.isEmpty
+                    ? 'a-${DateTime.now().millisecondsSinceEpoch}'
+                    : clave,
+                tipoDato: Value(tipoDato),
+                requerido: Value(requerido),
+                opcionesJson: Value(opcionesJson),
+                orden: Value(orden),
+                activo: Value(activo),
+              ),
+            );
+      } else {
+        localId = existing.id as int;
+        await (_db.update(_db.atributosProductoDinamicos)
+              ..where((t) => t.id.equals(localId)))
+            .write(
+          AtributosProductoDinamicosCompanion(
+            tipoId: Value(tipoIdLocal),
+            nombre: Value(nombre.isEmpty ? existing.nombre as String : nombre),
+            clave: Value(clave.isEmpty ? existing.clave as String : clave),
+            tipoDato: Value(tipoDato),
+            requerido: Value(requerido),
+            opcionesJson:
+                Value(opcionesJson ?? existing.opcionesJson as String?),
+            orden: Value(orden),
+            activo: Value(activo),
+          ),
+        );
+      }
+      if (idLocalRemoto is int) {
+        _mapAtributoLocal[idLocalRemoto] = localId;
+      }
+    }
+    debugPrint(
+      'SyncPull: atributos_dinamicos ${rows.length} (map=${_mapAtributoLocal.length})',
+    );
+  }
+
+  Future<void> _pullProductoTipoDinamico(String negocioId) async {
+    final rows = await _client.select(
+      table: 'producto_tipo_dinamico',
+      filters: {'negocio_id': 'eq.$negocioId'},
+    );
+
+    for (final r in rows) {
+      final productoId = r['producto_id_local'];
+      final tipoIdRemoto = r['tipo_id_local'];
+      if (productoId is! int || tipoIdRemoto is! int) continue;
+
+      final tipoIdLocal = _mapTipoLocal[tipoIdRemoto] ?? tipoIdRemoto;
+      final producto = await (_db.select(_db.productosTable)
+            ..where((t) => t.id.equals(productoId)))
+          .getSingleOrNull();
+      final tipo = await (_db.select(_db.tiposProductoDinamicos)
+            ..where((t) => t.id.equals(tipoIdLocal)))
+          .getSingleOrNull();
+      if (producto == null || tipo == null) continue;
+
+      final updatedAt = r['updated_at']?.toString();
+      final existing = await (_db.select(_db.productoTipoDinamico)
+            ..where((t) => t.productoId.equals(productoId)))
+          .getSingleOrNull();
+
+      if (existing == null) {
+        await _db.into(_db.productoTipoDinamico).insert(
+              ProductoTipoDinamicoCompanion.insert(
+                productoId: Value(productoId),
+                tipoId: tipoIdLocal,
+                updatedAt: Value(updatedAt),
+              ),
+            );
+      } else {
+        await (_db.update(_db.productoTipoDinamico)
+              ..where((t) => t.productoId.equals(productoId)))
+            .write(
+          ProductoTipoDinamicoCompanion(
+            tipoId: Value(tipoIdLocal),
+            updatedAt: Value(updatedAt ?? existing.updatedAt),
+          ),
+        );
+      }
+    }
+    debugPrint('SyncPull: producto_tipo_dinamico ${rows.length}');
+  }
+
+  Future<void> _pullProductoAtributosDinamicos(String negocioId) async {
+    final rows = await _client.select(
+      table: 'producto_atributos_dinamicos',
+      filters: {'negocio_id': 'eq.$negocioId'},
+    );
+
+    for (final r in rows) {
+      final productoId = r['producto_id_local'];
+      final atributoIdRemoto = r['atributo_id_local'];
+      if (productoId is! int || atributoIdRemoto is! int) continue;
+
+      final atributoIdLocal =
+          _mapAtributoLocal[atributoIdRemoto] ?? atributoIdRemoto;
+      final producto = await (_db.select(_db.productosTable)
+            ..where((t) => t.id.equals(productoId)))
+          .getSingleOrNull();
+      final atributo = await (_db.select(_db.atributosProductoDinamicos)
+            ..where((t) => t.id.equals(atributoIdLocal)))
+          .getSingleOrNull();
+      if (producto == null || atributo == null) continue;
+
+      final valor = r['valor'] as String?;
+      final existing = await (_db.select(_db.productoAtributosDinamicos)
+            ..where(
+              (t) =>
+                  t.productoId.equals(productoId) &
+                  t.atributoId.equals(atributoIdLocal),
+            ))
+          .getSingleOrNull();
+
+      if (existing == null) {
+        await _db.into(_db.productoAtributosDinamicos).insert(
+              ProductoAtributosDinamicosCompanion.insert(
+                productoId: productoId,
+                atributoId: atributoIdLocal,
+                valor: Value(valor),
+              ),
+            );
+      } else {
+        await (_db.update(_db.productoAtributosDinamicos)
+              ..where(
+                (t) =>
+                    t.productoId.equals(productoId) &
+                    t.atributoId.equals(atributoIdLocal),
+              ))
+            .write(
+          ProductoAtributosDinamicosCompanion(valor: Value(valor)),
+        );
+      }
+    }
+    debugPrint('SyncPull: producto_atributos_dinamicos ${rows.length}');
+  }
+
+
+  EstadoCompra _estadoCompraFromRemote(dynamic raw) {
+    final s = (raw?.toString() ?? 'borrador').toLowerCase().trim();
+    for (final e in EstadoCompra.values) {
+      if (e.name.toLowerCase() == s) return e;
+    }
+    return EstadoCompra.borrador;
   }
 
   static double _toDouble(dynamic v) {

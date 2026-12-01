@@ -22,12 +22,15 @@ import 'package:fiscogest_rd/features/inventario/domain/entities/producto.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/presentation/widgets/app_shell.dart';
+import 'package:fiscogest_rd/core/ui/app_breakpoints.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/pages/productos_page.dart';
 import 'package:fiscogest_rd/features/comercial/presentation/pages/ofertas_promociones_page.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/pages/kardex_page.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/pages/nuevo_producto_page.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/pages/registrar_entrada_page.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/pages/registrar_salida_page.dart';
+import 'package:fiscogest_rd/features/inventario/presentation/pages/tipos_producto_dinamicos_page.dart';
+import 'package:fiscogest_rd/features/inventario/presentation/pages/atributos_producto_dinamicos_page.dart';
 import 'package:fiscogest_rd/features/inventario_fisico/presentation/pages/registrar_conteo_page.dart';
 import 'package:fiscogest_rd/features/inventario_fisico/presentation/pages/diferencias_conteo_page.dart';
 import 'package:fiscogest_rd/features/inventario_fisico/presentation/pages/listar_conteos_page.dart';
@@ -125,6 +128,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     redirect: (context, state) async {
       final path = state.uri.path;
+      final viewport = MediaQuery.maybeOf(context)?.size;
+      final esPc =
+          viewport != null &&
+          viewport.shortestSide >= AppBreakpoints.phoneShortest &&
+          viewport.width >= AppBreakpoints.desktop;
+      final esModuloSoloPc =
+          path == '/nomina' ||
+          path.startsWith('/nomina/') ||
+          path == '/contabilidad' ||
+          path.startsWith('/contabilidad/');
+      if (esModuloSoloPc && !esPc) return '/';
+
       // Rutas públicas (setup solo si el usuario elige Registro en el menú)
       if (path == '/login' ||
           path == '/splash' ||
@@ -667,6 +682,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/inventario',
         name: ProductosPage.routeName,
         builder: (_, __) => const AppShell(child: ProductosPage()),
+      ),
+      GoRoute(
+        path: '/inventario/tipos-dinamicos',
+        name: TiposProductoDinamicosPage.routeName,
+        builder: (_, __) => const AppShell(child: TiposProductoDinamicosPage()),
+      ),
+      GoRoute(
+        path: '/inventario/atributos-dinamicos/:tipoId',
+        name: AtributosProductoDinamicosPage.routeName,
+        builder: (_, state) {
+          final tipoId =
+              int.tryParse(state.pathParameters['tipoId'] ?? '') ?? 0;
+          return AppShell(
+            child: AtributosProductoDinamicosPage(tipoId: tipoId),
+          );
+        },
       ),
       GoRoute(
         path: '/inventario/ofertas-promociones',

@@ -1,0 +1,3149 @@
+ROOT=/home/martin/fiscogest_rd
+FECHA=2026-11-29T20:04:14
+
+===== TREE lib/core/contabilidad (archivos) =====
+  lib/core/contabilidad/data/config/plantilla_json_loader.dart (2216 b)
+  lib/core/contabilidad/data/dao/asientos_table.dart (1354 b)
+  lib/core/contabilidad/data/dao/asientos_table.dart.bak_124835 (1303 b)
+  lib/core/contabilidad/data/dao/asientos_table.dart.bak_125244 (1304 b)
+  lib/core/contabilidad/data/dao/asientos_table.dart.bak_133702 (1346 b)
+  lib/core/contabilidad/data/dao/asientos_table.dart.bak_135716 (1346 b)
+  lib/core/contabilidad/data/dao/cajas_contables_table.dart (1307 b)
+  lib/core/contabilidad/data/dao/comprobantes_fiscales_table.dart (1301 b)
+  lib/core/contabilidad/data/dao/lineas_asiento_table.dart (992 b)
+  lib/core/contabilidad/data/dao/lineas_asiento_table.dart.bak_124835 (629 b)
+  lib/core/contabilidad/data/dao/lineas_asiento_table.dart.bak_133702 (630 b)
+  lib/core/contabilidad/data/dao/periodos_fiscales_table.dart (1224 b)
+  lib/core/contabilidad/data/dao/plan_cuentas_table.dart (1300 b)
+  lib/core/contabilidad/data/dao/plan_cuentas_table.dart.bak_124835 (1257 b)
+  lib/core/contabilidad/data/dao/plan_cuentas_table.dart.bak_125244 (1258 b)
+  lib/core/contabilidad/data/dao/plan_cuentas_table.dart.bak_133702 (1300 b)
+  lib/core/contabilidad/data/local/json_store_f1.dart (1107 b)
+  lib/core/contabilidad/data/local/json_store_f1.dart.bak_20261129_155001 (1109 b)
+  lib/core/contabilidad/data/repositories/asiento_repository_impl.dart (12956 b)
+  lib/core/contabilidad/data/repositories/asiento_repository_impl.dart.bak_182737 (7682 b)
+  lib/core/contabilidad/data/repositories/asiento_repository_impl.dart.bak_183148 (7684 b)
+  lib/core/contabilidad/data/repositories/asiento_repository_impl.dart.bak_183801 (8770 b)
+  lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart (2417 b)
+  lib/core/contabilidad/data/repositories/periodo_fiscal_repository_impl.dart (4593 b)
+  lib/core/contabilidad/data/repositories/plan_cuentas_repository_impl.dart (8999 b)
+  lib/core/contabilidad/data/repositories/plan_cuentas_repository_impl.dart.bak_145849 (5552 b)
+  lib/core/contabilidad/data/repositories/plan_cuentas_repository_impl.dart.bak_150013 (5554 b)
+  lib/core/contabilidad/data/repositories/plan_cuentas_repository_impl.dart.bak_154552 (5556 b)
+  lib/core/contabilidad/data/repositories/plan_cuentas_repository_impl.dart.bak_154827 (8066 b)
+  lib/core/contabilidad/data/repositories/plan_cuentas_repository_impl.dart.bak_20261129_170550 (8664 b)
+  lib/core/contabilidad/data/seed/plan_cuentas_rd_seed.dart (12699 b)
+  lib/core/contabilidad/data/seed/plan_cuentas_rd_seed.dart.bak_20261129_170550 (7006 b)
+  lib/core/contabilidad/data/seed/tasas_impuesto_seed.dart (1856 b)
+  lib/core/contabilidad/domain/config/contabilidad_pais_config.dart (1288 b)
+  lib/core/contabilidad/domain/config/cuenta_rol.dart (239 b)
+  lib/core/contabilidad/domain/config/plantilla_contrapartida.dart (2540 b)
+  lib/core/contabilidad/domain/entities/asiento_contable.dart (2744 b)
+  lib/core/contabilidad/domain/entities/asiento_contable.dart.bak_133746 (2198 b)
+  lib/core/contabilidad/domain/entities/asiento_contable.dart.bak_144111 (2972 b)
+  lib/core/contabilidad/domain/entities/asiento_contable.dart.bak_182228 (2967 b)
+  lib/core/contabilidad/domain/entities/linea_asiento.dart (1453 b)
+  lib/core/contabilidad/domain/entities/linea_asiento.dart.bak_133746 (1219 b)
+  lib/core/contabilidad/domain/entities/linea_asiento.dart.bak_144111 (1637 b)
+  lib/core/contabilidad/domain/entities/periodo_fiscal.dart (990 b)
+  lib/core/contabilidad/domain/entities/plan_cuenta.dart (2402 b)
+  lib/core/contabilidad/domain/entities/plan_cuenta.dart.bak_133803 (1707 b)
+  lib/core/contabilidad/domain/entities/plan_cuenta.dart.bak_134909 (1984 b)
+  lib/core/contabilidad/domain/entities/plan_cuenta.dart.bak_151722 (1985 b)
+  lib/core/contabilidad/domain/enums/estado_asiento.dart (1572 b)
+  lib/core/contabilidad/domain/enums/estado_asiento.dart.bak_154104 (884 b)
+  lib/core/contabilidad/domain/enums/estado_periodo.dart (153 b)
+  lib/core/contabilidad/domain/enums/lado_movimiento.dart (670 b)
+  lib/core/contabilidad/domain/enums/lado_movimiento.dart.bak_133803 (366 b)
+  lib/core/contabilidad/domain/enums/lado_movimiento.dart.bak_154104 (516 b)
+  lib/core/contabilidad/domain/enums/tipo_cuenta.dart (1109 b)
+  lib/core/contabilidad/domain/enums/tipo_cuenta.dart.bak_154104 (846 b)
+  lib/core/contabilidad/domain/models/caja_contable.dart (605 b)
+  lib/core/contabilidad/domain/models/caja_f1.dart (1801 b)
+  lib/core/contabilidad/domain/models/caja_f1.dart.bak_20261129_155001 (1803 b)
+  lib/core/contabilidad/domain/models/periodo_f1.dart (1677 b)
+  lib/core/contabilidad/domain/models/periodo_f1.dart.bak_20261129_155001 (1679 b)
+  lib/core/contabilidad/domain/models/plantilla_contrapartida_f1.dart (2637 b)
+  lib/core/contabilidad/domain/repositories/i_asiento_repository.dart (955 b)
+  lib/core/contabilidad/domain/repositories/i_caja_contable_repository.dart (403 b)
+  lib/core/contabilidad/domain/repositories/i_periodo_fiscal_repository.dart (514 b)
+  lib/core/contabilidad/domain/repositories/i_plan_cuentas_repository.dart (623 b)
+  lib/core/contabilidad/domain/services/calculador_saldos.dart (1496 b)
+  lib/core/contabilidad/domain/services/calculador_saldos.dart.bak_122415 (1301 b)
+  lib/core/contabilidad/domain/services/calculador_saldos.dart.bak_153643 (1431 b)
+  lib/core/contabilidad/domain/services/calculadora_isr_retenciones.dart (927 b)
+  lib/core/contabilidad/domain/services/calculadora_itbis.dart (1366 b)
+  lib/core/contabilidad/domain/services/contabilidad_eventos_listener.dart (7326 b)
+  lib/core/contabilidad/domain/services/motor_partida_doble.dart (6059 b)
+  lib/core/contabilidad/domain/services/motor_partida_doble.dart.bak_122415 (1536 b)
+  lib/core/contabilidad/domain/services/motor_partida_doble.dart.bak_144111 (1795 b)
+  lib/core/contabilidad/domain/services/motor_partida_doble.dart.bak_151712 (1975 b)
+  lib/core/contabilidad/domain/services/motor_partida_doble.dart.bak_152750 (3095 b)
+  lib/core/contabilidad/domain/services/motor_partida_doble.dart.bak_180849 (3541 b)
+  lib/core/contabilidad/domain/services/motor_partida_doble.dart.bak_182429 (3355 b)
+  lib/core/contabilidad/domain/services/motor_periodo_fiscal.dart (2042 b)
+  lib/core/contabilidad/domain/services/plan_cuentas_sistema_f1.dart (557 b)
+  lib/core/contabilidad/domain/services/propuesta_contrapartida_f1.dart (3746 b)
+  lib/core/contabilidad/domain/services/propuesta_contrapartida_f1.dart.bak_20261129_135032 (3751 b)
+  lib/core/contabilidad/domain/services/reglas_periodo_f1.dart (1424 b)
+  lib/core/contabilidad/domain/services/saldo_apertura_f1.dart (2484 b)
+  lib/core/contabilidad/domain/services/saldo_apertura_f1.dart.bak_20261129_135032 (2487 b)
+  lib/core/contabilidad/domain/services/validador_asientos.dart (2632 b)
+  lib/core/contabilidad/domain/services/validador_asientos.dart.bak_122415 (1604 b)
+  lib/core/contabilidad/domain/services/validador_asientos.dart.bak_140354 (1780 b)
+  lib/core/contabilidad/domain/services/validador_asientos.dart.bak_144111 (2032 b)
+  lib/core/contabilidad/domain/services/validador_asientos.dart.bak_151702 (2471 b)
+  lib/core/contabilidad/domain/services/validador_asientos.dart.bak_152319 (2533 b)
+  lib/core/contabilidad/domain/services/validador_asientos.dart.bak_181059 (2841 b)
+  lib/core/contabilidad/presentation/acct_strings.dart (5033 b)
+  lib/core/contabilidad/presentation/formatos/importe_f1.dart (1452 b)
+  lib/core/contabilidad/presentation/formatos/importe_f1.dart.bak_20261129_155001 (1454 b)
+  lib/core/contabilidad/presentation/l10n/acct_f1_strings.dart (4917 b)
+  lib/core/contabilidad/presentation/l10n/acct_f1_strings.dart.bak_20261129_155001 (4915 b)
+  lib/core/contabilidad/presentation/l10n/acct_f1_strings.dart.bak_20261129_160504 (4913 b)
+  lib/core/contabilidad/presentation/l10n/acct_f1_strings.dart.bak_20261129_162753 (4918 b)
+  lib/core/contabilidad/presentation/pages/balance_comprobacion_page.dart (6721 b)
+  lib/core/contabilidad/presentation/pages/contabilidad_home_page.dart (6830 b)
+  lib/core/contabilidad/presentation/pages/contabilidad_home_page.dart.bak_20261129_174412 (6703 b)
+  lib/core/contabilidad/presentation/pages/detalle_asiento_page.dart (6082 b)
+  lib/core/contabilidad/presentation/pages/libro_diario_page.dart (6096 b)
+  lib/core/contabilidad/presentation/pages/libro_mayor_page.dart (7550 b)
+  lib/core/contabilidad/presentation/pages/nueva_cuenta_page.dart (8414 b)
+  lib/core/contabilidad/presentation/pages/nuevo_asiento_page.dart (11912 b)
+  lib/core/contabilidad/presentation/pages/plan_cuentas_page.dart (5771 b)
+  lib/core/contabilidad/presentation/pages/settings/apertura_f1_page.dart (7206 b)
+  lib/core/contabilidad/presentation/pages/settings/apertura_f1_page.dart.bak_20261129_164034 (7196 b)
+  lib/core/contabilidad/presentation/pages/settings/apertura_f1_page.dart.bak_20261129_164552 (7213 b)
+  lib/core/contabilidad/presentation/pages/settings/apertura_f1_page.dart.bak_20261129_164845 (7199 b)
+  lib/core/contabilidad/presentation/pages/settings/apertura_f1_page.dart.bak_20261129_174412 (7206 b)
+  lib/core/contabilidad/presentation/pages/settings/apertura_f1_page.dart.bak_20261129_181648 (7199 b)
+  lib/core/contabilidad/presentation/pages/settings/cajas_f1_page.dart (7266 b)
+  lib/core/contabilidad/presentation/pages/settings/cajas_f1_page.dart.bak_20261129_164034 (7259 b)
+  lib/core/contabilidad/presentation/pages/settings/cajas_f1_page.dart.bak_20261129_164552 (7280 b)
+  lib/core/contabilidad/presentation/pages/settings/cajas_f1_page.dart.bak_20261129_164845 (7259 b)
+  lib/core/contabilidad/presentation/pages/settings/cajas_f1_page.dart.bak_20261129_174412 (7266 b)
+  lib/core/contabilidad/presentation/pages/settings/cajas_f1_page.dart.bak_20261129_181648 (7259 b)
+  lib/core/contabilidad/presentation/pages/settings/f1_atajos_card.dart (2481 b)
+  lib/core/contabilidad/presentation/pages/settings/periodos_f1_page.dart (5154 b)
+  lib/core/contabilidad/presentation/pages/settings/periodos_f1_page.dart.bak_20261129_163248 (5056 b)
+  lib/core/contabilidad/presentation/pages/settings/periodos_f1_page.dart.bak_20261129_164034 (5108 b)
+  lib/core/contabilidad/presentation/providers/apertura_f1_provider.dart (4258 b)
+  lib/core/contabilidad/presentation/providers/apertura_f1_provider.dart.bak_20261129_155001 (4260 b)
+  lib/core/contabilidad/presentation/providers/cajas_f1_provider.dart (3356 b)
+  lib/core/contabilidad/presentation/providers/cajas_f1_provider.dart.bak_20261129_155001 (3358 b)
+  lib/core/contabilidad/presentation/providers/contabilidad_f1_providers.dart (805 b)
+  lib/core/contabilidad/presentation/providers/contabilidad_f1_providers.dart.bak_20261129_155001 (807 b)
+  lib/core/contabilidad/presentation/providers/periodos_f1_provider.dart (4454 b)
+  lib/core/contabilidad/presentation/providers/periodos_f1_provider.dart.bak_20261129_155001 (4456 b)
+
+===== TREE lib/core/database (archivos) =====
+  lib/core/database/app_database.dart (48792 b)
+  lib/core/database/app_database.dart.bak_124324 (45300 b)
+  lib/core/database/app_database.dart.bak_20261129_195251 (48310 b)
+  lib/core/database/app_database.dart.bak_20261129_195712 (48792 b)
+  lib/core/database/app_database.dart.pre_mesas (39360 b)
+  lib/core/database/app_database.dart.pre_recetas (39379 b)
+  lib/core/database/app_database.dart.pre_reservas (39360 b)
+  lib/core/database/app_database.g.dart (2494035 b)
+  lib/core/database/base_repository.dart (437 b)
+  lib/core/database/database_provider.dart (845 b)
+  lib/core/database/db_encryption_key.dart (672 b)
+  lib/core/database/encrypted_connection.dart (658 b)
+  lib/core/database/fiscogest.sqlite (0 b)
+  lib/core/database/migrations/migracion_002_agregar_campos_productos.dart (2976 b)
+  lib/core/database/schema/drift_schema_v11.json (70686 b)
+  lib/core/database/schema/drift_schema_v12.json (70686 b)
+  lib/core/database/schema/schema.dart (820 b)
+
+===== assets/contabilidad/plantillas =====
+  assets/contabilidad/plantillas/do.json
+  assets/contabilidad/plantillas/f1/ajuste_apertura.json
+  assets/contabilidad/plantillas/f1/cobro_suscripcion.json
+  assets/contabilidad/plantillas/f1/gasto_operativo.json
+  assets/contabilidad/plantillas/f1/pago_proveedor.json
+  assets/contabilidad/plantillas/f1/retencion_isr.json
+  assets/contabilidad/plantillas/f1/reverso_manual.json
+  assets/contabilidad/plantillas/mx.json
+  assets/contabilidad/plantillas/pr.json
+
+===== FILE lib/core/contabilidad/data/dao/cajas_contables_table.dart =====
+(bytes=1307)
+   1|import 'package:drift/drift.dart';
+   2|import 'plan_cuentas_table.dart';
+   3|
+   4|/// F2 · Cajas y bancos de la empresa (plano seccion 5, tabla "cajas").
+   5|/// Dinero en centavos enteros (INTEGER); nunca RealColumn/double.
+   6|class CajasContablesTable extends Table {
+   7|  @override
+   8|  String get tableName => 'cajas';
+   9|
+  10|  IntColumn get id => integer().autoIncrement()();
+  11|
+  12|  TextColumn get nombreKey => text().named('nombre_key')();
+  13|
+  14|  TextColumn get nombreUsuario =>
+  15|      text().named('nombre_usuario').nullable()();
+  16|
+  17|  TextColumn get tipo => text()();
+  18|
+  19|  TextColumn get cuentaCodigo =>
+  20|      text().named('cuenta_codigo').nullable()();
+  21|
+  22|  IntColumn get cuentaId => integer().named('cuenta_id').nullable()
+  23|      .references(PlanCuentasTable, #id)();
+  24|
+  25|  IntColumn get saldoCents => integer()
+  26|      .named('saldo_cents')
+  27|      .withDefault(const Constant(0))();
+  28|
+  29|  BoolColumn get activa => boolean().withDefault(const Constant(true))();
+  30|
+  31|  TextColumn get remoteId => text().named('remote_id').nullable()();
+  32|
+  33|  IntColumn get dirty => integer().withDefault(const Constant(1))();
+  34|
+  35|  IntColumn get syncVersion =>
+  36|      integer().named('sync_version').withDefault(const Constant(0))();
+  37|
+  38|  TextColumn get creadoEn => text().named('creado_en')();
+  39|
+  40|  TextColumn get actualizadoEn =>
+  41|      text().named('actualizado_en').nullable()();
+  42|}
+
+===== FILE lib/core/contabilidad/data/dao/comprobantes_fiscales_table.dart =====
+(bytes=1301)
+   1|import 'package:drift/drift.dart';
+   2|import 'asientos_table.dart';
+   3|
+   4|/// F2 · Comprobantes fiscales (NCF / e-CF) asociados a asientos
+   5|/// (plano seccion 5, tabla "comprobantes_fiscales").
+   6|class ComprobantesFiscalesTable extends Table {
+   7|  @override
+   8|  String get tableName => 'comprobantes_fiscales';
+   9|
+  10|  IntColumn get id => integer().autoIncrement()();
+  11|
+  12|  TextColumn get serie => text()();
+  13|
+  14|  TextColumn get numero => text()();
+  15|
+  16|  IntColumn get asientoId => integer().named('asiento_id').nullable()
+  17|      .references(AsientosTable, #id)();
+  18|
+  19|  TextColumn get emisorRnc => text().named('emisor_rnc').nullable()();
+  20|
+  21|  TextColumn get receptorRnc =>
+  22|      text().named('receptor_rnc').nullable()();
+  23|
+  24|  TextColumn get tipo => text().nullable()();
+  25|
+  26|  TextColumn get estado =>
+  27|      text().withDefault(const Constant('registrado'))();
+  28|
+  29|  TextColumn get remoteId => text().named('remote_id').nullable()();
+  30|
+  31|  IntColumn get dirty => integer().withDefault(const Constant(1))();
+  32|
+  33|  IntColumn get syncVersion =>
+  34|      integer().named('sync_version').withDefault(const Constant(0))();
+  35|
+  36|  TextColumn get creadoEn => text().named('creado_en')();
+  37|
+  38|  TextColumn get actualizadoEn =>
+  39|      text().named('actualizado_en').nullable()();
+  40|
+  41|  @override
+  42|  List<Set<Column>> get uniqueKeys => [
+  43|        {serie, numero},
+  44|      ];
+  45|}
+
+===== FILE lib/core/contabilidad/domain/models/caja_contable.dart =====
+(bytes=605)
+   1|/// F2 · Entidad plena de caja contable persistida en Drift (tabla "cajas").
+   2|class CajaContable {
+   3|  const CajaContable({
+   4|    required this.id,
+   5|    required this.nombreKey,
+   6|    required this.tipo,
+   7|    this.nombreUsuario,
+   8|    this.cuentaCodigo,
+   9|    this.cuentaId,
+  10|    required this.saldoCents,
+  11|    required this.activa,
+  12|  });
+  13|
+  14|  final int id;
+  15|  final String nombreKey;
+  16|  final String tipo;
+  17|  final String? nombreUsuario;
+  18|  final String? cuentaCodigo;
+  19|  final int? cuentaId;
+  20|  final int saldoCents;
+  21|  final bool activa;
+  22|
+  23|  bool get esEfectivo => tipo == 'efectivo';
+  24|  bool get esBanco => tipo == 'banco';
+  25|}
+
+===== FILE lib/core/contabilidad/domain/repositories/i_caja_contable_repository.dart =====
+(bytes=403)
+   1|import '../models/caja_contable.dart';
+   2|
+   3|abstract class ICajaContableRepository {
+   4|  Future<List<CajaContable>> listar();
+   5|
+   6|  Future<int> agregar({
+   7|    required String nombreKey,
+   8|    required String tipo,
+   9|    String? nombreUsuario,
+  10|    String? cuentaCodigo,
+  11|    int? cuentaId,
+  12|    int saldoCents = 0,
+  13|  });
+  14|
+  15|  Future<bool> actualizarSaldo(int id, int saldoCents);
+  16|
+  17|  Future<bool> alternarActiva(int id);
+  18|}
+
+===== FILE lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart =====
+(bytes=2417)
+   1|import 'package:drift/drift.dart';
+   2|import 'package:fiscogest_rd/core/database/app_database.dart';
+   3|import '../../domain/models/caja_contable.dart';
+   4|import '../../domain/repositories/i_caja_contable_repository.dart';
+   5|import '../dao/cajas_contables_table.dart';
+   6|
+   7|class CajaContableRepositoryImpl implements ICajaContableRepository {
+   8|  final AppDatabase _db;
+   9|
+  10|  CajaContableRepositoryImpl(this._db);
+  11|
+  12|  @override
+  13|  Future<List<CajaContable>> listar() async {
+  14|    final filas = await _db.select(_db.cajasContablesTable).get();
+  15|    return filas.map(_aEntidad).toList();
+  16|  }
+  17|
+  18|  @override
+  19|  Future<int> agregar({
+  20|    required String nombreKey,
+  21|    required String tipo,
+  22|    String? nombreUsuario,
+  23|    String? cuentaCodigo,
+  24|    int? cuentaId,
+  25|    int saldoCents = 0,
+  26|  }) {
+  27|    final ahora = DateTime.now().toIso8601String();
+  28|    return _db.into(_db.cajasContablesTable).insert(
+  29|          CajasContablesTableCompanion.insert(
+  30|            nombreKey: nombreKey,
+  31|            tipo: tipo,
+  32|            nombreUsuario: Value(nombreUsuario),
+  33|            cuentaCodigo: Value(cuentaCodigo),
+  34|            cuentaId: Value(cuentaId),
+  35|            saldoCents: Value(saldoCents),
+  36|            creadoEn: ahora,
+  37|          ),
+  38|        );
+  39|  }
+  40|
+  41|  @override
+  42|  Future<bool> actualizarSaldo(int id, int saldoCents) async {
+  43|    final filas = await (_db.update(_db.cajasContablesTable)
+  44|          ..where((t) => t.id.equals(id)))
+  45|        .write(
+  46|      CajasContablesTableCompanion(
+  47|        saldoCents: Value(saldoCents),
+  48|        actualizadoEn: Value(DateTime.now().toIso8601String()),
+  49|      ),
+  50|    );
+  51|    return filas == 1;
+  52|  }
+  53|
+  54|  @override
+  55|  Future<bool> alternarActiva(int id) async {
+  56|    final actual = await (_db.select(_db.cajasContablesTable)
+  57|          ..where((t) => t.id.equals(id)))
+  58|        .getSingleOrNull();
+  59|    if (actual == null) return false;
+  60|    await (_db.update(_db.cajasContablesTable)
+  61|          ..where((t) => t.id.equals(id)))
+  62|        .write(
+  63|      CajasContablesTableCompanion(
+  64|        activa: Value(!actual.activa),
+  65|        actualizadoEn: Value(DateTime.now().toIso8601String()),
+  66|      ),
+  67|    );
+  68|    return true;
+  69|  }
+  70|
+  71|  CajaContable _aEntidad(CajasContablesTableData f) {
+  72|    return CajaContable(
+  73|      id: f.id,
+  74|      nombreKey: f.nombreKey,
+  75|      tipo: f.tipo,
+  76|      nombreUsuario: f.nombreUsuario,
+  77|      cuentaCodigo: f.cuentaCodigo,
+  78|      cuentaId: f.cuentaId,
+  79|      saldoCents: f.saldoCents,
+  80|      activa: f.activa,
+  81|    );
+  82|  }
+  83|}
+
+===== FILE test/core/contabilidad/cajas_comprobantes_f2_test.dart =====
+(bytes=1991)
+   1|import 'package:drift/native.dart';
+   2|import 'package:flutter_test/flutter_test.dart';
+   3|import 'package:fiscogest_rd/core/contabilidad/data/dao/'
+   4|    'comprobantes_fiscales_table.dart';
+   5|import 'package:fiscogest_rd/core/contabilidad/data/repositories/'
+   6|    'caja_contable_repository_impl.dart';
+   7|import 'package:fiscogest_rd/core/database/app_database.dart';
+   8|
+   9|void main() {
+  10|  late AppDatabase db;
+  11|  late CajaContableRepositoryImpl repo;
+  12|
+  13|  setUp(() {
+  14|    db = AppDatabase.forTesting(NativeDatabase.memory());
+  15|    repo = CajaContableRepositoryImpl(db);
+  16|  });
+  17|
+  18|  tearDown(() => db.close());
+  19|
+  20|  test('F2 caja: agregar, listar y saldo en centavos enteros', () async {
+  21|    final id = await repo.agregar(
+  22|      nombreKey: 'acct_f1_caja_efectivo',
+  23|      tipo: 'efectivo',
+  24|      cuentaCodigo: '1.101',
+  25|      saldoCents: 0,
+  26|    );
+  27|    final lista = await repo.listar();
+  28|    expect(lista.length, 1);
+  29|    expect(lista.first.id, id);
+  30|    expect(lista.first.saldoCents, 0);
+  31|    final ok = await repo.actualizarSaldo(id, 150000);
+  32|    expect(ok, isTrue);
+  33|    final despues = await repo.listar();
+  34|    expect(despues.first.saldoCents, 150000);
+  35|  });
+  36|
+  37|  test('F2 caja: alternar activa cambia el flag', () async {
+  38|    final id = await repo.agregar(
+  39|      nombreKey: 'acct_f1_caja_banco',
+  40|      tipo: 'banco',
+  41|      cuentaCodigo: '1.102',
+  42|    );
+  43|    final ok = await repo.alternarActiva(id);
+  44|    expect(ok, isTrue);
+  45|    final lista = await repo.listar();
+  46|    expect(lista.first.activa, isFalse);
+  47|  });
+  48|
+  49|  test('F2 comprobante: serie y numero unicos por fila', () async {
+  50|    Future<int> insertar(String serie, String numero) {
+  51|      return db.into(db.comprobantesFiscalesTable).insert(
+  52|            ComprobantesFiscalesTableCompanion.insert(
+  53|              serie: serie,
+  54|              numero: numero,
+  55|              creadoEn: '2026-11-29T00:00:00.000',
+  56|            ),
+  57|          );
+  58|    }
+  59|
+  60|    await insertar('B01', '0000001');
+  61|    expect(
+  62|      () => insertar('B01', '0000001'),
+  63|      throwsA(anything),
+  64|    );
+  65|  });
+  66|}
+
+===== FILE lib/core/database/app_database.dart =====
+(bytes=48792)
+   1|import 'package:fiscogest_rd/features/comercial/data/enums/comercial_enums.dart';
+   2|import 'package:fiscogest_rd/core/contabilidad/domain/enums/tipo_cuenta.dart';
+   3|import 'package:fiscogest_rd/core/contabilidad/domain/enums/estado_asiento.dart';
+   4|import 'package:fiscogest_rd/core/contabilidad/domain/enums/estado_periodo.dart';
+   5|import 'package:fiscogest_rd/core/database/encrypted_connection.dart';
+   6|// ignore_for_file: experimental_member_use
+   7|import 'package:drift/drift.dart';
+   8|import 'package:riverpod/riverpod.dart';
+   9|import 'package:fiscogest_rd/core/database/migrations/migracion_002_agregar_campos_productos.dart';
+  10|import 'package:fiscogest_rd/features/clientes/data/dao/clientes_table.dart';
+  11|import 'package:fiscogest_rd/features/almacenes/data/dao/almacenes_table.dart';
+  12|import 'package:fiscogest_rd/features/presentaciones/data/dao/presentaciones_table.dart';
+  13|import 'package:fiscogest_rd/features/impuestos/data/dao/impuestos_table.dart';
+  14|import 'package:fiscogest_rd/features/transferencias/data/dao/transferencias_table.dart';
+  15|import 'package:fiscogest_rd/features/almacenes/data/dao/stock_almacen_table.dart';
+  16|import 'package:fiscogest_rd/features/configuracion/data/dao/configuracion_table.dart';
+  17|import 'package:fiscogest_rd/features/licencias/data/dao/licencias_table.dart';
+  18|import 'package:fiscogest_rd/features/licencias/data/dao/pedidos_licencia_table.dart';
+  19|import 'package:fiscogest_rd/features/licencias/data/dao/dispositivos_licencia_table.dart';
+  20|import 'package:fiscogest_rd/features/inventario/data/dao/productos_table.dart';
+  21|import 'package:fiscogest_rd/features/inventario/data/dao/entradas_table.dart';
+  22|import 'package:fiscogest_rd/features/inventario/data/dao/salidas_table.dart';
+  23|import 'package:fiscogest_rd/features/inventario/data/dao/existencias_table.dart';
+  24|import 'package:fiscogest_rd/features/inventario/data/database/tables/categoria_table.dart';
+  25|import 'package:fiscogest_rd/features/inventario/data/database/tables/marca_table.dart';
+  26|import 'package:fiscogest_rd/features/inventario/data/database/tables/unidad_medida_table.dart';
+  27|import 'package:fiscogest_rd/features/inventario/data/database/tables/kardex_table.dart';
+  28|import 'package:fiscogest_rd/features/ajustes_inventario/data/datasources/ajuste_inventario_database.dart';
+  29|import 'package:fiscogest_rd/features/inventario_fisico/data/database/tables/conteo_fisico_table.dart';
+  30|import 'package:fiscogest_rd/features/inventario_fisico/data/database/tables/diferencia_conteo_table.dart';
+  31|import 'package:fiscogest_rd/features/proveedores/data/dao/proveedores_table.dart';
+  32|import 'package:fiscogest_rd/features/seguridad/data/dao/usuarios_table.dart';
+  33|import 'package:fiscogest_rd/features/comercial/data/dao/ventas_table.dart';
+  34|import 'package:fiscogest_rd/features/comercial/data/dao/ventas_detalle_table.dart';
+  35|import 'package:fiscogest_rd/features/comercial/data/dao/cotizaciones_table.dart';
+  36|import 'package:fiscogest_rd/features/ventas/data/dao/fios_table.dart';
+  37|import 'package:fiscogest_rd/features/comercial/data/dao/cotizaciones_detalle_table.dart';
+  38|import 'package:fiscogest_rd/features/comercial/data/dao/apartados_table.dart';
+  39|import 'package:fiscogest_rd/features/comercial/data/dao/apartados_detalle_table.dart';
+  40|import 'package:fiscogest_rd/features/comercial/data/dao/devoluciones_table.dart';
+  41|import 'package:fiscogest_rd/features/comercial/data/dao/devoluciones_detalle_table.dart';
+  42|import 'package:fiscogest_rd/features/comercial/data/dao/cuentas_cobrar_table.dart';
+  43|import 'package:fiscogest_rd/features/comercial/data/dao/cuotas_cuenta_table.dart';
+  44|import 'package:fiscogest_rd/features/creditos/data/dao/parametros_credito_table.dart';
+  45|import 'package:fiscogest_rd/features/creditos/data/dao/referencias_credito_table.dart';
+  46|import 'package:fiscogest_rd/features/creditos/data/dao/solicitudes_credito_table.dart';
+  47|import 'package:fiscogest_rd/features/creditos/data/dao/pronto_pago_acuerdos_table.dart';
+  48|
+  49|import 'package:fiscogest_rd/features/comercial/data/dao/cobros_table.dart';
+  50|import 'package:fiscogest_rd/features/comercial/data/dao/cuentas_pagar_table.dart';
+  51|import 'package:fiscogest_rd/features/comercial/data/dao/pagos_proveedor_table.dart';
+  52|import 'package:fiscogest_rd/features/comercial/data/dao/descuentos_table.dart';
+  53|import 'package:fiscogest_rd/features/comercial/data/dao/ofertas_table.dart';
+  54|import 'package:fiscogest_rd/features/comercial/data/dao/kardex_comercial_table.dart';
+  55|import 'package:fiscogest_rd/features/comercial/data/dao/caja_movimientos_table.dart';
+  56|import 'package:fiscogest_rd/features/comercial/data/dao/caja_sesiones_table.dart';
+  57|import 'package:fiscogest_rd/features/comercial/data/dao/cuentas_cobrar_dao.dart';
+  58|import 'package:fiscogest_rd/features/comercial/data/dao/compras_table.dart';
+  59|import 'package:fiscogest_rd/features/gastos/data/dao/gastos_table.dart';
+  60|import 'package:fiscogest_rd/features/nomina/data/dao/empleados_table.dart';
+  61|import 'package:fiscogest_rd/features/nomina/data/dao/liquidaciones_table.dart';
+  62|import 'package:fiscogest_rd/features/nomina/data/dao/planillas_table.dart';
+  63|import 'package:fiscogest_rd/features/nomina/data/dao/planilla_lineas_table.dart';
+  64|import 'package:fiscogest_rd/features/e_cf/data/dao/ecfe_tables.dart';
+  65|import 'package:fiscogest_rd/features/comercial/data/dao/detalle_compra_table.dart';
+  66|import 'package:fiscogest_rd/features/facturacion/data/dao/secuencias_ncf_table.dart';
+  67|import 'package:fiscogest_rd/features/facturacion/data/dao/notas_credito_table.dart';
+  68|import 'package:fiscogest_rd/features/ventas/data/dao/abonos_fiao_table.dart';
+  69|import 'package:fiscogest_rd/core/contabilidad/data/dao/plan_cuentas_table.dart';
+  70|import 'package:fiscogest_rd/core/contabilidad/data/dao/asientos_table.dart';
+  71|import 'package:fiscogest_rd/core/contabilidad/data/dao/lineas_asiento_table.dart';
+  72|import 'package:fiscogest_rd/core/contabilidad/data/dao/periodos_fiscales_table.dart';
+  73|import 'package:fiscogest_rd/core/contabilidad/data/dao/cajas_contables_table.dart';
+  74|import 'package:fiscogest_rd/core/contabilidad/data/dao/comprobantes_fiscales_table.dart';
+  75|part 'app_database.g.dart';
+  76|
+  77|@DriftDatabase(
+  78|  tables: [
+  79|    AbonosFiaoTable,
+  80|    LicenciasTable,
+  81|    PedidosLicenciaTable,
+  82|    DispositivosLicenciaTable,
+  83|    NotasCreditoTable,
+  84|    SecuenciasNcfTable,
+  85|    ClientesTable,
+  86|    ConfiguracionTable,
+  87|    ProductosTable,
+  88|    EntradasTable,
+  89|    SalidasTable,
+  90|    Categorias,
+  91|    Marcas,
+  92|    UnidadesMedida,
+  93|    KardexTable,
+  94|    AjusteInventarioTable,
+  95|    ConteosFisicos,
+  96|    DiferenciasConteo,
+  97|    ExistenciasTable,
+  98|    ProveedoresTable,
+  99|    UsuariosTable,
+ 100|    VentasTable,
+ 101|    VentasDetalleTable,
+ 102|    CotizacionesTable,
+ 103|    CotizacionesDetalleTable,
+ 104|    ApartadosTable,
+ 105|    ApartadosDetalleTable,
+ 106|    DevolucionesTable,
+ 107|    DevolucionesDetalleTable,
+ 108|    CuentasCobrarTable,
+ 109|    ParametrosCreditoTable,
+ 110|    SolicitudesCreditoTable,
+ 111|    ReferenciasCreditoTable,
+ 112|    ProntoPagoAcuerdosTable,
+ 113|    CobrosTable,
+ 114|    CuotasCuentaTable,
+ 115|    CuentasPagarTable,
+ 116|    PagosProveedorTable,
+ 117|    DescuentosTable,
+ 118|    OfertasTable,
+ 119|    KardexComercialTable,
+ 120|    CajaMovimientosTable,
+ 121|    CajaSesionesTable,
+ 122|    ComprasTable,
+ 123|    GastosTable,
+ 124|    EcfeConfigTable,
+ 125|    EcfeDocumentosTable,
+ 126|    EcfeEventosTable,
+ 127|    EcfeSecuenciasTable,
+ 128|    EcfeSpecVersionTable,
+ 129|    DetalleCompraTable,
+ 130|    FiosTable,
+ 131|    AlmacenesTable,
+ 132|    StockAlmacenTable,
+ 133|    TransferenciasTable,
+ 134|    PresentacionesTable,
+ 135|    ImpuestosTable,
+ 136|    EmpleadosTable,
+ 137|    PlanillasTable,
+ 138|    PlanillaLineasTable,
+ 139|    LiquidacionesTable,
+ 140|    PlanCuentasTable,
+ 141|    AsientosTable,
+ 142|    LineasAsientoTable,
+ 143|    PeriodosFiscalesTable,
+ 144|    CajasContablesTable,
+ 145|    ComprobantesFiscalesTable,
+ 146|  ],
+ 147|)
+ 148|class AppDatabase extends _$AppDatabase {
+ 149|  factory AppDatabase() => _instance;
+ 150|
+ 151|  AppDatabase._internal() : super(_openConnection());
+ 152|
+ 153|  /// Constructor para pruebas con una conexión SQLite aislada.
+ 154|  /// No modifica el singleton utilizado por la aplicación.
+ 155|  AppDatabase.forTesting(super.executor);
+ 156|
+ 157|  static final AppDatabase _instance = AppDatabase._internal();
+ 158|  CuentasCobrarDao get cuentasCobrarDao => CuentasCobrarDao(this);
+ 159|  @override
+ 160|  int get schemaVersion => 95;
+ 161|  @override
+ 162|  MigrationStrategy get migration => MigrationStrategy(
+ 163|    onCreate: (Migrator m) async {
+ 164|      await m.createAll();
+ 165|      await m.database.customStatement('''
+ 166|        CREATE TABLE IF NOT EXISTS licencia_consumos_mensuales (
+ 167|          recurso TEXT NOT NULL,
+ 168|          periodo TEXT NOT NULL,
+ 169|          cantidad INTEGER NOT NULL DEFAULT 0,
+ 170|          PRIMARY KEY (recurso, periodo)
+ 171|        );
+ 172|      ''');
+ 173|      await m.database.customStatement('''
+ 174|        CREATE TABLE IF NOT EXISTS moras_cuotas (
+ 175|          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+ 176|          cuenta_cobrar_id INTEGER NOT NULL REFERENCES cuentas_cobrar_table(id) ON DELETE CASCADE,
+ 177|          cuota_id INTEGER NOT NULL REFERENCES cuotas_cuenta_table(id) ON DELETE CASCADE,
+ 178|          monto_generado REAL NOT NULL DEFAULT 0,
+ 179|          monto_pagado REAL NOT NULL DEFAULT 0,
+ 180|          fecha_calculo_ms INTEGER NOT NULL,
+ 181|          UNIQUE(cuota_id)
+ 182|        );
+ 183|      ''');
+ 184|      await m.database.customStatement(
+ 185|        'CREATE INDEX IF NOT EXISTS idx_moras_cuotas_cuenta '
+ 186|        'ON moras_cuotas(cuenta_cobrar_id, cuota_id)',
+ 187|      );
+ 188|
+ 189|      await m.database.customStatement('''
+ 190|        CREATE UNIQUE INDEX IF NOT EXISTS
+ 191|        idx_ecfe_secuencias_tipo_activo
+ 192|        ON ecfe_secuencias_table (tipo_ecf)
+ 193|        WHERE activo = 1;
+ 194|      ''');
+ 195|      await m.database.customStatement('''
+ 196|        CREATE TABLE IF NOT EXISTS promociones_comerciales (
+ 197|          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+ 198|          nombre TEXT NOT NULL,
+ 199|          descripcion TEXT NOT NULL,
+ 200|          tipo TEXT NOT NULL,
+ 201|          valor REAL NOT NULL,
+ 202|          fecha_inicio TEXT NULL,
+ 203|          fecha_fin TEXT NULL,
+ 204|          activa INTEGER NOT NULL DEFAULT 1,
+ 205|          minimo_cantidad INTEGER NULL,
+ 206|          minimo_monto REAL NULL
+ 207|        );
+ 208|      ''');
+ 209|      await m.database.customStatement('''
+ 210|        CREATE TABLE IF NOT EXISTS promocion_productos (
+ 211|          promocion_id INTEGER NOT NULL,
+ 212|          producto_id INTEGER NOT NULL,
+ 213|          PRIMARY KEY (promocion_id, producto_id)
+ 214|        );
+ 215|      ''');
+ 216|      await m.database.customStatement('''
+ 217|        CREATE TABLE IF NOT EXISTS promocion_categorias (
+ 218|          promocion_id INTEGER NOT NULL,
+ 219|          categoria_id INTEGER NOT NULL,
+ 220|          PRIMARY KEY (promocion_id, categoria_id)
+ 221|        );
+ 222|      ''');
+ 223|      await m.database.customStatement(_crearTablaBitacora);
+ 224|      await m.database.customStatement(_crearColaSincronizacion);
+ 225|    },
+ 226|    onUpgrade: (Migrator m, int from, int to) async {
+ 227|
+ 228|      // v95 F2: cajas contables y comprobantes fiscales (plano §5).
+ 229|      if (from < 95) {
+ 230|        try { await m.createTable(cajasContablesTable); } catch (_) {}
+ 231|        try { await m.createTable(comprobantesFiscalesTable); } catch (_) {}
+ 232|      }
+ 233|      if (from < 94) {
+ 234|        try { await m.createTable(periodosFiscalesTable); } catch (_) {}
+ 235|      }
+ 236|      // v93: lineas de asiento en centavos enteros (debe_cents / haber_cents).
+ 237|      if (from < 93) {
+ 238|        try {
+ 239|          await m.database.customStatement(
+ 240|            'CREATE TABLE IF NOT EXISTS lineas_asiento_table_v93 ('
+ 241|            'id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+ 242|            'asiento_id INTEGER NOT NULL REFERENCES asientos_table (id), '
+ 243|            'cuenta_id INTEGER NOT NULL REFERENCES plan_cuentas_table (id), '
+ 244|            'debe_cents INTEGER NOT NULL DEFAULT 0, '
+ 245|            'haber_cents INTEGER NOT NULL DEFAULT 0, '
+ 246|            'concepto_linea TEXT NULL'
+ 247|            ');'
+ 248|          );
+ 249|          final info = await m.database.customSelect(
+ 250|            'PRAGMA table_info("lineas_asiento_table")',
+ 251|          ).get();
+ 252|          final names = info.map((r) => r.data['name'] as String).toSet();
+ 253|          if (names.contains('debe') && names.contains('haber')) {
+ 254|            await m.database.customStatement(
+ 255|              'INSERT INTO lineas_asiento_table_v93 '
+ 256|              '(id, asiento_id, cuenta_id, debe_cents, haber_cents, concepto_linea) '
+ 257|              'SELECT id, asiento_id, cuenta_id, '
+ 258|              'CAST(ROUND(debe * 100.0) AS INTEGER), '
+ 259|              'CAST(ROUND(haber * 100.0) AS INTEGER), '
+ 260|              'concepto_linea FROM lineas_asiento_table;'
+ 261|            );
+ 262|            await m.database.customStatement('DROP TABLE lineas_asiento_table;');
+ 263|            await m.database.customStatement(
+ 264|              'ALTER TABLE lineas_asiento_table_v93 RENAME TO lineas_asiento_table;'
+ 265|            );
+ 266|          } else {
+ 267|            await m.database.customStatement(
+ 268|              'DROP TABLE IF EXISTS lineas_asiento_table_v93;'
+ 269|            );
+ 270|            try { await m.createTable(lineasAsientoTable); } catch (_) {}
+ 271|          }
+ 272|        } catch (_) {}
+ 273|        try { await m.createTable(planCuentasTable); } catch (_) {}
+ 274|        try { await m.createTable(asientosTable); } catch (_) {}
+ 275|        try { await m.createTable(lineasAsientoTable); } catch (_) {}
+ 276|      }
+ 277|      if (from < 92) {
+ 278|        try { await m.createTable(planCuentasTable); } catch (_) {}
+ 279|        try { await m.createTable(asientosTable); } catch (_) {}
+ 280|        try { await m.createTable(lineasAsientoTable); } catch (_) {}
+ 281|      }
+ 282|      if (from < 91) {
+ 283|        try { await m.createTable(liquidacionesTable); } catch (_) {}
+ 284|      }
+ 285|      if (from < 90) {
+ 286|        try { await m.addColumn(empleadosTable, empleadosTable.banco); } catch (_) {}
+ 287|        try { await m.addColumn(empleadosTable, empleadosTable.tipoCuenta); } catch (_) {}
+ 288|        try { await m.addColumn(empleadosTable, empleadosTable.numeroCuenta); } catch (_) {}
+ 289|        try { await m.addColumn(empleadosTable, empleadosTable.formaPago); } catch (_) {}
+ 290|      }
+ 291|      if (from < 89) {
+ 292|        try { await m.addColumn(planillasTable, planillasTable.tipoPeriodo); } catch (_) {}
+ 293|        try { await m.addColumn(planillasTable, planillasTable.totalNeto); } catch (_) {}
+ 294|        try { await m.addColumn(planillasTable, planillasTable.totalTssTrab); } catch (_) {}
+ 295|        try { await m.addColumn(planillasTable, planillasTable.totalIsr); } catch (_) {}
+ 296|        try { await m.addColumn(planillasTable, planillasTable.totalCostoEmpleador); } catch (_) {}
+ 297|        try { await m.addColumn(planillasTable, planillasTable.fechaPago); } catch (_) {}
+ 298|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.afpPatronal); } catch (_) {}
+ 299|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.sfsPatronal); } catch (_) {}
+ 300|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.srlPatronal); } catch (_) {}
+ 301|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.fondoSolidaridad); } catch (_) {}
+ 302|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.infotep); } catch (_) {}
+ 303|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.tssAfp); } catch (_) {}
+ 304|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.tssSfs); } catch (_) {}
+ 305|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.isr); } catch (_) {}
+ 306|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.montoNeto); } catch (_) {}
+ 307|      }
+ 308|
+ 309|      if (from < 88) {
+ 310|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.tssAfp); } catch (_) {}
+ 311|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.tssSfs); } catch (_) {}
+ 312|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.isr); } catch (_) {}
+ 313|        try { await m.addColumn(planillaLineasTable, planillaLineasTable.montoNeto); } catch (_) {}
+ 314|      }
+ 315|      if (from < 87) {
+ 316|        try { await m.createTable(planillasTable); } catch (_) {}
+ 317|        try { await m.createTable(planillaLineasTable); } catch (_) {}
+ 318|      }
+ 319|      if (from < 86) {
+ 320|        try {
+ 321|          await m.createTable(empleadosTable);
+ 322|        } catch (_) {}
+ 323|      }
+ 324|      if (from < 85) {
+ 325|        try { await m.addColumn(licenciasTable, licenciasTable.pruebaInicio); } catch (_) {}
+ 326|        try { await m.addColumn(licenciasTable, licenciasTable.pruebaFin); } catch (_) {}
+ 327|        try { await m.addColumn(licenciasTable, licenciasTable.graciaFin); } catch (_) {}
+ 328|      }
+ 329|      if (from < 84) {
+ 330|        await m.database.customStatement('''
+ 331|          CREATE TABLE IF NOT EXISTS licencia_consumos_mensuales (
+ 332|            recurso TEXT NOT NULL,
+ 333|            periodo TEXT NOT NULL,
+ 334|            cantidad INTEGER NOT NULL DEFAULT 0,
+ 335|            PRIMARY KEY (recurso, periodo)
+ 336|          );
+ 337|        ''');
+ 338|      }
+ 339|      if (from < 83) {
+ 340|        await m.database.customStatement('''
+ 341|          CREATE TABLE IF NOT EXISTS moras_cuotas (
+ 342|            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+ 343|            cuenta_cobrar_id INTEGER NOT NULL REFERENCES cuentas_cobrar_table(id) ON DELETE CASCADE,
+ 344|            cuota_id INTEGER NOT NULL REFERENCES cuotas_cuenta_table(id) ON DELETE CASCADE,
+ 345|            monto_generado REAL NOT NULL DEFAULT 0,
+ 346|            monto_pagado REAL NOT NULL DEFAULT 0,
+ 347|            fecha_calculo_ms INTEGER NOT NULL,
+ 348|            UNIQUE(cuota_id)
+ 349|          );
+ 350|        ''');
+ 351|        await m.database.customStatement(
+ 352|          'CREATE INDEX IF NOT EXISTS idx_moras_cuotas_cuenta '
+ 353|          'ON moras_cuotas(cuenta_cobrar_id, cuota_id)',
+ 354|        );
+ 355|      }
+ 356|      if (from < 80) {
+ 357|        await m.addColumn(productosTable, productosTable.costoPromedio);
+ 358|      }
+ 359|      // Fase A fiao: tabla abonos + columna fecha compromiso (idempotente)
+ 360|      try {
+ 361|        await m.createTable(abonosFiaoTable);
+ 362|      } catch (_) {}
+ 363|
+ 364|      // V74: teléfono y clienteId en fios (avisos WhatsApp robustos)
+ 365|      if (from < 74) {
+ 366|        try {
+ 367|          await m.addColumn(fiosTable, fiosTable.clienteId);
+ 368|        } catch (_) {}
+ 369|        try {
+ 370|          await m.addColumn(fiosTable, fiosTable.telefono);
+ 371|        } catch (_) {}
+ 372|      }
+ 373|
+ 374|      try {
+ 375|        await m.addColumn(fiosTable, fiosTable.fechaCompromiso);
+ 376|      } catch (_) {}
+ 377|      try {} catch (_) {}
+ 378|
+ 379|      if (from < 70) {
+ 380|        await m.database.customStatement('''
+ 381|        CREATE TABLE IF NOT EXISTS promociones_comerciales (
+ 382|          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+ 383|          nombre TEXT NOT NULL,
+ 384|          descripcion TEXT NOT NULL,
+ 385|          tipo TEXT NOT NULL,
+ 386|          valor REAL NOT NULL,
+ 387|          fecha_inicio TEXT NULL,
+ 388|          fecha_fin TEXT NULL,
+ 389|          activa INTEGER NOT NULL DEFAULT 1,
+ 390|          minimo_cantidad INTEGER NULL,
+ 391|          minimo_monto REAL NULL
+ 392|        );
+ 393|      ''');
+ 394|      }
+ 395|
+ 396|      if (from < 71) {
+ 397|        await m.database.customStatement('''
+ 398|          CREATE TABLE IF NOT EXISTS promocion_productos (
+ 399|            promocion_id INTEGER NOT NULL,
+ 400|            producto_id INTEGER NOT NULL,
+ 401|            PRIMARY KEY (promocion_id, producto_id)
+ 402|          );
+ 403|        ''');
+ 404|        await m.database.customStatement('''
+ 405|          CREATE TABLE IF NOT EXISTS promocion_categorias (
+ 406|            promocion_id INTEGER NOT NULL,
+ 407|            categoria_id INTEGER NOT NULL,
+ 408|            PRIMARY KEY (promocion_id, categoria_id)
+ 409|          );
+ 410|        ''');
+ 411|      }
+ 412|
+ 413|      // H-20: Una sola secuencia ACTIVA por tipo e-CF (índice único parcial).
+ 414|      // Escalable: la BD impide el duplicado aunque falle la lógica de aplicación.
+ 415|      // H-23: puede ejecutarse antes de createTable(ecfe*) en BD muy antiguas.
+ 416|      if (from < 72) {
+ 417|        try {
+ 418|          // 1) Limpiar posibles duplicados activos (conserva el de menor id).
+ 419|          await m.database.customStatement('''
+ 420|            UPDATE ecfe_secuencias_table
+ 421|            SET activo = 0
+ 422|            WHERE id NOT IN (
+ 423|              SELECT MIN(id)
+ 424|              FROM ecfe_secuencias_table
+ 425|              WHERE activo = 1
+ 426|              GROUP BY tipo_ecf
+ 427|            )
+ 428|            AND activo = 1;
+ 429|          ''');
+ 430|          // 2) Índice único parcial: solo una fila con activo=1 por tipo_ecf.
+ 431|          await m.database.customStatement('''
+ 432|            CREATE UNIQUE INDEX IF NOT EXISTS idx_ecfe_secuencias_tipo_activo
+ 433|            ON ecfe_secuencias_table (tipo_ecf)
+ 434|            WHERE activo = 1;
+ 435|          ''');
+ 436|        } catch (_) {
+ 437|          // Tabla aún no creada en este salto de versión; se creará en bloques < 50/48.
+ 438|        }
+ 439|      }
+ 440|
+ 441|      if (from < 69) {
+ 442|        try {
+ 443|          await m.database.customStatement(
+ 444|            "ALTER TABLE configuracion_table ADD COLUMN transf_titulo_manifiesto TEXT NOT NULL DEFAULT 'MANIFIESTO DE TRANSFERENCIA INTER-ALMACÉN'",
+ 445|          );
+ 446|        } catch (_) {}
+ 447|        try {
+ 448|          await m.database.customStatement(
+ 449|            "ALTER TABLE configuracion_table ADD COLUMN transf_subtitulo_manifiesto TEXT NOT NULL DEFAULT 'PACKING LIST / BATCH LIST (LISTA DE LOTES)'",
+ 450|          );
+ 451|        } catch (_) {}
+ 452|        try {
+ 453|          await m.database.customStatement(
+ 454|            "ALTER TABLE configuracion_table ADD COLUMN transf_transportista_default TEXT NOT NULL DEFAULT ''",
+ 455|          );
+ 456|        } catch (_) {}
+ 457|        try {
+ 458|          await m.database.customStatement(
+ 459|            "ALTER TABLE configuracion_table ADD COLUMN transf_observaciones_default TEXT NOT NULL DEFAULT 'Verificar cantidades y estado del producto al momento de la recepción en el Almacén Destino. Reportar cualquier discrepancia de inmediato.'",
+ 460|          );
+ 461|        } catch (_) {}
+ 462|        try {
+ 463|          await m.database.customStatement(
+ 464|            'ALTER TABLE configuracion_table ADD COLUMN transf_mostrar_firmas INTEGER NOT NULL DEFAULT 1',
+ 465|          );
+ 466|        } catch (_) {}
+ 467|      }
+ 468|
+ 469|      if (from < 68) {
+ 470|        try {
+ 471|          await m.database.customStatement(
+ 472|            'ALTER TABLE configuracion_table ADD COLUMN transf_imprimir_manifiesto INTEGER NOT NULL DEFAULT 1',
+ 473|          );
+ 474|        } catch (_) {}
+ 475|      }
+ 476|
+ 477|      if (from < 67) {
+ 478|        try {
+ 479|          await m.addColumn(cuentasCobrarTable, cuentasCobrarTable.tasaInteres);
+ 480|        } catch (_) {}
+ 481|        try {
+ 482|          await m.addColumn(
+ 483|            cuentasCobrarTable,
+ 484|            cuentasCobrarTable.numeroCuotas,
+ 485|          );
+ 486|        } catch (_) {}
+ 487|        try {
+ 488|          await m.addColumn(
+ 489|            cuentasCobrarTable,
+ 490|            cuentasCobrarTable.montoInteresTotal,
+ 491|          );
+ 492|        } catch (_) {}
+ 493|        try {
+ 494|          await m.addColumn(cuotasCuentaTable, cuotasCuentaTable.montoCapital);
+ 495|        } catch (_) {}
+ 496|        try {
+ 497|          await m.addColumn(cuotasCuentaTable, cuotasCuentaTable.montoInteres);
+ 498|        } catch (_) {}
+ 499|      }
+ 500|
+ 501|      if (from < 66) {
+ 502|        try {
+ 503|          await m.createTable(prontoPagoAcuerdosTable);
+ 504|        } catch (_) {
+ 505|          try {
+ 506|            await m.database.customStatement("""
+ 507|CREATE TABLE IF NOT EXISTS pronto_pago_acuerdos (
+ 508|  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+ 509|  cuenta_id INTEGER NOT NULL REFERENCES cuentas_cobrar_table (id),
+ 510|  estado TEXT NOT NULL DEFAULT 'activo',
+ 511|  capital_pendiente REAL NOT NULL,
+ 512|  interes_pendiente REAL NOT NULL,
+ 513|  descuento_interes_pct REAL NOT NULL DEFAULT 0.0,
+ 514|  descuento_monto REAL NOT NULL DEFAULT 0.0,
+ 515|  interes_tras_descuento REAL NOT NULL,
+ 516|  monto_liquidacion REAL NOT NULL,
+ 517|  cuotas_pendientes INTEGER NOT NULL DEFAULT 0,
+ 518|  notas TEXT NOT NULL DEFAULT '',
+ 519|  usuario_id INTEGER NULL,
+ 520|  creado_en INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER)),
+ 521|  aplicado_en INTEGER NULL
+ 522|);
+ 523|""");
+ 524|          } catch (_) {}
+ 525|        }
+ 526|      }
+ 527|
+ 528|      if (from < 65) {
+ 529|        try {
+ 530|          await m.addColumn(clientesTable, clientesTable.ingresoMensual);
+ 531|        } catch (_) {
+ 532|          try {
+ 533|            await m.database.customStatement(
+ 534|              'ALTER TABLE clientes ADD COLUMN ingreso_mensual REAL NOT NULL DEFAULT 0.0',
+ 535|            );
+ 536|          } catch (_) {}
+ 537|        }
+ 538|        try {
+ 539|          await m.addColumn(clientesTable, clientesTable.limiteCuotaMensual);
+ 540|        } catch (_) {
+ 541|          try {
+ 542|            await m.database.customStatement(
+ 543|              'ALTER TABLE clientes ADD COLUMN limite_cuota_mensual REAL NOT NULL DEFAULT 0.0',
+ 544|            );
+ 545|          } catch (_) {}
+ 546|        }
+ 547|        try {
+ 548|          await m.addColumn(
+ 549|            parametrosCreditoTable,
+ 550|            parametrosCreditoTable.capacidadPagoPorcentaje,
+ 551|          );
+ 552|        } catch (_) {
+ 553|          try {
+ 554|            await m.database.customStatement(
+ 555|              'ALTER TABLE parametros_credito_table ADD COLUMN capacidad_pago_porcentaje REAL NOT NULL DEFAULT 0.30',
+ 556|            );
+ 557|          } catch (_) {}
+ 558|        }
+ 559|      }
+ 560|      if (from < 64) {
+ 561|        try {
+ 562|          await m.addColumn(
+ 563|            cajaMovimientosTable,
+ 564|            cajaMovimientosTable.sesionId,
+ 565|          );
+ 566|        } catch (_) {
+ 567|          try {
+ 568|            await m.database.customStatement(
+ 569|              'ALTER TABLE caja_movimientos_table ADD COLUMN sesion_id INTEGER NULL',
+ 570|            );
+ 571|          } catch (_) {}
+ 572|        }
+ 573|      }
+ 574|
+ 575|      // H-23: ALTER solo si la tabla ya existe (instalaciones previas a e-CF).
+ 576|      if (from < 60) {
+ 577|        await m.createTable(impuestosTable);
+ 578|      }
+ 579|      if (from < 61) {
+ 580|        await m.addColumn(productosTable, productosTable.impuestoId);
+ 581|      }
+ 582|      if (from < 59) {
+ 583|        await m.database.customStatement(
+ 584|          "ALTER TABLE categorias ADD COLUMN codigo TEXT NOT NULL DEFAULT '';",
+ 585|        );
+ 586|        await m.database.customStatement(
+ 587|          'ALTER TABLE categorias ADD COLUMN padre_id INTEGER NULL;',
+ 588|        );
+ 589|        await m.database.customStatement(
+ 590|          'ALTER TABLE categorias ADD COLUMN itbis_por_ciento REAL NULL;',
+ 591|        );
+ 592|        await m.database.customStatement(
+ 593|          'ALTER TABLE categorias ADD COLUMN activo INTEGER NOT NULL DEFAULT 1;',
+ 594|        );
+ 595|        await m.database.customStatement(
+ 596|          "ALTER TABLE marcas ADD COLUMN codigo TEXT NOT NULL DEFAULT '';",
+ 597|        );
+ 598|        await m.database.customStatement(
+ 599|          'ALTER TABLE marcas ADD COLUMN fabricante TEXT NULL;',
+ 600|        );
+ 601|        await m.database.customStatement(
+ 602|          'ALTER TABLE marcas ADD COLUMN activo INTEGER NOT NULL DEFAULT 1;',
+ 603|        );
+ 604|        await m.database.customStatement(
+ 605|          "ALTER TABLE unidades_medida ADD COLUMN codigo TEXT NOT NULL DEFAULT '';",
+ 606|        );
+ 607|        await m.database.customStatement(
+ 608|          'ALTER TABLE unidades_medida ADD COLUMN factor_a_base REAL NOT NULL DEFAULT 1.0;',
+ 609|        );
+ 610|        await m.database.customStatement(
+ 611|          'ALTER TABLE unidades_medida ADD COLUMN es_base INTEGER NOT NULL DEFAULT 0;',
+ 612|        );
+ 613|        await m.database.customStatement(
+ 614|          'ALTER TABLE unidades_medida ADD COLUMN activo INTEGER NOT NULL DEFAULT 1;',
+ 615|        );
+ 616|        await m.createTable(presentacionesTable);
+ 617|      }
+ 618|      if (from < 58) {
+ 619|        await m.createTable(stockAlmacenTable);
+ 620|        await m.createTable(transferenciasTable);
+ 621|      }
+ 622|      if (from < 57) {
+ 623|        await m.createTable(almacenesTable);
+ 624|      }
+ 625|      if (from < 56) {
+ 626|        await m.createTable(dispositivosLicenciaTable);
+ 627|      }
+ 628|      if (from < 55) {
+ 629|        await m.createTable(licenciasTable);
+ 630|        await m.createTable(pedidosLicenciaTable);
+ 631|      }
+ 632|
+ 633|      if (from < 52) {
+ 634|        await m.database.customStatement(
+ 635|          'CREATE TABLE IF NOT EXISTS ecfe_spec_version_table ('
+ 636|          'id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+ 637|          'codigo TEXT NOT NULL, '
+ 638|          'nombre TEXT NOT NULL, '
+ 639|          'circular_dgii TEXT NULL, '
+ 640|          "xsd_version TEXT NOT NULL DEFAULT '', "
+ 641|          'notas TEXT NULL, '
+ 642|          'activa_precert INTEGER NOT NULL DEFAULT 0, '
+ 643|          'activa_cert INTEGER NOT NULL DEFAULT 0, '
+ 644|          'activa_produccion INTEGER NOT NULL DEFAULT 0, '
+ 645|          "checklist_json TEXT NOT NULL DEFAULT '[]', "
+ 646|          'creado_en INTEGER NOT NULL, '
+ 647|          'activado_en INTEGER NULL'
+ 648|          ');',
+ 649|        );
+ 650|      }
+ 651|
+ 652|      if (from < 50) {
+ 653|        await m.database.customStatement(
+ 654|          'CREATE TABLE IF NOT EXISTS ecfe_config_table ('
+ 655|          'id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+ 656|          'habilitado INTEGER NOT NULL DEFAULT 0, '
+ 657|          "ambiente TEXT NOT NULL DEFAULT 'deshabilitado', "
+ 658|          "rnc_emisor TEXT NOT NULL DEFAULT '', "
+ 659|          "razon_social_emisor TEXT NOT NULL DEFAULT '', "
+ 660|          "ruta_certificado TEXT NOT NULL DEFAULT '', "
+ 661|          "alias_certificado TEXT NOT NULL DEFAULT '', "
+ 662|          "clave_certificado TEXT NOT NULL DEFAULT '', "
+ 663|          "xsd_version TEXT NOT NULL DEFAULT '', "
+ 664|          'actualizado_en INTEGER NOT NULL'
+ 665|          ');',
+ 666|        );
+ 667|        await m.database.customStatement(
+ 668|          'CREATE TABLE IF NOT EXISTS ecfe_documentos_table ('
+ 669|          'id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+ 670|          'venta_id INTEGER NULL, '
+ 671|          'tipo_ecf INTEGER NOT NULL, '
+ 672|          'encf TEXT NULL, '
+ 673|          "estado TEXT NOT NULL DEFAULT 'borrador', "
+ 674|          'track_id TEXT NULL, '
+ 675|          'codigo_respuesta TEXT NULL, '
+ 676|          'mensaje_dgii TEXT NULL, '
+ 677|          'ultimo_error TEXT NULL, '
+ 678|          'xml_sin_firma TEXT NULL, '
+ 679|          'xml_firmado TEXT NULL, '
+ 680|          'creado_en INTEGER NOT NULL, '
+ 681|          'actualizado_en INTEGER NULL'
+ 682|          ');',
+ 683|        );
+ 684|        await m.database.customStatement(
+ 685|          'CREATE TABLE IF NOT EXISTS ecfe_eventos_table ('
+ 686|          'id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+ 687|          'documento_id INTEGER NOT NULL, '
+ 688|          'paso TEXT NOT NULL, '
+ 689|          'detalle TEXT NULL, '
+ 690|          'ok INTEGER NOT NULL DEFAULT 1, '
+ 691|          'creado_en INTEGER NOT NULL'
+ 692|          ');',
+ 693|        );
+ 694|        await m.database.customStatement(
+ 695|          'CREATE TABLE IF NOT EXISTS ecfe_secuencias_table ('
+ 696|          'id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+ 697|          'tipo_ecf INTEGER NOT NULL, '
+ 698|          'secuencia_actual INTEGER NOT NULL DEFAULT 0, '
+ 699|          'secuencia_desde INTEGER NOT NULL DEFAULT 1, '
+ 700|          'secuencia_hasta INTEGER NOT NULL DEFAULT 9999999999, '
+ 701|          'fecha_vencimiento INTEGER NULL, '
+ 702|          'activo INTEGER NOT NULL DEFAULT 1'
+ 703|          ');',
+ 704|        );
+ 705|      }
+ 706|
+ 707|      // V73: garantizar unicidad de secuencias e-CF.
+ 708|      if (from < 73) {
+ 709|        await m.database.customStatement('''
+ 710|          UPDATE ecfe_secuencias_table
+ 711|          SET activo = 0
+ 712|          WHERE activo = 1
+ 713|          AND id NOT IN (
+ 714|            SELECT MIN(id)
+ 715|            FROM ecfe_secuencias_table
+ 716|            WHERE activo = 1
+ 717|            GROUP BY tipo_ecf
+ 718|          );
+ 719|        ''');
+ 720|
+ 721|        await m.database.customStatement('''
+ 722|          CREATE UNIQUE INDEX IF NOT EXISTS
+ 723|          idx_ecfe_secuencias_tipo_activo
+ 724|          ON ecfe_secuencias_table (tipo_ecf)
+ 725|          WHERE activo = 1;
+ 726|        ''');
+ 727|      }
+ 728|
+ 729|      if (from < 46) {
+ 730|        await m.createTable(gastosTable);
+ 731|      }
+ 732|
+ 733|      // H-23: asegurar columnas e-CF después de crear las tablas.
+ 734|      final columnasEcfe = await customSelect(
+ 735|        'PRAGMA table_info(ecfe_documentos_table)',
+ 736|      ).get();
+ 737|
+ 738|      if (columnasEcfe.isEmpty) {
+ 739|        throw StateError(
+ 740|          'H-23: ecfe_documentos_table no existe después de su creación.',
+ 741|        );
+ 742|      }
+ 743|
+ 744|      final nombresColumnasEcfe = columnasEcfe
+ 745|          .map((fila) => fila.read<String>('name'))
+ 746|          .toSet();
+ 747|
+ 748|      Future<void> asegurarColumnaEcfe(String nombre, String tipo) async {
+ 749|        if (!nombresColumnasEcfe.contains(nombre)) {
+ 750|          await m.database.customStatement(
+ 751|            'ALTER TABLE ecfe_documentos_table ADD COLUMN $nombre $tipo;',
+ 752|          );
+ 753|          nombresColumnasEcfe.add(nombre);
+ 754|        }
+ 755|      }
+ 756|
+ 757|      if (from < 62) {
+ 758|        await asegurarColumnaEcfe('rnc_receptor', 'TEXT NULL');
+ 759|      }
+ 760|
+ 761|      if (from < 63) {
+ 762|        await asegurarColumnaEcfe('nota_fiscal_json', 'TEXT NULL');
+ 763|      }
+ 764|
+ 765|      if (from < 54) {
+ 766|        await asegurarColumnaEcfe('encf_referencia', 'TEXT NULL');
+ 767|        await asegurarColumnaEcfe('motivo_anulacion', 'TEXT NULL');
+ 768|      }
+ 769|
+ 770|      if (from < 53) {
+ 771|        await asegurarColumnaEcfe('codigo_seguridad', 'TEXT NULL');
+ 772|      }
+ 773|
+ 774|      if (from < 45) {
+ 775|        await m.database.customStatement(_crearTablaBitacora);
+ 776|        await m.database.customStatement(_crearColaSincronizacion);
+ 777|      }
+ 778|      if (from < 43) {
+ 779|        await m.createTable(fiosTable);
+ 780|      }
+ 781|      if (from < 44) {
+ 782|        for (final sql in [
+ 783|          'ALTER TABLE usuarios_table ADD COLUMN requiere_setup_inicial INTEGER NOT NULL DEFAULT 1',
+ 784|          'ALTER TABLE usuarios_table ADD COLUMN pregunta_recuperacion TEXT',
+ 785|          'ALTER TABLE usuarios_table ADD COLUMN respuesta_hash TEXT',
+ 786|        ]) {
+ 787|          try {
+ 788|            await m.database.customStatement(sql);
+ 789|          } catch (_) {}
+ 790|        }
+ 791|      }
+ 792|      if (from < 42) {
+ 793|        await m.addColumn(ventasTable, ventasTable.comprobanteEntregaImpreso);
+ 794|        await m.addColumn(ventasTable, ventasTable.fechaComprobanteEntrega);
+ 795|      }
+ 796|
+ 797|      if (from < 41) {
+ 798|        await m.addColumn(clientesTable, clientesTable.whatsapp);
+ 799|        await m.addColumn(ventasTable, ventasTable.clienteTelefono);
+ 800|        await m.addColumn(ventasTable, ventasTable.clienteWhatsapp);
+ 801|        await m.addColumn(ventasTable, ventasTable.clienteDireccion);
+ 802|      }
+ 803|
+ 804|      if (from < 40) {
+ 805|        for (final sql in [
+ 806|          'ALTER TABLE ventas_table ADD COLUMN numero_cuotas INTEGER NOT NULL DEFAULT 1',
+ 807|          'ALTER TABLE ventas_table ADD COLUMN plazo_dias INTEGER NOT NULL DEFAULT 30',
+ 808|          'ALTER TABLE ventas_table ADD COLUMN tasa_interes REAL NOT NULL DEFAULT 0.0',
+ 809|          'ALTER TABLE ventas_table ADD COLUMN monto_interes REAL NOT NULL DEFAULT 0.0',
+ 810|        ]) {
+ 811|          try {
+ 812|            await m.database.customStatement(sql);
+ 813|          } catch (_) {
+ 814|            // columna ya existe o nombre legacy
+ 815|          }
+ 816|        }
+ 817|      }
+ 818|
+ 819|      if (from < 33) {
+ 820|        await m.createTable(notasCreditoTable);
+ 821|      }
+ 822|      if (from < 32) {
+ 823|        await m.createTable(secuenciasNcfTable);
+ 824|      }
+ 825|      if (from < 31) {
+ 826|        try {
+ 827|          await m.database.customStatement(
+ 828|            'ALTER TABLE productos_table ADD COLUMN stock_reservado REAL NOT NULL DEFAULT 0.0',
+ 829|          );
+ 830|        } catch (_) {}
+ 831|      }
+ 832|      if (from < 30) {
+ 833|        await m.createTable(solicitudesCreditoTable);
+ 834|        await m.createTable(referenciasCreditoTable);
+ 835|      }
+ 836|
+ 837|      if (from < 29) {
+ 838|        await m.createTable(parametrosCreditoTable);
+ 839|      }
+ 840|
+ 841|      if (from < 28) {
+ 842|        await m.createTable(cajaSesionesTable);
+ 843|      }
+ 844|
+ 845|      if (from < 2) {
+ 846|        await m.createTable(entradasTable);
+ 847|        await m.createTable(salidasTable);
+ 848|      }
+ 849|      if (from < 4) {
+ 850|        await m.createTable(categorias);
+ 851|        await m.createTable(marcas);
+ 852|        await m.createTable(unidadesMedida);
+ 853|      }
+ 854|      if (from < 5) {
+ 855|        await m.createTable(kardexTable);
+ 856|      }
+ 857|      if (from < 6) {
+ 858|        await m.createTable(ajusteInventarioTable);
+ 859|      }
+ 860|      if (from < 7) {
+ 861|        await m.createTable(conteosFisicos);
+ 862|        await m.createTable(diferenciasConteo);
+ 863|      }
+ 864|      if (from < 8) {
+ 865|        await m.createTable(existenciasTable);
+ 866|      }
+ 867|      if (from >= 8 && from < 9) {
+ 868|        await m.alterTable(
+ 869|          TableMigration(
+ 870|            productosTable,
+ 871|            newColumns: [productosTable.stockMaximo],
+ 872|          ),
+ 873|        );
+ 874|        await m.alterTable(
+ 875|          TableMigration(
+ 876|            entradasTable,
+ 877|            newColumns: [
+ 878|              entradasTable.costoUnitario,
+ 879|              entradasTable.observacion,
+ 880|            ],
+ 881|          ),
+ 882|        );
+ 883|        await m.alterTable(
+ 884|          TableMigration(salidasTable, newColumns: [salidasTable.observacion]),
+ 885|        );
+ 886|        await m.alterTable(
+ 887|          TableMigration(
+ 888|            existenciasTable,
+ 889|            newColumns: [
+ 890|              existenciasTable.ubicacion,
+ 891|              existenciasTable.fechaActualizacion,
+ 892|            ],
+ 893|          ),
+ 894|        );
+ 895|        await m.alterTable(TableMigration(ajusteInventarioTable));
+ 896|        await m.alterTable(TableMigration(diferenciasConteo));
+ 897|      }
+ 898|      if (from < 10) {
+ 899|        await m.createTable(proveedoresTable);
+ 900|        await m.createTable(usuariosTable);
+ 901|        await m.createTable(ventasTable);
+ 902|        await m.createTable(ventasDetalleTable);
+ 903|        await m.createTable(cotizacionesTable);
+ 904|        await m.createTable(cotizacionesDetalleTable);
+ 905|        await m.createTable(apartadosTable);
+ 906|        await m.createTable(apartadosDetalleTable);
+ 907|        await m.createTable(devolucionesTable);
+ 908|        await m.createTable(devolucionesDetalleTable);
+ 909|        await m.createTable(cuentasCobrarTable);
+ 910|        await m.createTable(cobrosTable);
+ 911|        await m.createTable(cuentasPagarTable);
+ 912|        await m.createTable(descuentosTable);
+ 913|        await m.createTable(ofertasTable);
+ 914|        await m.createTable(kardexComercialTable);
+ 915|        await m.createTable(cajaMovimientosTable);
+ 916|      }
+ 917|      if (from < 11) {
+ 918|        await m.createTable(comprasTable);
+ 919|        await m.createTable(detalleCompraTable);
+ 920|      }
+ 921|      if (from < 12) {
+ 922|        await m.alterTable(
+ 923|          TableMigration(
+ 924|            clientesTable,
+ 925|            newColumns: [clientesTable.saldoPendiente],
+ 926|          ),
+ 927|        );
+ 928|      }
+ 929|      if (from < 13) {
+ 930|        await m.alterTable(
+ 931|          TableMigration(
+ 932|            productosTable,
+ 933|            newColumns: [
+ 934|              productosTable.gastosAsociados,
+ 935|              productosTable.margenGanancia,
+ 936|              productosTable.precioMinimo,
+ 937|              productosTable.precioMayorista,
+ 938|              productosTable.precioEspecial,
+ 939|            ],
+ 940|          ),
+ 941|        );
+ 942|      }
+ 943|      if (from < 15) {
+ 944|        await m.alterTable(
+ 945|          TableMigration(
+ 946|            productosTable,
+ 947|            newColumns: [productosTable.stockReservado],
+ 948|          ),
+ 949|        );
+ 950|      }
+ 951|      if (from < 17) {
+ 952|        try {
+ 953|          await m.database.customStatement(
+ 954|            'ALTER TABLE ventas_table ADD COLUMN costo_envio REAL DEFAULT 0.0',
+ 955|          );
+ 956|        } catch (_) {}
+ 957|        try {
+ 958|          await m.database.customStatement(
+ 959|            'ALTER TABLE ventas_table ADD COLUMN abono_inicial REAL DEFAULT 0.0',
+ 960|          );
+ 961|        } catch (_) {}
+ 962|        try {
+ 963|          await m.database.customStatement(
+ 964|            'ALTER TABLE ventas_table ADD COLUMN vencimiento TEXT',
+ 965|          );
+ 966|        } catch (_) {}
+ 967|      }
+ 968|      if (from < 18) {
+ 969|        try {
+ 970|          await m.database.customStatement(
+ 971|            'ALTER TABLE ventas_table ADD COLUMN estado TEXT DEFAULT "pendiente"',
+ 972|          );
+ 973|        } catch (_) {}
+ 974|      }
+ 975|      if (from < 19) {
+ 976|        try {
+ 977|          await m.database.customStatement(
+ 978|            'ALTER TABLE ventas_table ADD COLUMN numero_cotizacion TEXT',
+ 979|          );
+ 980|        } catch (_) {}
+ 981|      }
+ 982|      if (from < 20) {
+ 983|        try {
+ 984|          await m.database.customStatement(
+ 985|            'ALTER TABLE compras_table ADD COLUMN fecha_vencimiento TEXT',
+ 986|          );
+ 987|        } catch (_) {}
+ 988|        try {
+ 989|          await m.database.customStatement(
+ 990|            'ALTER TABLE compras_table ADD COLUMN fecha_recepcion TEXT',
+ 991|          );
+ 992|        } catch (_) {}
+ 993|        try {
+ 994|          await m.database.customStatement(
+ 995|            'ALTER TABLE compras_table ADD COLUMN ncf TEXT NOT NULL DEFAULT ""',
+ 996|          );
+ 997|        } catch (_) {}
+ 998|        try {
+ 999|          await m.database.customStatement(
+1000|            'ALTER TABLE compras_table ADD COLUMN forma_pago TEXT NOT NULL DEFAULT "contado"',
+1001|          );
+1002|        } catch (_) {}
+1003|        try {
+1004|          await m.database.customStatement(
+1005|            'ALTER TABLE compras_table ADD COLUMN dias_credito INTEGER NOT NULL DEFAULT 0',
+1006|          );
+1007|        } catch (_) {}
+1008|        try {
+1009|          await m.database.customStatement(
+1010|            'ALTER TABLE detalle_compra_table ADD COLUMN subtotal_linea REAL',
+1011|          );
+1012|        } catch (_) {}
+1013|        try {
+1014|          await m.database.customStatement(
+1015|            'ALTER TABLE detalle_compra_table ADD COLUMN base_imponible_linea REAL',
+1016|          );
+1017|        } catch (_) {}
+1018|        try {
+1019|          await m.database.customStatement(
+1020|            'ALTER TABLE detalle_compra_table ADD COLUMN itbis_linea REAL',
+1021|          );
+1022|        } catch (_) {}
+1023|        try {
+1024|          await m.database.customStatement(
+1025|            'ALTER TABLE detalle_compra_table ADD COLUMN total_linea REAL',
+1026|          );
+1027|        } catch (_) {}
+1028|      }
+1029|      if (from < 21) {
+1030|        await m.createTable(pagosProveedorTable);
+1031|      }
+1032|      if (from < 22) {
+1033|        await migrar002AgregarCamposProductos(m);
+1034|      }
+1035|      if (from < 23) {
+1036|        try {
+1037|          await m.database.customStatement(
+1038|            'ALTER TABLE proveedores_table ADD COLUMN whatsapp TEXT',
+1039|          );
+1040|        } catch (_) {}
+1041|        try {
+1042|          await m.database.customStatement(
+1043|            'ALTER TABLE proveedores_table ADD COLUMN limite_credito REAL NOT NULL DEFAULT 0.0',
+1044|          );
+1045|        } catch (_) {}
+1046|        try {
+1047|          await m.database.customStatement(
+1048|            'ALTER TABLE proveedores_table ADD COLUMN condiciones_nota TEXT',
+1049|          );
+1050|        } catch (_) {}
+1051|      }
+1052|      if (from < 24) {
+1053|        try {
+1054|          await m.database.customStatement(
+1055|            "ALTER TABLE compras_table ADD COLUMN tipo_comprobante TEXT NOT NULL DEFAULT '01'",
+1056|          );
+1057|        } catch (_) {}
+1058|        try {
+1059|          await m.database.customStatement(
+1060|            "ALTER TABLE compras_table ADD COLUMN condicion_pago TEXT NOT NULL DEFAULT 'contado'",
+1061|          );
+1062|        } catch (_) {}
+1063|        await m.database.customStatement('''
+1064|          UPDATE compras_table
+1065|          SET estado = CASE CAST(estado AS INTEGER)
+1066|            WHEN 0 THEN 'borrador'
+1067|            WHEN 1 THEN 'confirmada'
+1068|            WHEN 2 THEN 'registrada'
+1069|            WHEN 3 THEN 'recibida'
+1070|            WHEN 4 THEN 'pagada'
+1071|            WHEN 5 THEN 'vencida'
+1072|            WHEN 6 THEN 'anulada'
+1073|            ELSE COALESCE(estado, 'borrador')
+1074|          END
+1075|          WHERE typeof(estado) = 'integer'
+1076|             OR (typeof(estado) = 'text' AND estado GLOB '[0-9]*');
+1077|        ''');
+1078|      }
+1079|      if (from < 25) {
+1080|        try {
+1081|          await m.database.customStatement(
+1082|            'ALTER TABLE detalle_compra_table ADD COLUMN flete_unitario REAL DEFAULT 0.0',
+1083|          );
+1084|        } catch (_) {}
+1085|        try {
+1086|          await m.database.customStatement(
+1087|            'ALTER TABLE detalle_compra_table ADD COLUMN seguro_unitario REAL DEFAULT 0.0',
+1088|          );
+1089|        } catch (_) {}
+1090|        try {
+1091|          await m.database.customStatement(
+1092|            'ALTER TABLE detalle_compra_table ADD COLUMN aranceles_unitario REAL DEFAULT 0.0',
+1093|          );
+1094|        } catch (_) {}
+1095|        try {
+1096|          await m.database.customStatement(
+1097|            'ALTER TABLE detalle_compra_table ADD COLUMN gastos_unitario REAL DEFAULT 0.0',
+1098|          );
+1099|        } catch (_) {}
+1100|        try {
+1101|          await m.database.customStatement(
+1102|            'ALTER TABLE detalle_compra_table ADD COLUMN costo_adquisicion REAL',
+1103|          );
+1104|        } catch (_) {}
+1105|      }
+1106|      if (from < 26) {
+1107|        try {
+1108|          await m.database.customStatement(
+1109|            "ALTER TABLE compras_table ADD COLUMN estado TEXT NOT NULL DEFAULT 'borrador'",
+1110|          );
+1111|        } catch (_) {}
+1112|      }
+1113|      if (from < 27) {
+1114|        try {
+1115|          await m.database.customStatement(
+1116|            'ALTER TABLE compras_table ADD COLUMN fecha_pago TEXT',
+1117|          );
+1118|        } catch (_) {}
+1119|      }
+1120|      if (from < 34) {
+1121|        final cols = <String, String>{
+1122|          'razon_social': "TEXT NOT NULL DEFAULT ''",
+1123|          'direccion': "TEXT NOT NULL DEFAULT ''",
+1124|          'telefono': "TEXT NOT NULL DEFAULT ''",
+1125|          'correo': "TEXT NOT NULL DEFAULT ''",
+1126|          'logo_url': "TEXT NOT NULL DEFAULT ''",
+1127|          'zona_horaria': "TEXT NOT NULL DEFAULT 'America/Santo_Domingo'",
+1128|          'formato_impresion': "TEXT NOT NULL DEFAULT 'Ticket 80mm'",
+1129|        };
+1130|        for (final e in cols.entries) {
+1131|          try {
+1132|            await m.database.customStatement(
+1133|              'ALTER TABLE configuracion_table ADD COLUMN ${e.key} ${e.value}',
+1134|            );
+1135|          } catch (_) {}
+1136|        }
+1137|      }
+1138|
+1139|      if (from < 35) {
+1140|        final cols = <String, String>{
+1141|          'doc_mostrar_logo': 'INTEGER NOT NULL DEFAULT 1',
+1142|          'doc_mostrar_rnc': 'INTEGER NOT NULL DEFAULT 1',
+1143|          'doc_mostrar_direccion': 'INTEGER NOT NULL DEFAULT 1',
+1144|          'doc_mostrar_telefono': 'INTEGER NOT NULL DEFAULT 1',
+1145|          'doc_mostrar_correo': 'INTEGER NOT NULL DEFAULT 1',
+1146|          'doc_mostrar_ncf': 'INTEGER NOT NULL DEFAULT 1',
+1147|          'doc_mostrar_cliente': 'INTEGER NOT NULL DEFAULT 1',
+1148|          'doc_mostrar_itbis_desglose': 'INTEGER NOT NULL DEFAULT 1',
+1149|          'doc_pie_pagina':
+1150|              "TEXT NOT NULL DEFAULT 'Gracias por su preferencia'",
+1151|        };
+1152|        for (final e in cols.entries) {
+1153|          try {
+1154|            await m.database.customStatement(
+1155|              'ALTER TABLE configuracion_table ADD COLUMN ${e.key} ${e.value}',
+1156|            );
+1157|          } catch (_) {}
+1158|        }
+1159|      }
+1160|
+1161|      if (from < 36) {
+1162|        try {
+1163|          await m.database.customStatement(
+1164|            "ALTER TABLE configuracion_table ADD COLUMN prefijo_contado TEXT NOT NULL DEFAULT 'C'",
+1165|          );
+1166|        } catch (_) {}
+1167|        try {
+1168|          await m.database.customStatement(
+1169|            "ALTER TABLE configuracion_table ADD COLUMN prefijo_credito TEXT NOT NULL DEFAULT 'CR'",
+1170|          );
+1171|        } catch (_) {}
+1172|      }
+1173|
+1174|      if (from < 37) {
+1175|        try {
+1176|          await m.database.customStatement(
+1177|            "ALTER TABLE configuracion_table ADD COLUMN caja_forma_pago_default TEXT NOT NULL DEFAULT 'efectivo'",
+1178|          );
+1179|        } catch (_) {}
+1180|        try {
+1181|          await m.database.customStatement(
+1182|            'ALTER TABLE configuracion_table ADD COLUMN caja_permitir_tarjeta INTEGER NOT NULL DEFAULT 1',
+1183|          );
+1184|        } catch (_) {}
+1185|        try {
+1186|          await m.database.customStatement(
+1187|            'ALTER TABLE configuracion_table ADD COLUMN caja_permitir_transferencia INTEGER NOT NULL DEFAULT 1',
+1188|          );
+1189|        } catch (_) {}
+1190|        try {
+1191|          await m.database.customStatement(
+1192|            'ALTER TABLE configuracion_table ADD COLUMN caja_permitir_cheque INTEGER NOT NULL DEFAULT 0',
+1193|          );
+1194|        } catch (_) {}
+1195|        try {
+1196|          await m.database.customStatement(
+1197|            'ALTER TABLE configuracion_table ADD COLUMN caja_exigir_sesion INTEGER NOT NULL DEFAULT 0',
+1198|          );
+1199|        } catch (_) {}
+1200|      }
+1201|
+1202|      if (from < 38) {
+1203|        try {
+1204|          await m.database.customStatement(
+1205|            'ALTER TABLE configuracion_table ADD COLUMN modo_simplificado INTEGER NOT NULL DEFAULT 0',
+1206|          );
+1207|        } catch (_) {}
+1208|      }
+1209|
+1210|      if (from < 39) {
+1211|        await m.createTable(cuotasCuentaTable);
+1212|      }
+1213|
+1214|      if (from < 81) {
+1215|        final colsVentas = await m.database
+1216|            .customSelect('PRAGMA table_info(ventas_table)')
+1217|            .get();
+1218|        if (!colsVentas.any((r) => r.read<String>('name') == 'almacen_id')) {
+1219|          await m.database.customStatement(
+1220|            'ALTER TABLE ventas_table ADD COLUMN almacen_id INTEGER NULL',
+1221|          );
+1222|        }
+1223|        final colsCaja = await m.database
+1224|            .customSelect('PRAGMA table_info(caja_sesiones_table)')
+1225|            .get();
+1226|        if (!colsCaja.any((r) => r.read<String>('name') == 'almacen_id')) {
+1227|          await m.database.customStatement(
+1228|            'ALTER TABLE caja_sesiones_table ADD COLUMN almacen_id INTEGER NULL',
+1229|          );
+1230|        }
+1231|      }
+1232|
+1233|      if (from < 82) {
+1234|        final colsCompras = await m.database
+1235|            .customSelect('PRAGMA table_info(compras_table)')
+1236|            .get();
+1237|        if (!colsCompras.any((r) => r.read<String>('name') == 'almacen_id')) {
+1238|          await m.database.customStatement(
+1239|            'ALTER TABLE compras_table ADD COLUMN almacen_id INTEGER NULL',
+1240|          );
+1241|        }
+1242|      }
+1243|    },
+1244|  );
+1245|}
+1246|
+1247|const _crearTablaBitacora = '''
+1248|  CREATE TABLE IF NOT EXISTS bitacora_operaciones (
+1249|    id INTEGER PRIMARY KEY AUTOINCREMENT,
+1250|    fecha TEXT NOT NULL,
+1251|    usuario_id INTEGER NOT NULL DEFAULT 0,
+1252|    accion TEXT NOT NULL,
+1253|    entidad TEXT NOT NULL,
+1254|    entidad_id INTEGER,
+1255|    resumen TEXT NOT NULL,
+1256|    datos TEXT
+1257|  )
+1258|  ''';
+1259|
+1260|const _crearColaSincronizacion = '''
+1261|  CREATE TABLE IF NOT EXISTS cola_sincronizacion (
+1262|    id INTEGER PRIMARY KEY AUTOINCREMENT,
+1263|    fecha_creacion TEXT NOT NULL,
+1264|    entidad TEXT NOT NULL,
+1265|    entidad_id INTEGER NOT NULL DEFAULT 0,
+1266|    accion TEXT NOT NULL,
+1267|    payload TEXT NOT NULL,
+1268|    estado TEXT NOT NULL DEFAULT 'pendiente',
+1269|    intentos INTEGER NOT NULL DEFAULT 0,
+1270|    ultimo_error TEXT
+1271|  )
+1272|  ''';
+1273|
+1274|LazyDatabase _openConnection() {
+1275|  return openEncryptedConnection(
+1276|    plainName: 'fiscogest_rd.sqlite',
+1277|    encryptedName: 'fiscogest_rd.enc.sqlite',
+1278|  );
+1279|}
+1280|
+1281|final appDatabaseProvider = Provider((ref) {
+1282|  final db = AppDatabase();
+1283|  ref.onDispose(() => db.close());
+1284|  return db;
+1285|});
+
+===== FILE lib/core/database/base_repository.dart =====
+(bytes=437)
+   1|// Interfaz base y repositorio genérico para operaciones CRUD, filtros y paginación
+   2|abstract class IBaseRepository<T, ID> {
+   3|  Future<List<T>> getAll();
+   4|  Future<T?> getById(ID id);
+   5|  Future<ID> insert(T entity);
+   6|  Future<bool> update(T entity);
+   7|  Future<bool> delete(ID id);
+   8|
+   9|  // Consultas avanzadas, filtros y paginación base
+  10|  Future<List<T>> getPaged({
+  11|    required int limit,
+  12|    required int offset,
+  13|    String? filter,
+  14|  });
+  15|}
+
+===== FILE lib/core/database/database_provider.dart =====
+(bytes=845)
+   1|import 'package:flutter_riverpod/flutter_riverpod.dart';
+   2|import 'package:drift/drift.dart';
+   3|import 'package:fiscogest_rd/core/database/app_database.dart';
+   4|
+   5|/// Proveedor de base de datos | Instancia única gestionada por Riverpod
+   6|/// Riverpod cachea automáticamente el valor retornado (comportamiento por defecto)
+   7|/// En producción se sobreescribe vía overrideWithValue desde main.dart
+   8|final Provider<AppDatabase> databaseProvider = Provider<AppDatabase>((ref) {
+   9|  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  10|
+  11|  // ✅ INSTANCIA ÚNICA: creada directamente, SIN autoreferencia circular
+  12|  // Riverpod garantiza que esto se ejecute UNA SOLA VEZ y cachee el resultado
+  13|  final db = AppDatabase();
+  14|
+  15|  // ✅ Cierre limpio de conexión al desechar el provider
+  16|  ref.onDispose(() async {
+  17|    await db.close();
+  18|  });
+  19|
+  20|  return db;
+  21|});
+
+===== FILE lib/core/database/db_encryption_key.dart =====
+(bytes=672)
+   1|import 'dart:convert';
+   2|import 'dart:math';
+   3|
+   4|import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+   5|
+   6|/// Clave de cifrado de la BD local (independiente del login).
+   7|class DbEncryptionKey {
+   8|  static const _k = 'fiscogest_db_cipher_key_v1';
+   9|  static const _secure = FlutterSecureStorage();
+  10|
+  11|  static Future<String> obtenerOCrear() async {
+  12|    final existing = await _secure.read(key: _k);
+  13|    if (existing != null && existing.length >= 32) return existing;
+  14|
+  15|    final r = Random.secure();
+  16|    final bytes = List<int>.generate(32, (_) => r.nextInt(256));
+  17|    final key = base64UrlEncode(bytes);
+  18|    await _secure.write(key: _k, value: key);
+  19|    return key;
+  20|  }
+  21|}
+
+===== FILE lib/core/database/encrypted_connection.dart =====
+(bytes=658)
+   1|import 'dart:io';
+   2|
+   3|import 'package:drift/drift.dart';
+   4|import 'package:drift/native.dart';
+   5|import 'package:path/path.dart' as p;
+   6|import 'package:path_provider/path_provider.dart';
+   7|
+   8|/// Apertura de BD para desarrollo / Linux offline.
+   9|/// Producción Android: reactivar sqlcipher_flutter_libs y la variante cifrada.
+  10|LazyDatabase openEncryptedConnection({
+  11|  String plainName = 'fiscogest_rd.sqlite',
+  12|  String encryptedName = 'fiscogest_rd.enc.sqlite',
+  13|}) {
+  14|  return LazyDatabase(() async {
+  15|    final dir = await getApplicationDocumentsDirectory();
+  16|    final plain = File(p.join(dir.path, plainName));
+  17|    return NativeDatabase.createInBackground(plain);
+  18|  });
+  19|}
+
+===== GREP anclas drift (lib/core) =====
+lib/core/dependency_injection/repository_injection.dart:65: final AppDatabase db;
+lib/core/dependency_injection/repository_injection.dart:79: static Future<RepositoryInjection> initialize(AppDatabase db) async {
+lib/core/bootstrap/app_bootstrap.dart:25: List<Override> Function(AppDatabase db)? additionalOverrides,
+lib/core/bootstrap/app_bootstrap.dart:37: final db = AppDatabase();
+lib/core/database/app_database.dart:75: part 'app_database.g.dart';
+lib/core/database/app_database.dart:77: @DriftDatabase(
+lib/core/database/app_database.dart:148: class AppDatabase extends _$AppDatabase {
+lib/core/database/app_database.dart:149: factory AppDatabase() => _instance;
+lib/core/database/app_database.dart:151: AppDatabase._internal() : super(_openConnection());
+lib/core/database/app_database.dart:155: AppDatabase.forTesting(super.executor);
+lib/core/database/app_database.dart:157: static final AppDatabase _instance = AppDatabase._internal();
+lib/core/database/app_database.dart:160: int get schemaVersion => 95;
+lib/core/database/app_database.dart:162: MigrationStrategy get migration => MigrationStrategy(
+lib/core/database/app_database.dart:163: onCreate: (Migrator m) async {
+lib/core/database/app_database.dart:226: onUpgrade: (Migrator m, int from, int to) async {
+lib/core/database/app_database.dart:1282: final db = AppDatabase();
+lib/core/database/database_provider.dart:8: final Provider<AppDatabase> databaseProvider = Provider<AppDatabase>((ref) {
+lib/core/database/database_provider.dart:13: final db = AppDatabase();
+lib/core/database/app_database.g.dart:222: class AbonosFiaoTableCompanion extends UpdateCompanion<AbonoFioData> {
+lib/core/database/app_database.g.dart:753: class LicenciasTableData extends DataClass
+lib/core/database/app_database.g.dart:1067: class LicenciasTableCompanion extends UpdateCompanion<LicenciasTableData> {
+lib/core/database/app_database.g.dart:1635: class PedidosLicenciaTableData extends DataClass
+lib/core/database/app_database.g.dart:1887: class PedidosLicenciaTableCompanion
+lib/core/database/app_database.g.dart:2406: class DispositivosLicenciaTableData extends DataClass
+lib/core/database/app_database.g.dart:2642: class DispositivosLicenciaTableCompanion
+lib/core/database/app_database.g.dart:3061: class NotasCreditoTableData extends DataClass
+lib/core/database/app_database.g.dart:3237: class NotasCreditoTableCompanion
+lib/core/database/app_database.g.dart:3605: class SecuenciasNcfTableData extends DataClass
+lib/core/database/app_database.g.dart:3767: class SecuenciasNcfTableCompanion
+lib/core/database/app_database.g.dart:4211: class ClientesTableData extends DataClass
+lib/core/database/app_database.g.dart:4426: class ClientesTableCompanion extends UpdateCompanion<ClientesTableData> {
+lib/core/database/app_database.g.dart:5610: class ConfiguracionTableData extends DataClass
+lib/core/database/app_database.g.dart:6223: class ConfiguracionTableCompanion
+lib/core/database/app_database.g.dart:7701: class ProductosTableCompanion extends UpdateCompanion<ProductoData> {
+lib/core/database/app_database.g.dart:8369: class EntradasTableCompanion extends UpdateCompanion<EntradaData> {
+lib/core/database/app_database.g.dart:8838: class SalidasTableCompanion extends UpdateCompanion<SalidaData> {
+lib/core/database/app_database.g.dart:11296: class KardexTableCompanion extends UpdateCompanion<KardexData> {
+lib/core/database/app_database.g.dart:11883: class AjusteInventarioTableCompanion
+lib/core/database/app_database.g.dart:13432: class ExistenciasTableCompanion extends UpdateCompanion<ExistenciaData> {
+lib/core/database/app_database.g.dart:13967: class ProveedoresTableData extends DataClass
+lib/core/database/app_database.g.dart:14289: class ProveedoresTableCompanion extends UpdateCompanion<ProveedoresTableData> {
+lib/core/database/app_database.g.dart:15112: class UsuariosTableCompanion extends UpdateCompanion<UsuarioData> {
+lib/core/database/app_database.g.dart:16078: class VentasTableData extends DataClass implements Insertable<VentasTableData> {
+lib/core/database/app_database.g.dart:16602: class VentasTableCompanion extends UpdateCompanion<VentasTableData> {
+lib/core/database/app_database.g.dart:17372: class VentasDetalleTableCompanion extends UpdateCompanion<VentaDetalleData> {
+lib/core/database/app_database.g.dart:18027: class CotizacionesTableCompanion extends UpdateCompanion<CotizacionData> {
+lib/core/database/app_database.g.dart:18552: class CotizacionesDetalleTableCompanion
+lib/core/database/app_database.g.dart:19118: class ApartadosTableCompanion extends UpdateCompanion<ApartadoData> {
+lib/core/database/app_database.g.dart:19575: class ApartadosDetalleTableCompanion
+lib/core/database/app_database.g.dart:20114: class DevolucionesTableCompanion extends UpdateCompanion<DevolucionData> {
+lib/core/database/app_database.g.dart:20622: class DevolucionesDetalleTableCompanion
+lib/core/database/app_database.g.dart:21260: class CuentasCobrarTableCompanion extends UpdateCompanion<CuentaCobrarData> {
+lib/core/database/app_database.g.dart:21916: class ParametrosCreditoTableCompanion
+lib/core/database/app_database.g.dart:23052: class SolicitudesCreditoTableCompanion
+lib/core/database/app_database.g.dart:23691: class ReferenciasCreditoTableCompanion
+lib/core/database/app_database.g.dart:24438: class ProntoPagoAcuerdosTableCompanion
+lib/core/database/app_database.g.dart:24999: class CobrosTableCompanion extends UpdateCompanion<CobroData> {
+lib/core/database/app_database.g.dart:25586: class CuotasCuentaTableCompanion extends UpdateCompanion<CuotaCuentaData> {
+lib/core/database/app_database.g.dart:26123: class CuentasPagarTableCompanion extends UpdateCompanion<CuentaPagarData> {
+lib/core/database/app_database.g.dart:26644: class PagosProveedorTableCompanion extends UpdateCompanion<PagoProveedorData> {
+lib/core/database/app_database.g.dart:27203: class DescuentosTableCompanion extends UpdateCompanion<DescuentoData> {
+lib/core/database/app_database.g.dart:27750: class OfertasTableCompanion extends UpdateCompanion<OfertaData> {
+lib/core/database/app_database.g.dart:28331: class KardexComercialTableCompanion
+lib/core/database/app_database.g.dart:28961: class CajaMovimientosTableCompanion
+lib/core/database/app_database.g.dart:29645: class CajaSesionesTableCompanion extends UpdateCompanion<CajaSesionData> {
+lib/core/database/app_database.g.dart:30446: class ComprasTableData extends DataClass
+lib/core/database/app_database.g.dart:30872: class ComprasTableCompanion extends UpdateCompanion<ComprasTableData> {
+lib/core/database/app_database.g.dart:31433: class GastosTableData extends DataClass implements Insertable<GastosTableData> {
+lib/core/database/app_database.g.dart:31608: class GastosTableCompanion extends UpdateCompanion<GastosTableData> {
+lib/core/database/app_database.g.dart:32028: class EcfeConfigTableData extends DataClass
+lib/core/database/app_database.g.dart:32218: class EcfeConfigTableCompanion extends UpdateCompanion<EcfeConfigTableData> {
+lib/core/database/app_database.g.dart:32828: class EcfeDocumentosTableData extends DataClass
+lib/core/database/app_database.g.dart:33192: class EcfeDocumentosTableCompanion
+lib/core/database/app_database.g.dart:33599: class EcfeEventosTableData extends DataClass
+lib/core/database/app_database.g.dart:33724: class EcfeEventosTableCompanion extends UpdateCompanion<EcfeEventosTableData> {
+lib/core/database/app_database.g.dart:34038: class EcfeSecuenciasTableData extends DataClass
+lib/core/database/app_database.g.dart:34192: class EcfeSecuenciasTableCompanion
+lib/core/database/app_database.g.dart:34632: class EcfeSpecVersionTableData extends DataClass
+lib/core/database/app_database.g.dart:34858: class EcfeSpecVersionTableCompanion
+lib/core/database/app_database.g.dart:35480: class DetalleCompraTableData extends DataClass
+lib/core/database/app_database.g.dart:35846: class DetalleCompraTableCompanion
+lib/core/database/app_database.g.dart:36647: class FiosTableCompanion extends UpdateCompanion<FioData> {
+lib/core/database/app_database.g.dart:37274: class AlmacenesTableCompanion extends UpdateCompanion<AlmacenData> {
+lib/core/database/app_database.g.dart:37645: class StockAlmacenTableCompanion extends UpdateCompanion<StockAlmacenData> {
+lib/core/database/app_database.g.dart:38103: class TransferenciasTableCompanion extends UpdateCompanion<TransferenciaData> {
+lib/core/database/app_database.g.dart:38661: class PresentacionesTableCompanion extends UpdateCompanion<PresentacionData> {
+lib/core/database/app_database.g.dart:39288: class ImpuestosTableCompanion extends UpdateCompanion<ImpuestoData> {
+lib/core/database/app_database.g.dart:40173: class EmpleadosTableCompanion extends UpdateCompanion<EmpleadoData> {
+lib/core/database/app_database.g.dart:41055: class PlanillasTableCompanion extends UpdateCompanion<PlanillaData> {
+lib/core/database/app_database.g.dart:41978: class PlanillaLineasTableCompanion extends UpdateCompanion<PlanillaLineaData> {
+lib/core/database/app_database.g.dart:42831: class LiquidacionesTableCompanion extends UpdateCompanion<LiquidacionData> {
+lib/core/database/app_database.g.dart:43320: class PlanCuentasTableData extends DataClass
+lib/core/database/app_database.g.dart:43530: class PlanCuentasTableCompanion extends UpdateCompanion<PlanCuentasTableData> {
+lib/core/database/app_database.g.dart:43990: class AsientosTableData extends DataClass
+lib/core/database/app_database.g.dart:44218: class AsientosTableCompanion extends UpdateCompanion<AsientosTableData> {
+lib/core/database/app_database.g.dart:44559: class LineasAsientoTableData extends DataClass
+lib/core/database/app_database.g.dart:44697: class LineasAsientoTableCompanion
+lib/core/database/app_database.g.dart:45052: class PeriodosFiscalesTableData extends DataClass
+lib/core/database/app_database.g.dart:45232: class PeriodosFiscalesTableCompanion
+lib/core/database/app_database.g.dart:45368: abstract class _$AppDatabase extends GeneratedDatabase {
+lib/core/database/app_database.g.dart:45369: _$AppDatabase(QueryExecutor e) : super(e);
+lib/core/database/app_database.g.dart:45370: $AppDatabaseManager get managers => $AppDatabaseManager(this);
+lib/core/database/app_database.g.dart:45639: extends Composer<_$AppDatabase, $AbonosFiaoTableTable> {
+lib/core/database/app_database.g.dart:45669: extends Composer<_$AppDatabase, $AbonosFiaoTableTable> {
+lib/core/database/app_database.g.dart:45699: extends Composer<_$AppDatabase, $AbonosFiaoTableTable> {
+lib/core/database/app_database.g.dart:45723: _$AppDatabase,
+lib/core/database/app_database.g.dart:45733: BaseReferences<_$AppDatabase, $AbonosFiaoTableTable, AbonoFioData>,
+lib/core/database/app_database.g.dart:45739: _$AppDatabase db,
+lib/core/database/app_database.g.dart:45785: _$AppDatabase,
+lib/core/database/app_database.g.dart:45795: BaseReferences<_$AppDatabase, $AbonosFiaoTableTable, AbonoFioData>,
+lib/core/database/app_database.g.dart:45842: extends Composer<_$AppDatabase, $LicenciasTableTable> {
+lib/core/database/app_database.g.dart:45937: extends Composer<_$AppDatabase, $LicenciasTableTable> {
+lib/core/database/app_database.g.dart:46032: extends Composer<_$AppDatabase, $LicenciasTableTable> {
+lib/core/database/app_database.g.dart:46113: _$AppDatabase,
+lib/core/database/app_database.g.dart:46124: _$AppDatabase,
+lib/core/database/app_database.g.dart:46133: _$AppDatabase db,
+lib/core/database/app_database.g.dart:46231: _$AppDatabase,
+lib/core/database/app_database.g.dart:46241: BaseReferences<_$AppDatabase, $LicenciasTableTable, LicenciasTableData>,
+lib/core/database/app_database.g.dart:46280: extends Composer<_$AppDatabase, $PedidosLicenciaTableTable> {
+lib/core/database/app_database.g.dart:46355: extends Composer<_$AppDatabase, $PedidosLicenciaTableTable> {
+lib/core/database/app_database.g.dart:46430: extends Composer<_$AppDatabase, $PedidosLicenciaTableTable> {
+lib/core/database/app_database.g.dart:46493: _$AppDatabase,
+lib/core/database/app_database.g.dart:46504: _$AppDatabase,
+lib/core/database/app_database.g.dart:46513: _$AppDatabase db,
+lib/core/database/app_database.g.dart:46601: _$AppDatabase,
+lib/core/database/app_database.g.dart:46612: _$AppDatabase,
+lib/core/database/app_database.g.dart:46652: extends Composer<_$AppDatabase, $DispositivosLicenciaTableTable> {
+lib/core/database/app_database.g.dart:46722: extends Composer<_$AppDatabase, $DispositivosLicenciaTableTable> {
+lib/core/database/app_database.g.dart:46792: extends Composer<_$AppDatabase, $DispositivosLicenciaTableTable> {
+lib/core/database/app_database.g.dart:46850: _$AppDatabase,
+lib/core/database/app_database.g.dart:46861: _$AppDatabase,
+lib/core/database/app_database.g.dart:46870: _$AppDatabase db,
+lib/core/database/app_database.g.dart:46957: _$AppDatabase,
+lib/core/database/app_database.g.dart:46968: _$AppDatabase,
+lib/core/database/app_database.g.dart:47002: extends Composer<_$AppDatabase, $NotasCreditoTableTable> {
+lib/core/database/app_database.g.dart:47057: extends Composer<_$AppDatabase, $NotasCreditoTableTable> {
+lib/core/database/app_database.g.dart:47112: extends Composer<_$AppDatabase, $NotasCreditoTableTable> {
+lib/core/database/app_database.g.dart:47159: _$AppDatabase,
+lib/core/database/app_database.g.dart:47170: _$AppDatabase,
+lib/core/database/app_database.g.dart:47179: _$AppDatabase db,
+lib/core/database/app_database.g.dart:47248: _$AppDatabase,
+lib/core/database/app_database.g.dart:47259: _$AppDatabase,
+lib/core/database/app_database.g.dart:47291: extends Composer<_$AppDatabase, $SecuenciasNcfTableTable> {
+lib/core/database/app_database.g.dart:47341: extends Composer<_$AppDatabase, $SecuenciasNcfTableTable> {
+lib/core/database/app_database.g.dart:47391: extends Composer<_$AppDatabase, $SecuenciasNcfTableTable> {
+lib/core/database/app_database.g.dart:47435: _$AppDatabase,
+lib/core/database/app_database.g.dart:47446: _$AppDatabase,
+lib/core/database/app_database.g.dart:47455: _$AppDatabase db,
+lib/core/database/app_database.g.dart:47520: _$AppDatabase,
+lib/core/database/app_database.g.dart:47531: _$AppDatabase,
+lib/core/database/app_database.g.dart:47572: BaseReferences<_$AppDatabase, $ClientesTableTable, ClientesTableData> {
+lib/core/database/app_database.g.dart:47580: _cotizacionesTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:47604: _apartadosTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+lib/core/database/app_database.g.dart:47625: _cuentasCobrarTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:47650: extends Composer<_$AppDatabase, $ClientesTableTable> {
+lib/core/database/app_database.g.dart:47795: extends Composer<_$AppDatabase, $ClientesTableTable> {
+lib/core/database/app_database.g.dart:47865: extends Composer<_$AppDatabase, $ClientesTableTable> {
+lib/core/database/app_database.g.dart:47996: _$AppDatabase,
+lib/core/database/app_database.g.dart:48012: $$ClientesTableTableTableManager(_$AppDatabase db, $ClientesTableTable table)
+lib/core/database/app_database.g.dart:48176: _$AppDatabase,
+lib/core/database/app_database.g.dart:48274: extends Composer<_$AppDatabase, $ConfiguracionTableTable> {
+lib/core/database/app_database.g.dart:48469: extends Composer<_$AppDatabase, $ConfiguracionTableTable> {
+lib/core/database/app_database.g.dart:48664: extends Composer<_$AppDatabase, $ConfiguracionTableTable> {
+lib/core/database/app_database.g.dart:48845: _$AppDatabase,
+lib/core/database/app_database.g.dart:48856: _$AppDatabase,
+lib/core/database/app_database.g.dart:48865: _$AppDatabase db,
+lib/core/database/app_database.g.dart:49046: _$AppDatabase,
+lib/core/database/app_database.g.dart:49057: _$AppDatabase,
+lib/core/database/app_database.g.dart:49117: extends BaseReferences<_$AppDatabase, $ProductosTableTable, ProductoData> {
+lib/core/database/app_database.g.dart:49125: _ventasDetalleTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:49152: _cotizacionesDetalleTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:49180: _apartadosDetalleTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:49208: _devolucionesDetalleTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:49233: _ofertasTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+lib/core/database/app_database.g.dart:49257: _kardexComercialTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:49283: extends Composer<_$AppDatabase, $ProductosTableTable> {
+lib/core/database/app_database.g.dart:49558: extends Composer<_$AppDatabase, $ProductosTableTable> {
+lib/core/database/app_database.g.dart:49678: extends Composer<_$AppDatabase, $ProductosTableTable> {
+lib/core/database/app_database.g.dart:49945: _$AppDatabase,
+lib/core/database/app_database.g.dart:49965: _$AppDatabase db,
+lib/core/database/app_database.g.dart:50241: _$AppDatabase,
+lib/core/database/app_database.g.dart:50284: extends Composer<_$AppDatabase, $EntradasTableTable> {
+lib/core/database/app_database.g.dart:50334: extends Composer<_$AppDatabase, $EntradasTableTable> {
+lib/core/database/app_database.g.dart:50384: extends Composer<_$AppDatabase, $EntradasTableTable> {
+lib/core/database/app_database.g.dart:50426: _$AppDatabase,
+lib/core/database/app_database.g.dart:50436: BaseReferences<_$AppDatabase, $EntradasTableTable, EntradaData>,
+lib/core/database/app_database.g.dart:50441: $$EntradasTableTableTableManager(_$AppDatabase db, $EntradasTableTable table)
+lib/core/database/app_database.g.dart:50502: _$AppDatabase,
+lib/core/database/app_database.g.dart:50512: BaseReferences<_$AppDatabase, $EntradasTableTable, EntradaData>,
+lib/core/database/app_database.g.dart:50539: extends Composer<_$AppDatabase, $SalidasTableTable> {
+lib/core/database/app_database.g.dart:50584: extends Composer<_$AppDatabase, $SalidasTableTable> {
+lib/core/database/app_database.g.dart:50629: extends Composer<_$AppDatabase, $SalidasTableTable> {
+lib/core/database/app_database.g.dart:50666: _$AppDatabase,
+lib/core/database/app_database.g.dart:50676: BaseReferences<_$AppDatabase, $SalidasTableTable, SalidaData>,
+lib/core/database/app_database.g.dart:50681: $$SalidasTableTableTableManager(_$AppDatabase db, $SalidasTableTable table)
+lib/core/database/app_database.g.dart:50738: _$AppDatabase,
+lib/core/database/app_database.g.dart:50748: BaseReferences<_$AppDatabase, $SalidasTableTable, SalidaData>,
+lib/core/database/app_database.g.dart:50779: extends Composer<_$AppDatabase, $CategoriasTable> {
+lib/core/database/app_database.g.dart:50834: extends Composer<_$AppDatabase, $CategoriasTable> {
+lib/core/database/app_database.g.dart:50889: extends Composer<_$AppDatabase, $CategoriasTable> {
+lib/core/database/app_database.g.dart:50934: _$AppDatabase,
+lib/core/database/app_database.g.dart:50944: BaseReferences<_$AppDatabase, $CategoriasTable, CategoriaData>,
+lib/core/database/app_database.g.dart:50949: $$CategoriasTableTableManager(_$AppDatabase db, $CategoriasTable table)
+lib/core/database/app_database.g.dart:51014: _$AppDatabase,
+lib/core/database/app_database.g.dart:51024: BaseReferences<_$AppDatabase, $CategoriasTable, CategoriaData>,
+lib/core/database/app_database.g.dart:51053: extends Composer<_$AppDatabase, $MarcasTable> {
+lib/core/database/app_database.g.dart:51103: extends Composer<_$AppDatabase, $MarcasTable> {
+lib/core/database/app_database.g.dart:51153: extends Composer<_$AppDatabase, $MarcasTable> {
+lib/core/database/app_database.g.dart:51195: _$AppDatabase,
+lib/core/database/app_database.g.dart:51203: (MarcaData, BaseReferences<_$AppDatabase, $MarcasTable, MarcaData>),
+lib/core/database/app_database.g.dart:51207: $$MarcasTableTableManager(_$AppDatabase db, $MarcasTable table)
+lib/core/database/app_database.g.dart:51268: _$AppDatabase,
+lib/core/database/app_database.g.dart:51276: (MarcaData, BaseReferences<_$AppDatabase, $MarcasTable, MarcaData>),
+lib/core/database/app_database.g.dart:51308: extends Composer<_$AppDatabase, $UnidadesMedidaTable> {
+lib/core/database/app_database.g.dart:51368: extends Composer<_$AppDatabase, $UnidadesMedidaTable> {
+lib/core/database/app_database.g.dart:51428: extends Composer<_$AppDatabase, $UnidadesMedidaTable> {
+lib/core/database/app_database.g.dart:51478: _$AppDatabase,
+lib/core/database/app_database.g.dart:51489: _$AppDatabase,
+lib/core/database/app_database.g.dart:51498: _$AppDatabase db,
+lib/core/database/app_database.g.dart:51568: _$AppDatabase,
+lib/core/database/app_database.g.dart:51578: BaseReferences<_$AppDatabase, $UnidadesMedidaTable, UnidadMedidaData>,
+lib/core/database/app_database.g.dart:51619: extends Composer<_$AppDatabase, $KardexTableTable> {
+lib/core/database/app_database.g.dart:51699: extends Composer<_$AppDatabase, $KardexTableTable> {
+lib/core/database/app_database.g.dart:51779: extends Composer<_$AppDatabase, $KardexTableTable> {
+lib/core/database/app_database.g.dart:51853: _$AppDatabase,
+lib/core/database/app_database.g.dart:51863: BaseReferences<_$AppDatabase, $KardexTableTable, KardexData>,
+lib/core/database/app_database.g.dart:51868: $$KardexTableTableTableManager(_$AppDatabase db, $KardexTableTable table)
+lib/core/database/app_database.g.dart:51953: _$AppDatabase,
+lib/core/database/app_database.g.dart:51963: BaseReferences<_$AppDatabase, $KardexTableTable, KardexData>,
+lib/core/database/app_database.g.dart:51992: extends Composer<_$AppDatabase, $AjusteInventarioTableTable> {
+lib/core/database/app_database.g.dart:52042: extends Composer<_$AppDatabase, $AjusteInventarioTableTable> {
+lib/core/database/app_database.g.dart:52092: extends Composer<_$AppDatabase, $AjusteInventarioTableTable> {
+lib/core/database/app_database.g.dart:52136: _$AppDatabase,
+lib/core/database/app_database.g.dart:52147: _$AppDatabase,
+lib/core/database/app_database.g.dart:52156: _$AppDatabase db,
+lib/core/database/app_database.g.dart:52227: _$AppDatabase,
+lib/core/database/app_database.g.dart:52238: _$AppDatabase,
+lib/core/database/app_database.g.dart:52268: extends Composer<_$AppDatabase, $ConteosFisicosTable> {
+lib/core/database/app_database.g.dart:52313: extends Composer<_$AppDatabase, $ConteosFisicosTable> {
+lib/core/database/app_database.g.dart:52358: extends Composer<_$AppDatabase, $ConteosFisicosTable> {
+lib/core/database/app_database.g.dart:52399: _$AppDatabase,
+lib/core/database/app_database.g.dart:52409: BaseReferences<_$AppDatabase, $ConteosFisicosTable, ConteosFisico>,
+lib/core/database/app_database.g.dart:52415: _$AppDatabase db,
+lib/core/database/app_database.g.dart:52473: _$AppDatabase,
+lib/core/database/app_database.g.dart:52483: BaseReferences<_$AppDatabase, $ConteosFisicosTable, ConteosFisico>,
+lib/core/database/app_database.g.dart:52516: extends Composer<_$AppDatabase, $DiferenciasConteoTable> {
+lib/core/database/app_database.g.dart:52576: extends Composer<_$AppDatabase, $DiferenciasConteoTable> {
+lib/core/database/app_database.g.dart:52636: extends Composer<_$AppDatabase, $DiferenciasConteoTable> {
+lib/core/database/app_database.g.dart:52690: _$AppDatabase,
+lib/core/database/app_database.g.dart:52701: _$AppDatabase,
+lib/core/database/app_database.g.dart:52710: _$AppDatabase db,
+lib/core/database/app_database.g.dart:52783: _$AppDatabase,
+lib/core/database/app_database.g.dart:52794: _$AppDatabase,
+lib/core/database/app_database.g.dart:52822: extends Composer<_$AppDatabase, $ExistenciasTableTable> {
+lib/core/database/app_database.g.dart:52862: extends Composer<_$AppDatabase, $ExistenciasTableTable> {
+lib/core/database/app_database.g.dart:52902: extends Composer<_$AppDatabase, $ExistenciasTableTable> {
+lib/core/database/app_database.g.dart:52940: _$AppDatabase,
+lib/core/database/app_database.g.dart:52951: _$AppDatabase,
+lib/core/database/app_database.g.dart:52960: _$AppDatabase db,
+lib/core/database/app_database.g.dart:53014: _$AppDatabase,
+lib/core/database/app_database.g.dart:53024: BaseReferences<_$AppDatabase, $ExistenciasTableTable, ExistenciaData>,
+lib/core/database/app_database.g.dart:53073: _$AppDatabase,
+lib/core/database/app_database.g.dart:53084: _cuentasPagarTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:53108: _pagosProveedorTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:53132: _comprasTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+lib/core/database/app_database.g.dart:53154: extends Composer<_$AppDatabase, $ProveedoresTableTable> {
+lib/core/database/app_database.g.dart:53324: extends Composer<_$AppDatabase, $ProveedoresTableTable> {
+lib/core/database/app_database.g.dart:53419: extends Composer<_$AppDatabase, $ProveedoresTableTable> {
+lib/core/database/app_database.g.dart:53573: _$AppDatabase,
+lib/core/database/app_database.g.dart:53590: _$AppDatabase db,
+lib/core/database/app_database.g.dart:53775: _$AppDatabase,
+lib/core/database/app_database.g.dart:53825: extends Composer<_$AppDatabase, $UsuariosTableTable> {
+lib/core/database/app_database.g.dart:53900: extends Composer<_$AppDatabase, $UsuariosTableTable> {
+lib/core/database/app_database.g.dart:53975: extends Composer<_$AppDatabase, $UsuariosTableTable> {
+lib/core/database/app_database.g.dart:54038: _$AppDatabase,
+lib/core/database/app_database.g.dart:54048: BaseReferences<_$AppDatabase, $UsuariosTableTable, UsuarioData>,
+lib/core/database/app_database.g.dart:54053: $$UsuariosTableTableTableManager(_$AppDatabase db, $UsuariosTableTable table)
+lib/core/database/app_database.g.dart:54134: _$AppDatabase,
+lib/core/database/app_database.g.dart:54144: BaseReferences<_$AppDatabase, $UsuariosTableTable, UsuarioData>,
+lib/core/database/app_database.g.dart:54217: extends BaseReferences<_$AppDatabase, $VentasTableTable, VentasTableData> {
+lib/core/database/app_database.g.dart:54221: _ventasDetalleTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:54245: _cotizacionesTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:54269: _apartadosTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+lib/core/database/app_database.g.dart:54290: _devolucionesTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:54314: _cuentasCobrarTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:54341: _solicitudesCreditoTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:54367: extends Composer<_$AppDatabase, $VentasTableTable> {
+lib/core/database/app_database.g.dart:54678: extends Composer<_$AppDatabase, $VentasTableTable> {
+lib/core/database/app_database.g.dart:54838: extends Composer<_$AppDatabase, $VentasTableTable> {
+lib/core/database/app_database.g.dart:55140: _$AppDatabase,
+lib/core/database/app_database.g.dart:55159: $$VentasTableTableTableManager(_$AppDatabase db, $VentasTableTable table)
+lib/core/database/app_database.g.dart:55464: _$AppDatabase,
+lib/core/database/app_database.g.dart:55509: _$AppDatabase,
+lib/core/database/app_database.g.dart:55519: static $VentasTableTable _ventaIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:55538: static $ProductosTableTable _productoIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:55562: extends Composer<_$AppDatabase, $VentasDetalleTableTable> {
+lib/core/database/app_database.g.dart:55648: extends Composer<_$AppDatabase, $VentasDetalleTableTable> {
+lib/core/database/app_database.g.dart:55734: extends Composer<_$AppDatabase, $VentasDetalleTableTable> {
+lib/core/database/app_database.g.dart:55814: _$AppDatabase,
+lib/core/database/app_database.g.dart:55827: _$AppDatabase db,
+lib/core/database/app_database.g.dart:55896: T extends TableManagerState<
+lib/core/database/app_database.g.dart:55954: _$AppDatabase,
+lib/core/database/app_database.g.dart:55997: BaseReferences<_$AppDatabase, $CotizacionesTableTable, CotizacionData> {
+lib/core/database/app_database.g.dart:56004: static $ClientesTableTable _clienteIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:56026: static $VentasTableTable _ventaConvertidaIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:56052: _cotizacionesDetalleTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:56078: extends Composer<_$AppDatabase, $CotizacionesTableTable> {
+lib/core/database/app_database.g.dart:56207: extends Composer<_$AppDatabase, $CotizacionesTableTable> {
+lib/core/database/app_database.g.dart:56308: extends Composer<_$AppDatabase, $CotizacionesTableTable> {
+lib/core/database/app_database.g.dart:56432: _$AppDatabase,
+lib/core/database/app_database.g.dart:56449: _$AppDatabase db,
+lib/core/database/app_database.g.dart:56538: T extends TableManagerState<
+lib/core/database/app_database.g.dart:56618: _$AppDatabase,
+lib/core/database/app_database.g.dart:56658: _$AppDatabase,
+lib/core/database/app_database.g.dart:56668: static $CotizacionesTableTable _cotizacionIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:56690: static $ProductosTableTable _productoIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:56714: extends Composer<_$AppDatabase, $CotizacionesDetalleTableTable> {
+lib/core/database/app_database.g.dart:56795: extends Composer<_$AppDatabase, $CotizacionesDetalleTableTable> {
+lib/core/database/app_database.g.dart:56876: extends Composer<_$AppDatabase, $CotizacionesDetalleTableTable> {
+lib/core/database/app_database.g.dart:56954: _$AppDatabase,
+lib/core/database/app_database.g.dart:56967: _$AppDatabase db,
+lib/core/database/app_database.g.dart:57038: T extends TableManagerState<
+lib/core/database/app_database.g.dart:57096: _$AppDatabase,
+lib/core/database/app_database.g.dart:57134: extends BaseReferences<_$AppDatabase, $ApartadosTableTable, ApartadoData> {
+lib/core/database/app_database.g.dart:57141: static $ClientesTableTable _clienteIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:57160: static $VentasTableTable _ventaConvertidaIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:57186: _apartadosDetalleTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:57212: extends Composer<_$AppDatabase, $ApartadosTableTable> {
+lib/core/database/app_database.g.dart:57330: extends Composer<_$AppDatabase, $ApartadosTableTable> {
+lib/core/database/app_database.g.dart:57421: extends Composer<_$AppDatabase, $ApartadosTableTable> {
+lib/core/database/app_database.g.dart:57536: _$AppDatabase,
+lib/core/database/app_database.g.dart:57553: _$AppDatabase db,
+lib/core/database/app_database.g.dart:57630: T extends TableManagerState<
+lib/core/database/app_database.g.dart:57710: _$AppDatabase,
+lib/core/database/app_database.g.dart:57748: _$AppDatabase,
+lib/core/database/app_database.g.dart:57758: static $ApartadosTableTable _apartadoIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:57780: static $ProductosTableTable _productoIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:57804: extends Composer<_$AppDatabase, $ApartadosDetalleTableTable> {
+lib/core/database/app_database.g.dart:57880: extends Composer<_$AppDatabase, $ApartadosDetalleTableTable> {
+lib/core/database/app_database.g.dart:57956: extends Composer<_$AppDatabase, $ApartadosDetalleTableTable> {
+lib/core/database/app_database.g.dart:58028: _$AppDatabase,
+lib/core/database/app_database.g.dart:58041: _$AppDatabase db,
+lib/core/database/app_database.g.dart:58108: T extends TableManagerState<
+lib/core/database/app_database.g.dart:58166: _$AppDatabase,
+lib/core/database/app_database.g.dart:58205: BaseReferences<_$AppDatabase, $DevolucionesTableTable, DevolucionData> {
+lib/core/database/app_database.g.dart:58212: static $VentasTableTable _ventaIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:58235: _devolucionesDetalleTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:58261: extends Composer<_$AppDatabase, $DevolucionesTableTable> {
+lib/core/database/app_database.g.dart:58363: extends Composer<_$AppDatabase, $DevolucionesTableTable> {
+lib/core/database/app_database.g.dart:58436: extends Composer<_$AppDatabase, $DevolucionesTableTable> {
+lib/core/database/app_database.g.dart:58528: _$AppDatabase,
+lib/core/database/app_database.g.dart:58544: _$AppDatabase db,
+lib/core/database/app_database.g.dart:58621: T extends TableManagerState<
+lib/core/database/app_database.g.dart:58686: _$AppDatabase,
+lib/core/database/app_database.g.dart:58722: _$AppDatabase,
+lib/core/database/app_database.g.dart:58732: static $DevolucionesTableTable _devolucionIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:58754: static $ProductosTableTable _productoIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:58778: extends Composer<_$AppDatabase, $DevolucionesDetalleTableTable> {
+lib/core/database/app_database.g.dart:58859: extends Composer<_$AppDatabase, $DevolucionesDetalleTableTable> {
+lib/core/database/app_database.g.dart:58940: extends Composer<_$AppDatabase, $DevolucionesDetalleTableTable> {
+lib/core/database/app_database.g.dart:59018: _$AppDatabase,
+lib/core/database/app_database.g.dart:59031: _$AppDatabase db,
+lib/core/database/app_database.g.dart:59102: T extends TableManagerState<
+lib/core/database/app_database.g.dart:59160: _$AppDatabase,
+lib/core/database/app_database.g.dart:59204: _$AppDatabase,
+lib/core/database/app_database.g.dart:59214: static $ClientesTableTable _clienteIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:59236: static $VentasTableTable _ventaIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:59259: _prontoPagoAcuerdosTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:59284: _cobrosTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+lib/core/database/app_database.g.dart:59305: _cuotasCuentaTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:59330: extends Composer<_$AppDatabase, $CuentasCobrarTableTable> {
+lib/core/database/app_database.g.dart:59508: extends Composer<_$AppDatabase, $CuentasCobrarTableTable> {
+lib/core/database/app_database.g.dart:59609: extends Composer<_$AppDatabase, $CuentasCobrarTableTable> {
+lib/core/database/app_database.g.dart:59786: _$AppDatabase,
+lib/core/database/app_database.g.dart:59805: _$AppDatabase db,
+lib/core/database/app_database.g.dart:59897: T extends TableManagerState<
+lib/core/database/app_database.g.dart:60019: _$AppDatabase,
+lib/core/database/app_database.g.dart:60065: extends Composer<_$AppDatabase, $ParametrosCreditoTableTable> {
+lib/core/database/app_database.g.dart:60125: extends Composer<_$AppDatabase, $ParametrosCreditoTableTable> {
+lib/core/database/app_database.g.dart:60185: extends Composer<_$AppDatabase, $ParametrosCreditoTableTable> {
+lib/core/database/app_database.g.dart:60245: _$AppDatabase,
+lib/core/database/app_database.g.dart:60256: _$AppDatabase,
+lib/core/database/app_database.g.dart:60265: _$AppDatabase db,
+lib/core/database/app_database.g.dart:60344: _$AppDatabase,
+lib/core/database/app_database.g.dart:60355: _$AppDatabase,
+lib/core/database/app_database.g.dart:60421: _$AppDatabase,
+lib/core/database/app_database.g.dart:60431: static $VentasTableTable _ventaIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:60457: _referenciasCreditoTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:60483: extends Composer<_$AppDatabase, $SolicitudesCreditoTableTable> {
+lib/core/database/app_database.g.dart:60657: extends Composer<_$AppDatabase, $SolicitudesCreditoTableTable> {
+lib/core/database/app_database.g.dart:60805: extends Composer<_$AppDatabase, $SolicitudesCreditoTableTable> {
+lib/core/database/app_database.g.dart:60958: _$AppDatabase,
+lib/core/database/app_database.g.dart:60974: _$AppDatabase db,
+lib/core/database/app_database.g.dart:61116: T extends TableManagerState<
+lib/core/database/app_database.g.dart:61182: _$AppDatabase,
+lib/core/database/app_database.g.dart:61218: _$AppDatabase,
+lib/core/database/app_database.g.dart:61228: static $SolicitudesCreditoTableTable _solicitudIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:61252: extends Composer<_$AppDatabase, $ReferenciasCreditoTableTable> {
+lib/core/database/app_database.g.dart:61316: extends Composer<_$AppDatabase, $ReferenciasCreditoTableTable> {
+lib/core/database/app_database.g.dart:61380: extends Composer<_$AppDatabase, $ReferenciasCreditoTableTable> {
+lib/core/database/app_database.g.dart:61434: _$AppDatabase,
+lib/core/database/app_database.g.dart:61447: _$AppDatabase db,
+lib/core/database/app_database.g.dart:61518: T extends TableManagerState<
+lib/core/database/app_database.g.dart:61561: _$AppDatabase,
+lib/core/database/app_database.g.dart:61611: _$AppDatabase,
+lib/core/database/app_database.g.dart:61621: static $CuentasCobrarTableTable _cuentaIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:61645: extends Composer<_$AppDatabase, $ProntoPagoAcuerdosTableTable> {
+lib/core/database/app_database.g.dart:61743: extends Composer<_$AppDatabase, $ProntoPagoAcuerdosTableTable> {
+lib/core/database/app_database.g.dart:61841: extends Composer<_$AppDatabase, $ProntoPagoAcuerdosTableTable> {
+lib/core/database/app_database.g.dart:61932: _$AppDatabase,
+lib/core/database/app_database.g.dart:61945: _$AppDatabase db,
+lib/core/database/app_database.g.dart:62044: T extends TableManagerState<
+lib/core/database/app_database.g.dart:62087: _$AppDatabase,
+lib/core/database/app_database.g.dart:62121: extends BaseReferences<_$AppDatabase, $CobrosTableTable, CobroData> {
+lib/core/database/app_database.g.dart:62124: static $CuentasCobrarTableTable _cuentaCobrarIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:62148: extends Composer<_$AppDatabase, $CobrosTableTable> {
+lib/core/database/app_database.g.dart:62212: extends Composer<_$AppDatabase, $CobrosTableTable> {
+lib/core/database/app_database.g.dart:62275: extends Composer<_$AppDatabase, $CobrosTableTable> {
+lib/core/database/app_database.g.dart:62335: _$AppDatabase,
+lib/core/database/app_database.g.dart:62347: $$CobrosTableTableTableManager(_$AppDatabase db, $CobrosTableTable table)
+lib/core/database/app_database.g.dart:62408: T extends TableManagerState<
+lib/core/database/app_database.g.dart:62449: _$AppDatabase,
+lib/core/database/app_database.g.dart:62491: _$AppDatabase,
+lib/core/database/app_database.g.dart:62501: static $CuentasCobrarTableTable _cuentaCobrarIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:62525: extends Composer<_$AppDatabase, $CuotasCuentaTableTable> {
+lib/core/database/app_database.g.dart:62603: extends Composer<_$AppDatabase, $CuotasCuentaTableTable> {
+lib/core/database/app_database.g.dart:62681: extends Composer<_$AppDatabase, $CuotasCuentaTableTable> {
+lib/core/database/app_database.g.dart:62752: _$AppDatabase,
+lib/core/database/app_database.g.dart:62765: _$AppDatabase db,
+lib/core/database/app_database.g.dart:62842: T extends TableManagerState<
+lib/core/database/app_database.g.dart:62885: _$AppDatabase,
+lib/core/database/app_database.g.dart:62923: _$AppDatabase,
+lib/core/database/app_database.g.dart:62933: static $ProveedoresTableTable _proveedorIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:62956: _pagosProveedorTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:62981: extends Composer<_$AppDatabase, $CuentasPagarTableTable> {
+lib/core/database/app_database.g.dart:63076: extends Composer<_$AppDatabase, $CuentasPagarTableTable> {
+lib/core/database/app_database.g.dart:63144: extends Composer<_$AppDatabase, $CuentasPagarTableTable> {
+lib/core/database/app_database.g.dart:63230: _$AppDatabase,
+lib/core/database/app_database.g.dart:63246: _$AppDatabase db,
+lib/core/database/app_database.g.dart:63318: T extends TableManagerState<
+lib/core/database/app_database.g.dart:63383: _$AppDatabase,
+lib/core/database/app_database.g.dart:63421: _$AppDatabase,
+lib/core/database/app_database.g.dart:63431: static $CuentasPagarTableTable _cuentaPagarIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:63453: static $ProveedoresTableTable _proveedorIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:63477: extends Composer<_$AppDatabase, $PagosProveedorTableTable> {
+lib/core/database/app_database.g.dart:63563: extends Composer<_$AppDatabase, $PagosProveedorTableTable> {
+lib/core/database/app_database.g.dart:63649: extends Composer<_$AppDatabase, $PagosProveedorTableTable> {
+lib/core/database/app_database.g.dart:63728: _$AppDatabase,
+lib/core/database/app_database.g.dart:63741: _$AppDatabase db,
+lib/core/database/app_database.g.dart:63814: T extends TableManagerState<
+lib/core/database/app_database.g.dart:63872: _$AppDatabase,
+lib/core/database/app_database.g.dart:63910: extends Composer<_$AppDatabase, $DescuentosTableTable> {
+lib/core/database/app_database.g.dart:63968: extends Composer<_$AppDatabase, $DescuentosTableTable> {
+lib/core/database/app_database.g.dart:64023: extends Composer<_$AppDatabase, $DescuentosTableTable> {
+lib/core/database/app_database.g.dart:64068: _$AppDatabase,
+lib/core/database/app_database.g.dart:64078: BaseReferences<_$AppDatabase, $DescuentosTableTable, DescuentoData>,
+lib/core/database/app_database.g.dart:64084: _$AppDatabase db,
+lib/core/database/app_database.g.dart:64150: _$AppDatabase,
+lib/core/database/app_database.g.dart:64160: BaseReferences<_$AppDatabase, $DescuentosTableTable, DescuentoData>,
+lib/core/database/app_database.g.dart:64189: extends BaseReferences<_$AppDatabase, $OfertasTableTable, OfertaData> {
+lib/core/database/app_database.g.dart:64192: static $ProductosTableTable _productoIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:64213: extends Composer<_$AppDatabase, $OfertasTableTable> {
+lib/core/database/app_database.g.dart:64282: extends Composer<_$AppDatabase, $OfertasTableTable> {
+lib/core/database/app_database.g.dart:64350: extends Composer<_$AppDatabase, $OfertasTableTable> {
+lib/core/database/app_database.g.dart:64414: _$AppDatabase,
+lib/core/database/app_database.g.dart:64426: $$OfertasTableTableTableManager(_$AppDatabase db, $OfertasTableTable table)
+lib/core/database/app_database.g.dart:64491: T extends TableManagerState<
+lib/core/database/app_database.g.dart:64532: _$AppDatabase,
+lib/core/database/app_database.g.dart:64572: _$AppDatabase,
+lib/core/database/app_database.g.dart:64582: static $ProductosTableTable _productoIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:64606: extends Composer<_$AppDatabase, $KardexComercialTableTable> {
+lib/core/database/app_database.g.dart:64685: extends Composer<_$AppDatabase, $KardexComercialTableTable> {
+lib/core/database/app_database.g.dart:64758: extends Composer<_$AppDatabase, $KardexComercialTableTable> {
+lib/core/database/app_database.g.dart:64829: _$AppDatabase,
+lib/core/database/app_database.g.dart:64842: _$AppDatabase db,
+lib/core/database/app_database.g.dart:64919: T extends TableManagerState<
+lib/core/database/app_database.g.dart:64962: _$AppDatabase,
+lib/core/database/app_database.g.dart:65002: extends Composer<_$AppDatabase, $CajaMovimientosTableTable> {
+lib/core/database/app_database.g.dart:65065: extends Composer<_$AppDatabase, $CajaMovimientosTableTable> {
+lib/core/database/app_database.g.dart:65125: extends Composer<_$AppDatabase, $CajaMovimientosTableTable> {
+lib/core/database/app_database.g.dart:65176: _$AppDatabase,
+lib/core/database/app_database.g.dart:65187: _$AppDatabase,
+lib/core/database/app_database.g.dart:65196: _$AppDatabase db,
+lib/core/database/app_database.g.dart:65272: _$AppDatabase,
+lib/core/database/app_database.g.dart:65283: _$AppDatabase,
+lib/core/database/app_database.g.dart:65321: extends Composer<_$AppDatabase, $CajaSesionesTableTable> {
+lib/core/database/app_database.g.dart:65386: extends Composer<_$AppDatabase, $CajaSesionesTableTable> {
+lib/core/database/app_database.g.dart:65451: extends Composer<_$AppDatabase, $CajaSesionesTableTable> {
+lib/core/database/app_database.g.dart:65510: _$AppDatabase,
+lib/core/database/app_database.g.dart:65521: _$AppDatabase,
+lib/core/database/app_database.g.dart:65530: _$AppDatabase db,
+lib/core/database/app_database.g.dart:65607: _$AppDatabase,
+lib/core/database/app_database.g.dart:65617: BaseReferences<_$AppDatabase, $CajaSesionesTableTable, CajaSesionData>,
+lib/core/database/app_database.g.dart:65679: BaseReferences<_$AppDatabase, $ComprasTableTable, ComprasTableData> {
+lib/core/database/app_database.g.dart:65682: static $ProveedoresTableTable _proveedorIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:65706: extends Composer<_$AppDatabase, $ComprasTableTable> {
+lib/core/database/app_database.g.dart:65855: extends Composer<_$AppDatabase, $ComprasTableTable> {
+lib/core/database/app_database.g.dart:66003: extends Composer<_$AppDatabase, $ComprasTableTable> {
+lib/core/database/app_database.g.dart:66139: _$AppDatabase,
+lib/core/database/app_database.g.dart:66151: $$ComprasTableTableTableManager(_$AppDatabase db, $ComprasTableTable table)
+lib/core/database/app_database.g.dart:66280: T extends TableManagerState<
+lib/core/database/app_database.g.dart:66321: _$AppDatabase,
+lib/core/database/app_database.g.dart:66359: extends Composer<_$AppDatabase, $GastosTableTable> {
+lib/core/database/app_database.g.dart:66414: extends Composer<_$AppDatabase, $GastosTableTable> {
+lib/core/database/app_database.g.dart:66469: extends Composer<_$AppDatabase, $GastosTableTable> {
+lib/core/database/app_database.g.dart:66512: _$AppDatabase,
+lib/core/database/app_database.g.dart:66522: BaseReferences<_$AppDatabase, $GastosTableTable, GastosTableData>,
+lib/core/database/app_database.g.dart:66527: $$GastosTableTableTableManager(_$AppDatabase db, $GastosTableTable table)
+lib/core/database/app_database.g.dart:66592: _$AppDatabase,
+lib/core/database/app_database.g.dart:66602: BaseReferences<_$AppDatabase, $GastosTableTable, GastosTableData>,
+lib/core/database/app_database.g.dart:66635: extends Composer<_$AppDatabase, $EcfeConfigTableTable> {
+lib/core/database/app_database.g.dart:66695: extends Composer<_$AppDatabase, $EcfeConfigTableTable> {
+lib/core/database/app_database.g.dart:66755: extends Composer<_$AppDatabase, $EcfeConfigTableTable> {
+lib/core/database/app_database.g.dart:66811: _$AppDatabase,
+lib/core/database/app_database.g.dart:66822: _$AppDatabase,
+lib/core/database/app_database.g.dart:66831: _$AppDatabase db,
+lib/core/database/app_database.g.dart:66901: _$AppDatabase,
+lib/core/database/app_database.g.dart:66912: _$AppDatabase,
+lib/core/database/app_database.g.dart:66964: extends Composer<_$AppDatabase, $EcfeDocumentosTableTable> {
+lib/core/database/app_database.g.dart:67064: extends Composer<_$AppDatabase, $EcfeDocumentosTableTable> {
+lib/core/database/app_database.g.dart:67164: extends Composer<_$AppDatabase, $EcfeDocumentosTableTable> {
+lib/core/database/app_database.g.dart:67252: _$AppDatabase,
+lib/core/database/app_database.g.dart:67263: _$AppDatabase,
+lib/core/database/app_database.g.dart:67272: _$AppDatabase db,
+lib/core/database/app_database.g.dart:67380: _$AppDatabase,
+lib/core/database/app_database.g.dart:67391: _$AppDatabase,
+lib/core/database/app_database.g.dart:67419: extends Composer<_$AppDatabase, $EcfeEventosTableTable> {
+lib/core/database/app_database.g.dart:67459: extends Composer<_$AppDatabase, $EcfeEventosTableTable> {
+lib/core/database/app_database.g.dart:67499: extends Composer<_$AppDatabase, $EcfeEventosTableTable> {
+lib/core/database/app_database.g.dart:67531: _$AppDatabase,
+lib/core/database/app_database.g.dart:67542: _$AppDatabase,
+lib/core/database/app_database.g.dart:67551: _$AppDatabase db,
+lib/core/database/app_database.g.dart:67605: _$AppDatabase,
+lib/core/database/app_database.g.dart:67616: _$AppDatabase,
+lib/core/database/app_database.g.dart:67646: extends Composer<_$AppDatabase, $EcfeSecuenciasTableTable> {
+lib/core/database/app_database.g.dart:67691: extends Composer<_$AppDatabase, $EcfeSecuenciasTableTable> {
+lib/core/database/app_database.g.dart:67736: extends Composer<_$AppDatabase, $EcfeSecuenciasTableTable> {
+lib/core/database/app_database.g.dart:67777: _$AppDatabase,
+lib/core/database/app_database.g.dart:67788: _$AppDatabase,
+lib/core/database/app_database.g.dart:67797: _$AppDatabase db,
+lib/core/database/app_database.g.dart:67861: _$AppDatabase,
+lib/core/database/app_database.g.dart:67872: _$AppDatabase,
+lib/core/database/app_database.g.dart:67912: extends Composer<_$AppDatabase, $EcfeSpecVersionTableTable> {
+lib/core/database/app_database.g.dart:67982: extends Composer<_$AppDatabase, $EcfeSpecVersionTableTable> {
+lib/core/database/app_database.g.dart:68052: extends Composer<_$AppDatabase, $EcfeSpecVersionTableTable> {
+lib/core/database/app_database.g.dart:68114: _$AppDatabase,
+lib/core/database/app_database.g.dart:68125: _$AppDatabase,
+lib/core/database/app_database.g.dart:68134: _$AppDatabase db,
+lib/core/database/app_database.g.dart:68218: _$AppDatabase,
+lib/core/database/app_database.g.dart:68229: _$AppDatabase,
+lib/core/database/app_database.g.dart:68281: extends Composer<_$AppDatabase, $DetalleCompraTableTable> {
+lib/core/database/app_database.g.dart:68376: extends Composer<_$AppDatabase, $DetalleCompraTableTable> {
+lib/core/database/app_database.g.dart:68471: extends Composer<_$AppDatabase, $DetalleCompraTableTable> {
+lib/core/database/app_database.g.dart:68562: _$AppDatabase,
+lib/core/database/app_database.g.dart:68573: _$AppDatabase,
+lib/core/database/app_database.g.dart:68582: _$AppDatabase db,
+lib/core/database/app_database.g.dart:68687: _$AppDatabase,
+lib/core/database/app_database.g.dart:68698: _$AppDatabase,
+lib/core/database/app_database.g.dart:68738: extends Composer<_$AppDatabase, $FiosTableTable> {
+lib/core/database/app_database.g.dart:68808: extends Composer<_$AppDatabase, $FiosTableTable> {
+lib/core/database/app_database.g.dart:68878: extends Composer<_$AppDatabase, $FiosTableTable> {
+lib/core/database/app_database.g.dart:68936: _$AppDatabase,
+lib/core/database/app_database.g.dart:68944: (FioData, BaseReferences<_$AppDatabase, $FiosTableTable, FioData>),
+lib/core/database/app_database.g.dart:68948: $$FiosTableTableTableManager(_$AppDatabase db, $FiosTableTable table)
+lib/core/database/app_database.g.dart:69025: _$AppDatabase,
+lib/core/database/app_database.g.dart:69033: (FioData, BaseReferences<_$AppDatabase, $FiosTableTable, FioData>),
+lib/core/database/app_database.g.dart:69065: extends Composer<_$AppDatabase, $AlmacenesTableTable> {
+lib/core/database/app_database.g.dart:69125: extends Composer<_$AppDatabase, $AlmacenesTableTable> {
+lib/core/database/app_database.g.dart:69185: extends Composer<_$AppDatabase, $AlmacenesTableTable> {
+lib/core/database/app_database.g.dart:69231: _$AppDatabase,
+lib/core/database/app_database.g.dart:69241: BaseReferences<_$AppDatabase, $AlmacenesTableTable, AlmacenData>,
+lib/core/database/app_database.g.dart:69247: _$AppDatabase db,
+lib/core/database/app_database.g.dart:69317: _$AppDatabase,
+lib/core/database/app_database.g.dart:69327: BaseReferences<_$AppDatabase, $AlmacenesTableTable, AlmacenData>,
+lib/core/database/app_database.g.dart:69348: extends Composer<_$AppDatabase, $StockAlmacenTableTable> {
+lib/core/database/app_database.g.dart:69378: extends Composer<_$AppDatabase, $StockAlmacenTableTable> {
+lib/core/database/app_database.g.dart:69408: extends Composer<_$AppDatabase, $StockAlmacenTableTable> {
+lib/core/database/app_database.g.dart:69434: _$AppDatabase,
+lib/core/database/app_database.g.dart:69445: _$AppDatabase,
+lib/core/database/app_database.g.dart:69454: _$AppDatabase db,
+lib/core/database/app_database.g.dart:69503: _$AppDatabase,
+lib/core/database/app_database.g.dart:69514: _$AppDatabase,
+lib/core/database/app_database.g.dart:69546: extends Composer<_$AppDatabase, $TransferenciasTableTable> {
+lib/core/database/app_database.g.dart:69596: extends Composer<_$AppDatabase, $TransferenciasTableTable> {
+lib/core/database/app_database.g.dart:69646: extends Composer<_$AppDatabase, $TransferenciasTableTable> {
+lib/core/database/app_database.g.dart:69688: _$AppDatabase,
+lib/core/database/app_database.g.dart:69699: _$AppDatabase,
+lib/core/database/app_database.g.dart:69708: _$AppDatabase db,
+lib/core/database/app_database.g.dart:69776: _$AppDatabase,
+lib/core/database/app_database.g.dart:69787: _$AppDatabase,
+lib/core/database/app_database.g.dart:69821: extends Composer<_$AppDatabase, $PresentacionesTableTable> {
+lib/core/database/app_database.g.dart:69876: extends Composer<_$AppDatabase, $PresentacionesTableTable> {
+lib/core/database/app_database.g.dart:69931: extends Composer<_$AppDatabase, $PresentacionesTableTable> {
+lib/core/database/app_database.g.dart:69978: _$AppDatabase,
+lib/core/database/app_database.g.dart:69989: _$AppDatabase,
+lib/core/database/app_database.g.dart:69998: _$AppDatabase db,
+lib/core/database/app_database.g.dart:70070: _$AppDatabase,
+lib/core/database/app_database.g.dart:70081: _$AppDatabase,
+lib/core/database/app_database.g.dart:70119: extends Composer<_$AppDatabase, $ImpuestosTableTable> {
+lib/core/database/app_database.g.dart:70184: extends Composer<_$AppDatabase, $ImpuestosTableTable> {
+lib/core/database/app_database.g.dart:70249: extends Composer<_$AppDatabase, $ImpuestosTableTable> {
+lib/core/database/app_database.g.dart:70300: _$AppDatabase,
+lib/core/database/app_database.g.dart:70310: BaseReferences<_$AppDatabase, $ImpuestosTableTable, ImpuestoData>,
+lib/core/database/app_database.g.dart:70316: _$AppDatabase db,
+lib/core/database/app_database.g.dart:70390: _$AppDatabase,
+lib/core/database/app_database.g.dart:70400: BaseReferences<_$AppDatabase, $ImpuestosTableTable, ImpuestoData>,
+lib/core/database/app_database.g.dart:70447: extends Composer<_$AppDatabase, $EmpleadosTableTable> {
+lib/core/database/app_database.g.dart:70542: extends Composer<_$AppDatabase, $EmpleadosTableTable> {
+lib/core/database/app_database.g.dart:70637: extends Composer<_$AppDatabase, $EmpleadosTableTable> {
+lib/core/database/app_database.g.dart:70710: _$AppDatabase,
+lib/core/database/app_database.g.dart:70720: BaseReferences<_$AppDatabase, $EmpleadosTableTable, EmpleadoData>,
+lib/core/database/app_database.g.dart:70726: _$AppDatabase db,
+lib/core/database/app_database.g.dart:70824: _$AppDatabase,
+lib/core/database/app_database.g.dart:70834: BaseReferences<_$AppDatabase, $EmpleadosTableTable, EmpleadoData>,
+lib/core/database/app_database.g.dart:70877: extends Composer<_$AppDatabase, $PlanillasTableTable> {
+lib/core/database/app_database.g.dart:70962: extends Composer<_$AppDatabase, $PlanillasTableTable> {
+lib/core/database/app_database.g.dart:71047: extends Composer<_$AppDatabase, $PlanillasTableTable> {
+lib/core/database/app_database.g.dart:71116: _$AppDatabase,
+lib/core/database/app_database.g.dart:71126: BaseReferences<_$AppDatabase, $PlanillasTableTable, PlanillaData>,
+lib/core/database/app_database.g.dart:71132: _$AppDatabase db,
+lib/core/database/app_database.g.dart:71222: _$AppDatabase,
+lib/core/database/app_database.g.dart:71232: BaseReferences<_$AppDatabase, $PlanillasTableTable, PlanillaData>,
+lib/core/database/app_database.g.dart:71279: extends Composer<_$AppDatabase, $PlanillaLineasTableTable> {
+lib/core/database/app_database.g.dart:71374: extends Composer<_$AppDatabase, $PlanillaLineasTableTable> {
+lib/core/database/app_database.g.dart:71469: extends Composer<_$AppDatabase, $PlanillaLineasTableTable> {
+lib/core/database/app_database.g.dart:71550: _$AppDatabase,
+lib/core/database/app_database.g.dart:71561: _$AppDatabase,
+lib/core/database/app_database.g.dart:71570: _$AppDatabase db,
+lib/core/database/app_database.g.dart:71674: _$AppDatabase,
+lib/core/database/app_database.g.dart:71685: _$AppDatabase,
+lib/core/database/app_database.g.dart:71729: extends Composer<_$AppDatabase, $LiquidacionesTableTable> {
+lib/core/database/app_database.g.dart:71809: extends Composer<_$AppDatabase, $LiquidacionesTableTable> {
+lib/core/database/app_database.g.dart:71889: extends Composer<_$AppDatabase, $LiquidacionesTableTable> {
+lib/core/database/app_database.g.dart:71963: _$AppDatabase,
+lib/core/database/app_database.g.dart:71974: _$AppDatabase,
+lib/core/database/app_database.g.dart:71983: _$AppDatabase db,
+lib/core/database/app_database.g.dart:72072: _$AppDatabase,
+lib/core/database/app_database.g.dart:72083: _$AppDatabase,
+lib/core/database/app_database.g.dart:72123: _$AppDatabase,
+lib/core/database/app_database.g.dart:72137: _lineasAsientoTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:72162: extends Composer<_$AppDatabase, $PlanCuentasTableTable> {
+lib/core/database/app_database.g.dart:72253: extends Composer<_$AppDatabase, $PlanCuentasTableTable> {
+lib/core/database/app_database.g.dart:72318: extends Composer<_$AppDatabase, $PlanCuentasTableTable> {
+lib/core/database/app_database.g.dart:72395: _$AppDatabase,
+lib/core/database/app_database.g.dart:72408: _$AppDatabase db,
+lib/core/database/app_database.g.dart:72518: _$AppDatabase,
+lib/core/database/app_database.g.dart:72561: BaseReferences<_$AppDatabase, $AsientosTableTable, AsientosTableData> {
+lib/core/database/app_database.g.dart:72572: _lineasAsientoTableRefsTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:72597: extends Composer<_$AppDatabase, $AsientosTableTable> {
+lib/core/database/app_database.g.dart:72688: extends Composer<_$AppDatabase, $AsientosTableTable> {
+lib/core/database/app_database.g.dart:72753: extends Composer<_$AppDatabase, $AsientosTableTable> {
+lib/core/database/app_database.g.dart:72836: _$AppDatabase,
+lib/core/database/app_database.g.dart:72848: $$AsientosTableTableTableManager(_$AppDatabase db, $AsientosTableTable table)
+lib/core/database/app_database.g.dart:72957: _$AppDatabase,
+lib/core/database/app_database.g.dart:72991: _$AppDatabase,
+lib/core/database/app_database.g.dart:73001: static $AsientosTableTable _asientoIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:73023: static $PlanCuentasTableTable _cuentaIdTable(_$AppDatabase db) =>
+lib/core/database/app_database.g.dart:73047: extends Composer<_$AppDatabase, $LineasAsientoTableTable> {
+lib/core/database/app_database.g.dart:73123: extends Composer<_$AppDatabase, $LineasAsientoTableTable> {
+lib/core/database/app_database.g.dart:73199: extends Composer<_$AppDatabase, $LineasAsientoTableTable> {
+lib/core/database/app_database.g.dart:73273: _$AppDatabase,
+lib/core/database/app_database.g.dart:73286: _$AppDatabase db,
+lib/core/database/app_database.g.dart:73347: T extends TableManagerState<
+lib/core/database/app_database.g.dart:73405: _$AppDatabase,
+lib/core/database/app_database.g.dart:73443: extends Composer<_$AppDatabase, $PeriodosFiscalesTableTable> {
+lib/core/database/app_database.g.dart:73499: extends Composer<_$AppDatabase, $PeriodosFiscalesTableTable> {
+lib/core/database/app_database.g.dart:73554: extends Composer<_$AppDatabase, $PeriodosFiscalesTableTable> {
+lib/core/database/app_database.g.dart:73599: _$AppDatabase,
+lib/core/database/app_database.g.dart:73610: _$AppDatabase,
+lib/core/database/app_database.g.dart:73619: _$AppDatabase db,
+lib/core/database/app_database.g.dart:73694: _$AppDatabase,
+lib/core/database/app_database.g.dart:73705: _$AppDatabase,
+lib/core/database/app_database.g.dart:73714: class $AppDatabaseManager {
+lib/core/database/app_database.g.dart:73715: final _$AppDatabase _db;
+lib/core/database/app_database.g.dart:73716: $AppDatabaseManager(this._db);
+lib/core/servicios_transversales/operaciones_entrada_service.dart:21: final AppDatabase db;
+lib/core/servicios_transversales/operaciones_salida_service.dart:21: final AppDatabase db;
+lib/core/services/bitacora_operaciones_service.dart:15: final AppDatabase _db;
+lib/core/services/sincronizacion_service.dart:38: DriftKardexDatasource(AppDatabase()),
+lib/core/auth/sesion_persistente.dart:39: static Future<UsuarioSesion?> restaurar(AppDatabase db) async {
+lib/core/database/schema/schema.dart:26: static MigrationStrategy create() {
+lib/core/database/schema/schema.dart:30: static MigrationStrategy migrate(int from, int to) {
+lib/core/contabilidad/data/dao/periodos_fiscales_table.dart:20: class PeriodosFiscalesTable extends Table {
+lib/core/contabilidad/data/dao/plan_cuentas_table.dart:20: class PlanCuentasTable extends Table {
+lib/core/contabilidad/data/dao/comprobantes_fiscales_table.dart:6: class ComprobantesFiscalesTable extends Table {
+lib/core/contabilidad/data/dao/cajas_contables_table.dart:6: class CajasContablesTable extends Table {
+lib/core/contabilidad/data/dao/asientos_table.dart:20: class AsientosTable extends Table {
+lib/core/contabilidad/data/dao/lineas_asiento_table.dart:5: class LineasAsientoTable extends Table {
+lib/core/contabilidad/data/repositories/asiento_repository_impl.dart:11: /// Repositorio plano sobre [AppDatabase]. Cabecera + líneas en una sola
+lib/core/contabilidad/data/repositories/asiento_repository_impl.dart:16: final AppDatabase _db;
+lib/core/contabilidad/data/repositories/plan_cuentas_repository_impl.dart:8: /// Estilo tomado de GastosRepository: AppDatabase inyectado por constructor,
+lib/core/contabilidad/data/repositories/plan_cuentas_repository_impl.dart:14: final AppDatabase _db;
+lib/core/contabilidad/data/repositories/periodo_fiscal_repository_impl.dart:10: final AppDatabase _db;
+lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:8: final AppDatabase _db;
+lib/core/sync/supabase/licencia_sync_policy.dart:6: static Future<bool> puedeSincronizarDatosOperativos(AppDatabase db) async {
+lib/core/sync/supabase/sync_engine.dart:25: final AppDatabase _db;
+lib/core/sync/supabase/usuario_sync.dart:10: final AppDatabase _db;
+lib/core/sync/supabase/licencia_sync.dart:12: final AppDatabase _db;
+lib/core/sync/supabase/dispositivo_sync.dart:15: final AppDatabase _db;
+lib/core/sync/supabase/sync_pull.dart:15: final AppDatabase _db;
+lib/core/sync/supabase/producto_sync.dart:10: final AppDatabase _db;
+lib/core/sync/supabase/compra_sync.dart:10: final AppDatabase _db;
+lib/core/sync/supabase/pedido_sync.dart:10: final AppDatabase _db;
+lib/core/sync/supabase/cliente_sync.dart:10: final AppDatabase _db;
+lib/core/sync/supabase/venta_sync.dart:10: final AppDatabase _db;
+lib/core/sync/supabase/fio_sync.dart:10: final AppDatabase _db;
+lib/core/sync/supabase/sync_scheduler.dart:13: final AppDatabase _db;
+lib/core/sync/supabase/caja_sync.dart:10: final AppDatabase _db;
+
+===== pubspec.yaml (lineas clave) =====
+    sqlite3: ^2.9.4
+    flutter_riverpod: ^2.6.1
+    riverpod: ^2.6.1
+    riverpod_annotation: ^2.4.0
+    go_router: ^14.6.2
+    drift: ^2.21.0
+    path_provider: ^2.1.6
+    json_annotation: ^4.9.0
+    shared_preferences: ^2.5.5
+    sqlite3_flutter_libs: 0.5.42
+    build_runner: ^2.4.15
+    drift_dev: ^2.21.0
+    riverpod_generator: ^2.5.1
+
+===== inyeccion de repositorios =====
+
+===== FILE lib/core/dependency_injection/viewmodel_injection.dart =====
+(bytes=205)
+   1|// Registro de ViewModels / Providers para la inyección de dependencias
+   2|class ViewModelInjection {
+   3|  static void register() {
+   4|    // Aquí se registrarán los ViewModels y estados de la aplicación
+   5|  }
+   6|}
+
+===== FILE lib/core/dependency_injection/repository_injection.dart.bak_175845 =====
+(bytes=5323)
+   1|import 'package:fiscogest_rd/core/contabilidad/domain/services/contabilidad_eventos_listener.dart';
+   2|import 'package:fiscogest_rd/core/database/app_database.dart';
+   3|import 'package:fiscogest_rd/features/almacenes/data/dao/stock_almacen_dao.dart';
+   4|import 'package:fiscogest_rd/features/comercial/data/dao/ventas_dao.dart';
+   5|import 'package:fiscogest_rd/features/comercial/data/dao/cuentas_cobrar_dao.dart';
+   6|import 'package:fiscogest_rd/features/ventas/data/repositories/ventas_repository_impl.dart';
+   7|import 'package:fiscogest_rd/features/ventas/data/services/venta_inventario_service_impl.dart';
+   8|import 'package:fiscogest_rd/features/ventas/domain/services/i_venta_inventario_service.dart';
+   9|import 'package:fiscogest_rd/features/apartados/data/repositories/apartado_repository_impl.dart';
+  10|import 'package:fiscogest_rd/features/devoluciones/data/repositories/devolucion_repository_impl.dart';
+  11|import 'package:fiscogest_rd/features/caja/data/repositories/caja_repository_impl.dart';
+  12|import 'package:fiscogest_rd/features/comercial/data/dao/apartados_dao.dart';
+  13|import 'package:fiscogest_rd/features/comercial/data/dao/devoluciones_dao.dart';
+  14|import 'package:fiscogest_rd/features/comercial/data/dao/caja_movimientos_dao.dart';
+  15|import 'package:fiscogest_rd/features/comercial/data/dao/caja_sesiones_dao.dart';
+  16|import 'package:fiscogest_rd/features/inventario/data/dao/productos_dao.dart';
+  17|import 'package:fiscogest_rd/features/comercial/data/dao/ofertas_dao.dart';
+  18|import 'package:fiscogest_rd/features/inventario/data/datasources/drift_kardex_datasource.dart';
+  19|import 'package:fiscogest_rd/features/inventario/data/repositories/kardex_repository_impl.dart';
+  20|import 'package:fiscogest_rd/features/inventario/data/services/inventario_service_impl.dart';
+  21|import 'package:fiscogest_rd/features/inventario/domain/interfaces/ikardex_repository.dart';
+  22|import 'package:fiscogest_rd/features/inventario/domain/services/i_inventario_service.dart';
+  23|import 'package:fiscogest_rd/features/comercial/domain/services/compra_eventos_listener.dart';
+  24|
+  25|class RepositoryInjection {
+  26|  RepositoryInjection._({
+  27|    required this.db,
+  28|    required this.ventasRepository,
+  29|    required this.apartadoRepository,
+  30|    required this.devolucionRepository,
+  31|    required this.cajaRepository,
+  32|    required this.kardexRepository,
+  33|    required this.inventarioService,
+  34|    required this.productosDao,
+  35|    required this.ventaInventarioService,
+  36|  });
+  37|
+  38|  static RepositoryInjection? _instance;
+  39|  static CompraEventosListener? _compraEventosListener;
+  40|  static ContabilidadEventosListener? _contabilidadEventosListener;
+  41|
+  42|  static RepositoryInjection get instance {
+  43|    if (_instance == null) {
+  44|      throw Exception('RepositoryInjection no inicializado');
+  45|    }
+  46|    return _instance!;
+  47|  }
+  48|
+  49|  final AppDatabase db;
+  50|  final VentasRepositoryImpl ventasRepository;
+  51|  final ApartadoRepositoryImpl apartadoRepository;
+  52|  final DevolucionRepositoryImpl devolucionRepository;
+  53|  final CajaRepositoryImpl cajaRepository;
+  54|  final IKardexRepository kardexRepository;
+  55|  final IInventarioService inventarioService;
+  56|  final ProductosDao productosDao;
+  57|  final IVentaInventarioService ventaInventarioService;
+  58|
+  59|  static Future<RepositoryInjection> initialize(AppDatabase db) async {
+  60|    final apartadosDao = ApartadosDao(db);
+  61|    final devolucionesDao = DevolucionesDao(db);
+  62|    final cajaMovimientosDao = CajaMovimientosDao(db);
+  63|    final cajaSesionesDao = CajaSesionesDao(db);
+  64|    final productosDao = ProductosDao(db);
+  65|    final kardexDatasource = DriftKardexDatasource(db);
+  66|    final kardexRepo = KardexRepositoryImpl(kardexDatasource);
+  67|    final inventarioService = InventarioServiceImpl(db);
+  68|    final ventasDao = VentasDao(db);
+  69|    final cuentasCobrarDao = CuentasCobrarDao(db);
+  70|    final ventasRepository = VentasRepositoryImpl(
+  71|      ventasDao,
+  72|      cuentasCobrarDao,
+  73|      productosDao,
+  74|      OfertasDao(db),
+  75|    );
+  76|    final stockAlmacenDaoInst = StockAlmacenDao(db);
+  77|    final ventaInventarioService = VentaInventarioServiceImpl(
+  78|      ventasRepository: ventasRepository,
+  79|      kardexRepository: kardexRepo,
+  80|      inventarioService: inventarioService,
+  81|      productosDao: productosDao,
+  82|      stockAlmacenDao: stockAlmacenDaoInst,
+  83|    );
+  84|    final apartadoRepository = ApartadoRepositoryImpl(
+  85|      apartadosDao: apartadosDao,
+  86|    );
+  87|    final devolucionRepository = DevolucionRepositoryImpl(
+  88|      devolucionesDao: devolucionesDao,
+  89|    );
+  90|    final cajaRepository = CajaRepositoryImpl(
+  91|      cajaMovimientosDao: cajaMovimientosDao,
+  92|      cajaSesionesDao: cajaSesionesDao,
+  93|    );
+  94|    _compraEventosListener = CompraEventosListener();
+  95|    _contabilidadEventosListener = ContabilidadEventosListener();
+  96|
+  97|    // ✅ Leemos las variables para eliminar advertencias de campos no usados
+  98|    assert(_compraEventosListener != null, 'Listener compras inicializado');
+  99|    assert(_contabilidadEventosListener != null, 'Listener contabilidad inicializado');
+ 100|
+ 101|    _instance = RepositoryInjection._(
+ 102|      db: db,
+ 103|      ventasRepository: ventasRepository,
+ 104|      apartadoRepository: apartadoRepository,
+ 105|      devolucionRepository: devolucionRepository,
+ 106|      cajaRepository: cajaRepository,
+ 107|      kardexRepository: kardexRepo,
+ 108|      inventarioService: inventarioService,
+ 109|      productosDao: productosDao,
+ 110|      ventaInventarioService: ventaInventarioService,
+ 111|    );
+ 112|    return _instance!;
+ 113|  }
+ 114|}
+
+===== FILE lib/core/dependency_injection/service_injection.dart =====
+(bytes=179)
+   1|// Registro de servicios para la inyección de dependencias
+   2|class ServiceInjection {
+   3|  static void register() {
+   4|    // Aquí se registrarán los servicios de la aplicación
+   5|  }
+   6|}
+
+===== FILE lib/core/dependency_injection/config_injection.dart =====
+(bytes=199)
+   1|// Registro de configuraciones para la inyección de dependencias
+   2|class ConfigInjection {
+   3|  static void register() {
+   4|    // Aquí se registrarán las configuraciones globales de la aplicación
+   5|  }
+   6|}
+
+===== FILE lib/core/dependency_injection/repository_injection.dart =====
+(bytes=8292)
+   1|import 'package:fiscogest_rd/features/licencias/domain/licencia_service.dart';
+   2|import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
+   3|import 'package:fiscogest_rd/core/contabilidad/data/repositories/asiento_repository_impl.dart';
+   4|import 'package:fiscogest_rd/core/contabilidad/data/repositories/plan_cuentas_repository_impl.dart';
+   5|import 'package:fiscogest_rd/core/contabilidad/domain/repositories/i_asiento_repository.dart';
+   6|import 'package:fiscogest_rd/core/contabilidad/domain/repositories/i_plan_cuentas_repository.dart';
+   7|import 'package:fiscogest_rd/core/contabilidad/domain/services/motor_partida_doble.dart';
+   8|import 'package:fiscogest_rd/core/contabilidad/data/repositories/periodo_fiscal_repository_impl.dart';
+   9|import 'package:fiscogest_rd/core/contabilidad/domain/repositories/i_periodo_fiscal_repository.dart';
+  10|import 'package:fiscogest_rd/core/contabilidad/domain/config/contabilidad_pais_config.dart';
+  11|import 'package:fiscogest_rd/core/contabilidad/domain/services/contabilidad_eventos_listener.dart';
+  12|import 'package:fiscogest_rd/core/database/app_database.dart';
+  13|import 'package:fiscogest_rd/features/almacenes/data/dao/stock_almacen_dao.dart';
+  14|import 'package:fiscogest_rd/features/comercial/data/dao/ventas_dao.dart';
+  15|import 'package:fiscogest_rd/features/comercial/data/dao/cuentas_cobrar_dao.dart';
+  16|import 'package:fiscogest_rd/features/ventas/data/repositories/ventas_repository_impl.dart';
+  17|import 'package:fiscogest_rd/features/ventas/data/services/venta_inventario_service_impl.dart';
+  18|import 'package:fiscogest_rd/features/ventas/domain/services/i_venta_inventario_service.dart';
+  19|import 'package:fiscogest_rd/features/apartados/data/repositories/apartado_repository_impl.dart';
+  20|import 'package:fiscogest_rd/features/devoluciones/data/repositories/devolucion_repository_impl.dart';
+  21|import 'package:fiscogest_rd/features/caja/data/repositories/caja_repository_impl.dart';
+  22|import 'package:fiscogest_rd/features/comercial/data/dao/apartados_dao.dart';
+  23|import 'package:fiscogest_rd/features/comercial/data/dao/devoluciones_dao.dart';
+  24|import 'package:fiscogest_rd/features/comercial/data/dao/caja_movimientos_dao.dart';
+  25|import 'package:fiscogest_rd/features/comercial/data/dao/caja_sesiones_dao.dart';
+  26|import 'package:fiscogest_rd/features/inventario/data/dao/productos_dao.dart';
+  27|import 'package:fiscogest_rd/features/comercial/data/dao/ofertas_dao.dart';
+  28|import 'package:fiscogest_rd/features/inventario/data/datasources/drift_kardex_datasource.dart';
+  29|import 'package:fiscogest_rd/features/inventario/data/repositories/kardex_repository_impl.dart';
+  30|import 'package:fiscogest_rd/features/inventario/data/services/inventario_service_impl.dart';
+  31|import 'package:fiscogest_rd/features/inventario/domain/interfaces/ikardex_repository.dart';
+  32|import 'package:fiscogest_rd/features/inventario/domain/services/i_inventario_service.dart';
+  33|import 'package:fiscogest_rd/core/contabilidad/data/seed/plan_cuentas_rd_seed.dart';
+  34|import 'package:fiscogest_rd/core/contabilidad/data/config/plantilla_json_loader.dart';
+  35|import 'package:fiscogest_rd/features/comercial/domain/services/compra_eventos_listener.dart';
+  36|
+  37|class RepositoryInjection {
+  38|  RepositoryInjection._({
+  39|    required this.db,
+  40|    required this.ventasRepository,
+  41|    required this.apartadoRepository,
+  42|    required this.devolucionRepository,
+  43|    required this.cajaRepository,
+  44|    required this.kardexRepository,
+  45|    required this.inventarioService,
+  46|    required this.productosDao,
+  47|    required this.ventaInventarioService,
+  48|    required this.planCuentasRepository,
+  49|    required this.asientoRepository,
+  50|    required this.motorPartidaDoble,
+  51|    required this.periodoFiscalRepository,
+  52|  });
+  53|
+  54|  static RepositoryInjection? _instance;
+  55|  static CompraEventosListener? _compraEventosListener;
+  56|  static ContabilidadEventosListener? _contabilidadEventosListener;
+  57|
+  58|  static RepositoryInjection get instance {
+  59|    if (_instance == null) {
+  60|      throw Exception('RepositoryInjection no inicializado');
+  61|    }
+  62|    return _instance!;
+  63|  }
+  64|
+  65|  final AppDatabase db;
+  66|  final VentasRepositoryImpl ventasRepository;
+  67|  final ApartadoRepositoryImpl apartadoRepository;
+  68|  final DevolucionRepositoryImpl devolucionRepository;
+  69|  final CajaRepositoryImpl cajaRepository;
+  70|  final IKardexRepository kardexRepository;
+  71|  final IInventarioService inventarioService;
+  72|  final ProductosDao productosDao;
+  73|  final IVentaInventarioService ventaInventarioService;
+  74|  final IPlanCuentasRepository planCuentasRepository;
+  75|  final IAsientoRepository asientoRepository;
+  76|  final MotorPartidaDoble motorPartidaDoble;
+  77|  final IPeriodoFiscalRepository periodoFiscalRepository;
+  78|
+  79|  static Future<RepositoryInjection> initialize(AppDatabase db) async {
+  80|    if (_instance != null) return _instance!;
+  81|    final apartadosDao = ApartadosDao(db);
+  82|    final devolucionesDao = DevolucionesDao(db);
+  83|    final cajaMovimientosDao = CajaMovimientosDao(db);
+  84|    final cajaSesionesDao = CajaSesionesDao(db);
+  85|    final productosDao = ProductosDao(db);
+  86|    final kardexDatasource = DriftKardexDatasource(db);
+  87|    final kardexRepo = KardexRepositoryImpl(kardexDatasource);
+  88|    final inventarioService = InventarioServiceImpl(db);
+  89|    final ventasDao = VentasDao(db);
+  90|    final cuentasCobrarDao = CuentasCobrarDao(db);
+  91|    final ventasRepository = VentasRepositoryImpl(
+  92|      ventasDao,
+  93|      cuentasCobrarDao,
+  94|      productosDao,
+  95|      OfertasDao(db),
+  96|    );
+  97|    final stockAlmacenDaoInst = StockAlmacenDao(db);
+  98|    final ventaInventarioService = VentaInventarioServiceImpl(
+  99|      ventasRepository: ventasRepository,
+ 100|      kardexRepository: kardexRepo,
+ 101|      inventarioService: inventarioService,
+ 102|      productosDao: productosDao,
+ 103|      stockAlmacenDao: stockAlmacenDaoInst,
+ 104|    );
+ 105|    final apartadoRepository = ApartadoRepositoryImpl(
+ 106|      apartadosDao: apartadosDao,
+ 107|    );
+ 108|    final devolucionRepository = DevolucionRepositoryImpl(
+ 109|      devolucionesDao: devolucionesDao,
+ 110|    );
+ 111|    final cajaRepository = CajaRepositoryImpl(
+ 112|      cajaMovimientosDao: cajaMovimientosDao,
+ 113|      cajaSesionesDao: cajaSesionesDao,
+ 114|    );
+ 115|    final planCuentasRepository = PlanCuentasRepositoryImpl(db);
+ 116|    final asientoRepository = AsientoRepositoryImpl(db);
+ 117|    final periodoFiscalRepository = PeriodoFiscalRepositoryImpl(db);
+ 118|    // Plan + periodo del país activo (DO/MX/PR). Idempotente.
+ 119|    // Plantilla del país: JSON en assets; fallback catálogo Dart.
+ 120|    final plantilla =
+ 121|        await PlantillaJsonLoader.cargar(ContabilidadPaisConfig.paisCodigo);
+ 122|    ContabilidadPaisConfig.setPlantilla(plantilla);
+ 123|
+ 124|    await PlanCuentasRdSeed(planCuentasRepository).asegurarPlanMinimo();
+ 125|    await periodoFiscalRepository.asegurarPeriodoAnualActual(
+ 126|      ContabilidadPaisConfig.paisCodigo,
+ 127|    );
+ 128|    // Seam de licencia: verificarLicencia se inyecta al cablear licencia_service.dart.
+ 129|    // Seam licencia: fail-closed vía permiteContabilidad.
+ 130|    final motorPartidaDoble = MotorPartidaDoble(
+ 131|      asientoRepository,
+ 132|      planCuentas: planCuentasRepository,
+ 133|      periodos: periodoFiscalRepository,
+ 134|      verificarLicencia: () async {
+ 135|        try {
+ 136|          final info = await LicenciaService(db).obtenerActual();
+ 137|          return LicenciaGates(info).permiteContabilidad;
+ 138|        } catch (_) {
+ 139|          return false;
+ 140|        }
+ 141|      },
+ 142|    );
+ 143|    _compraEventosListener = CompraEventosListener();
+ 144|    _contabilidadEventosListener = ContabilidadEventosListener(
+ 145|      motor: motorPartidaDoble,
+ 146|      planCuentas: planCuentasRepository,
+ 147|    );
+ 148|
+ 149|    _instance = RepositoryInjection._(
+ 150|      db: db,
+ 151|      ventasRepository: ventasRepository,
+ 152|      apartadoRepository: apartadoRepository,
+ 153|      devolucionRepository: devolucionRepository,
+ 154|      cajaRepository: cajaRepository,
+ 155|      kardexRepository: kardexRepo,
+ 156|      inventarioService: inventarioService,
+ 157|      productosDao: productosDao,
+ 158|      ventaInventarioService: ventaInventarioService,
+ 159|      planCuentasRepository: planCuentasRepository,
+ 160|      asientoRepository: asientoRepository,
+ 161|      motorPartidaDoble: motorPartidaDoble,
+ 162|      periodoFiscalRepository: periodoFiscalRepository,
+ 163|    );
+ 164|    return _instance!;
+ 165|  }
+ 166|
+ 167|  static void dispose() {
+ 168|    _compraEventosListener?.dispose();
+ 169|    _contabilidadEventosListener?.dispose();
+ 170|    _compraEventosListener = null;
+ 171|    _contabilidadEventosListener = null;
+ 172|    _instance = null;
+ 173|  }
+ 174|}
+
+===== FILE lib/core/dependency_injection/repository_injection.dart.bak_122936 =====
+(bytes=4988)
+   1|import 'package:fiscogest_rd/core/database/app_database.dart';
+   2|import 'package:fiscogest_rd/features/almacenes/data/dao/stock_almacen_dao.dart';
+   3|import 'package:fiscogest_rd/features/comercial/data/dao/ventas_dao.dart';
+   4|import 'package:fiscogest_rd/features/comercial/data/dao/cuentas_cobrar_dao.dart';
+   5|import 'package:fiscogest_rd/features/ventas/data/repositories/ventas_repository_impl.dart';
+   6|import 'package:fiscogest_rd/features/ventas/data/services/venta_inventario_service_impl.dart';
+   7|import 'package:fiscogest_rd/features/ventas/domain/services/i_venta_inventario_service.dart';
+   8|import 'package:fiscogest_rd/features/apartados/data/repositories/apartado_repository_impl.dart';
+   9|import 'package:fiscogest_rd/features/devoluciones/data/repositories/devolucion_repository_impl.dart';
+  10|import 'package:fiscogest_rd/features/caja/data/repositories/caja_repository_impl.dart';
+  11|import 'package:fiscogest_rd/features/comercial/data/dao/apartados_dao.dart';
+  12|import 'package:fiscogest_rd/features/comercial/data/dao/devoluciones_dao.dart';
+  13|import 'package:fiscogest_rd/features/comercial/data/dao/caja_movimientos_dao.dart';
+  14|import 'package:fiscogest_rd/features/comercial/data/dao/caja_sesiones_dao.dart';
+  15|import 'package:fiscogest_rd/features/inventario/data/dao/productos_dao.dart';
+  16|import 'package:fiscogest_rd/features/comercial/data/dao/ofertas_dao.dart';
+  17|import 'package:fiscogest_rd/features/inventario/data/datasources/drift_kardex_datasource.dart';
+  18|import 'package:fiscogest_rd/features/inventario/data/repositories/kardex_repository_impl.dart';
+  19|import 'package:fiscogest_rd/features/inventario/data/services/inventario_service_impl.dart';
+  20|import 'package:fiscogest_rd/features/inventario/domain/interfaces/ikardex_repository.dart';
+  21|import 'package:fiscogest_rd/features/inventario/domain/services/i_inventario_service.dart';
+  22|import 'package:fiscogest_rd/features/comercial/domain/services/compra_eventos_listener.dart';
+  23|
+  24|class RepositoryInjection {
+  25|  RepositoryInjection._({
+  26|    required this.db,
+  27|    required this.ventasRepository,
+  28|    required this.apartadoRepository,
+  29|    required this.devolucionRepository,
+  30|    required this.cajaRepository,
+  31|    required this.kardexRepository,
+  32|    required this.inventarioService,
+  33|    required this.productosDao,
+  34|    required this.ventaInventarioService,
+  35|  });
+  36|
+  37|  static RepositoryInjection? _instance;
+  38|  static CompraEventosListener? _compraEventosListener;
+  39|
+  40|  static RepositoryInjection get instance {
+  41|    if (_instance == null) {
+  42|      throw Exception('RepositoryInjection no inicializado');
+  43|    }
+  44|    return _instance!;
+  45|  }
+  46|
+  47|  final AppDatabase db;
+  48|  final VentasRepositoryImpl ventasRepository;
+  49|  final ApartadoRepositoryImpl apartadoRepository;
+  50|  final DevolucionRepositoryImpl devolucionRepository;
+  51|  final CajaRepositoryImpl cajaRepository;
+  52|  final IKardexRepository kardexRepository;
+  53|  final IInventarioService inventarioService;
+  54|  final ProductosDao productosDao;
+  55|  final IVentaInventarioService ventaInventarioService;
+  56|
+  57|  static Future<RepositoryInjection> initialize(AppDatabase db) async {
+  58|    final apartadosDao = ApartadosDao(db);
+  59|    final devolucionesDao = DevolucionesDao(db);
+  60|    final cajaMovimientosDao = CajaMovimientosDao(db);
+  61|    final cajaSesionesDao = CajaSesionesDao(db);
+  62|    final productosDao = ProductosDao(db);
+  63|    final kardexDatasource = DriftKardexDatasource(db);
+  64|    final kardexRepo = KardexRepositoryImpl(kardexDatasource);
+  65|    final inventarioService = InventarioServiceImpl(db);
+  66|    final ventasDao = VentasDao(db);
+  67|    final cuentasCobrarDao = CuentasCobrarDao(db);
+  68|    final ventasRepository = VentasRepositoryImpl(
+  69|      ventasDao,
+  70|      cuentasCobrarDao,
+  71|      productosDao,
+  72|      OfertasDao(db),
+  73|    );
+  74|    final stockAlmacenDaoInst = StockAlmacenDao(db);
+  75|    final ventaInventarioService = VentaInventarioServiceImpl(
+  76|      ventasRepository: ventasRepository,
+  77|      kardexRepository: kardexRepo,
+  78|      inventarioService: inventarioService,
+  79|      productosDao: productosDao,
+  80|      stockAlmacenDao: stockAlmacenDaoInst,
+  81|    );
+  82|    final apartadoRepository = ApartadoRepositoryImpl(
+  83|      apartadosDao: apartadosDao,
+  84|    );
+  85|    final devolucionRepository = DevolucionRepositoryImpl(
+  86|      devolucionesDao: devolucionesDao,
+  87|    );
+  88|    final cajaRepository = CajaRepositoryImpl(
+  89|      cajaMovimientosDao: cajaMovimientosDao,
+  90|      cajaSesionesDao: cajaSesionesDao,
+  91|    );
+  92|    _compraEventosListener = CompraEventosListener();
+  93|
+  94|    // ✅ Leemos la variable para eliminar advertencia de campo no usado
+  95|    assert(_compraEventosListener != null, 'Listener inicializado');
+  96|
+  97|    _instance = RepositoryInjection._(
+  98|      db: db,
+  99|      ventasRepository: ventasRepository,
+ 100|      apartadoRepository: apartadoRepository,
+ 101|      devolucionRepository: devolucionRepository,
+ 102|      cajaRepository: cajaRepository,
+ 103|      kardexRepository: kardexRepo,
+ 104|      inventarioService: inventarioService,
+ 105|      productosDao: productosDao,
+ 106|      ventaInventarioService: ventaInventarioService,
+ 107|    );
+ 108|    return _instance!;
+ 109|  }
+ 110|}
+
+===== FILE lib/core/dependency_injection/util_injection.dart =====
+(bytes=189)
+   1|// Registro de utilidades para la inyección de dependencias
+   2|class UtilInjection {
+   3|  static void register() {
+   4|    // Aquí se registrarán las utilidades y herramientas transversales
+   5|  }
+   6|}
+
+===== archivos .g.dart generados =====
+GEN: lib/features/comercial/data/dao/cuentas_cobrar_dao.g.dart (578 b)
+GEN: lib/features/comercial/data/dao/ofertas_dao.g.dart (313 b)
+GEN: lib/features/comercial/data/dao/apartados_dao.g.dart (572 b)
+GEN: lib/features/comercial/data/dao/caja_sesiones_dao.g.dart (267 b)
+GEN: lib/features/comercial/data/dao/descuentos_dao.g.dart (250 b)
+GEN: lib/features/comercial/data/dao/detalle_compra_dao.g.dart (434 b)
+GEN: lib/features/comercial/data/dao/devoluciones_dao.g.dart (527 b)
+GEN: lib/features/comercial/data/dao/cuentas_pagar_dao.g.dart (456 b)
+GEN: lib/features/comercial/data/dao/cotizaciones_dao.g.dart (602 b)
+GEN: lib/features/comercial/data/dao/kardex_comercial_dao.g.dart (360 b)
+GEN: lib/features/comercial/data/dao/caja_movimientos_dao.g.dart (282 b)
+GEN: lib/features/facturacion/data/dao/notas_credito_dao.g.dart (267 b)
+GEN: lib/features/facturacion/data/dao/secuencias_ncf_dao.g.dart (272 b)
+GEN: lib/features/creditos/data/dao/solicitud_credito_dao.g.dart (473 b)
+GEN: lib/features/creditos/data/dao/parametros_credito_dao.g.dart (292 b)
+GEN: lib/features/creditos/data/dao/pronto_pago_acuerdos_dao.g.dart (538 b)
+GEN: lib/features/clientes/data/dao/cliente_dao.g.dart (238 b)
+GEN: lib/features/clientes/domain/entities/cliente_entity.g.dart (1498 b)
+GEN: lib/features/proveedores/data/dao/proveedores_dao.g.dart (261 b)
+GEN: lib/features/seguridad/data/dao/usuarios_dao.g.dart (240 b)
+GEN: lib/features/configuracion/data/dao/configuracion_dao.g.dart (271 b)
+GEN: lib/features/inventario_fisico/data/datasources/inventario_fisico_database.g.dart (54884 b)
+GEN: lib/features/inventario/data/dao/productos_dao.g.dart (245 b)
+GEN: lib/features/inventario/data/dao/existencias_dao.g.dart (261 b)
+GEN: lib/features/inventario/data/dao/salidas_dao.g.dart (235 b)
+GEN: lib/features/inventario/domain/entities/categoria.g.dart (1365 b)
+GEN: lib/features/inventario/domain/entities/marca.g.dart (1180 b)
+GEN: lib/features/inventario/domain/entities/unidad_medida.g.dart (1468 b)
+GEN: lib/core/database/app_database.g.dart (2494035 b)
+
+===== backups de app_database.dart =====
+  app_database.dart.bak_124324 (45300 b)
+  app_database.dart.bak_20261129_195251 (48310 b)
+  app_database.dart.bak_20261129_195712 (48792 b)
+
+===== flutter --version =====
+Flutter 3.44.7 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision 84fc5cbb22 (hace 5 meses) • 2026-07-17 10:20:17 -0700
+Engine • hash 7076f47b1d1a3a0edfd8837b17dc15be6abab661 (revision 69c8c61792) (4 months ago) • 2026-07-15 20:46:58.000Z
+Tools • Dart 3.12.2 • DevTools 2.57.0
+
+
+===== flutter analyze lib/core/contabilidad lib/core/database =======
+exit=1
+ter 'cajasContablesTable' isn't defined for the type 'AppDatabase'. Try importing the library that defines 'cajasContablesTable', correcting the name to the name of an existing getter, or defining a getter or field named 'cajasContablesTable' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:28:25 • undefined_getter
+  error • Undefined name 'CajasContablesTableCompanion'. Try correcting the name to one that is defined, or defining the name • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:29:11 • undefined_identifier
+warning • The type argument(s) of the function 'update' can't be inferred. Use explicit type argument(s) for 'update' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:43:30 • inference_failure_on_function_invocation
+  error • The getter 'cajasContablesTable' isn't defined for the type 'AppDatabase'. Try importing the library that defines 'cajasContablesTable', correcting the name to the name of an existing getter, or defining a getter or field named 'cajasContablesTable' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:43:41 • undefined_getter
+  error • The getter 'id' isn't defined for the type 'Table'. Try importing the library that defines 'id', correcting the name to the name of an existing getter, or defining a getter or field named 'id' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:44:28 • undefined_getter
+  error • The method 'CajasContablesTableCompanion' isn't defined for the type 'CajaContableRepositoryImpl'. Try correcting the name to the name of an existing method, or defining a method named 'CajasContablesTableCompanion' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:46:7 • undefined_method
+warning • The type argument(s) of the function 'select' can't be inferred. Use explicit type argument(s) for 'select' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:56:31 • inference_failure_on_function_invocation
+  error • The getter 'cajasContablesTable' isn't defined for the type 'AppDatabase'. Try importing the library that defines 'cajasContablesTable', correcting the name to the name of an existing getter, or defining a getter or field named 'cajasContablesTable' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:56:42 • undefined_getter
+  error • The getter 'id' isn't defined for the type 'HasResultSet'. Try importing the library that defines 'id', correcting the name to the name of an existing getter, or defining a getter or field named 'id' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:57:28 • undefined_getter
+warning • The type argument(s) of the function 'update' can't be inferred. Use explicit type argument(s) for 'update' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:60:16 • inference_failure_on_function_invocation
+  error • The getter 'cajasContablesTable' isn't defined for the type 'AppDatabase'. Try importing the library that defines 'cajasContablesTable', correcting the name to the name of an existing getter, or defining a getter or field named 'cajasContablesTable' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:60:27 • undefined_getter
+  error • The getter 'id' isn't defined for the type 'Table'. Try importing the library that defines 'id', correcting the name to the name of an existing getter, or defining a getter or field named 'id' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:61:28 • undefined_getter
+  error • The method 'CajasContablesTableCompanion' isn't defined for the type 'CajaContableRepositoryImpl'. Try correcting the name to the name of an existing method, or defining a method named 'CajasContablesTableCompanion' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:63:7 • undefined_method
+   info • Method invocation or property access on a 'dynamic' target. Try giving the target a type • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:64:24 • avoid_dynamic_calls
+   info • Method invocation or property access on a 'dynamic' target. Try giving the target a type • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:64:24 • avoid_dynamic_calls
+  error • A negation operand must have a static type of 'bool'. Try changing the operand to the '!' operator • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:64:24 • non_bool_negation_expression
+  error • Undefined class 'CajasContablesTableData'. Try changing the name to the name of an existing class, or creating a class with the name 'CajasContablesTableData' • lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:71:26 • undefined_class
+   info • Use 'package:' imports for files in the 'lib' directory. Try converting the URI to a 'package:' URI • lib/core/contabilidad/domain/repositories/i_caja_contable_repository.dart:1:8 • always_use_package_imports
+  error • Undefined name 'cajasContablesTable'. Try correcting the name to one that is defined, or defining the name • lib/core/database/app_database.dart:230:35 • undefined_identifier
+  error • Undefined name 'comprobantesFiscalesTable'. Try correcting the name to one that is defined, or defining the name • lib/core/database/app_database.dart:231:35 • undefined_identifier
+
+31 issues found. (ran in 16.9s)
+
+
+===== flutter test test/core/contabilidad/cajas_comprobantes_f2_test.dart =====
+exit=1
+odels/caja_contable.dart').
+    return filas.map(_aEntidad).toList();
+                                ^
+lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:28:25: Error: The getter 'cajasContablesTable' isn't defined for the type 'AppDatabase'.
+ - 'AppDatabase' is from 'package:fiscogest_rd/core/database/app_database.dart' ('lib/core/database/app_database.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'cajasContablesTable'.
+    return _db.into(_db.cajasContablesTable).insert(
+                        ^^^^^^^^^^^^^^^^^^^
+lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:29:11: Error: The getter 'CajasContablesTableCompanion' isn't defined for the type 'CajaContableRepositoryImpl'.
+ - 'CajaContableRepositoryImpl' is from 'package:fiscogest_rd/core/contabilidad/data/repositories/caja_contable_repository_impl.dart' ('lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'CajasContablesTableCompanion'.
+          CajasContablesTableCompanion.insert(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:43:41: Error: The getter 'cajasContablesTable' isn't defined for the type 'AppDatabase'.
+ - 'AppDatabase' is from 'package:fiscogest_rd/core/database/app_database.dart' ('lib/core/database/app_database.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'cajasContablesTable'.
+    final filas = await (_db.update(_db.cajasContablesTable)
+                                        ^^^^^^^^^^^^^^^^^^^
+lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:44:28: Error: The getter 'id' isn't defined for the type 'Table'.
+ - 'Table' is from 'package:drift/src/dsl/dsl.dart' ('../.pub-cache/hosted/pub.dev/drift-2.28.2/lib/src/dsl/dsl.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'id'.
+          ..where((t) => t.id.equals(id)))
+                           ^^
+lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:46:7: Error: The method 'CajasContablesTableCompanion' isn't defined for the type 'CajaContableRepositoryImpl'.
+ - 'CajaContableRepositoryImpl' is from 'package:fiscogest_rd/core/contabilidad/data/repositories/caja_contable_repository_impl.dart' ('lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart').
+Try correcting the name to the name of an existing method, or defining a method named 'CajasContablesTableCompanion'.
+      CajasContablesTableCompanion(
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:56:42: Error: The getter 'cajasContablesTable' isn't defined for the type 'AppDatabase'.
+ - 'AppDatabase' is from 'package:fiscogest_rd/core/database/app_database.dart' ('lib/core/database/app_database.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'cajasContablesTable'.
+    final actual = await (_db.select(_db.cajasContablesTable)
+                                         ^^^^^^^^^^^^^^^^^^^
+lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:57:28: Error: The getter 'id' isn't defined for the type 'HasResultSet'.
+ - 'HasResultSet' is from 'package:drift/src/dsl/dsl.dart' ('../.pub-cache/hosted/pub.dev/drift-2.28.2/lib/src/dsl/dsl.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'id'.
+          ..where((t) => t.id.equals(id)))
+                           ^^
+lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:60:27: Error: The getter 'cajasContablesTable' isn't defined for the type 'AppDatabase'.
+ - 'AppDatabase' is from 'package:fiscogest_rd/core/database/app_database.dart' ('lib/core/database/app_database.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'cajasContablesTable'.
+    await (_db.update(_db.cajasContablesTable)
+                          ^^^^^^^^^^^^^^^^^^^
+lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:61:28: Error: The getter 'id' isn't defined for the type 'Table'.
+ - 'Table' is from 'package:drift/src/dsl/dsl.dart' ('../.pub-cache/hosted/pub.dev/drift-2.28.2/lib/src/dsl/dsl.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'id'.
+          ..where((t) => t.id.equals(id)))
+                           ^^
+lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:63:7: Error: The method 'CajasContablesTableCompanion' isn't defined for the type 'CajaContableRepositoryImpl'.
+ - 'CajaContableRepositoryImpl' is from 'package:fiscogest_rd/core/contabilidad/data/repositories/caja_contable_repository_impl.dart' ('lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart').
+Try correcting the name to the name of an existing method, or defining a method named 'CajasContablesTableCompanion'.
+      CajasContablesTableCompanion(
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lib/core/contabilidad/data/repositories/caja_contable_repository_impl.dart:71:26: Error: 'CajasContablesTableData' isn't a type.
+  CajaContable _aEntidad(CajasContablesTableData f) {
+                         ^^^^^^^^^^^^^^^^^^^^^^^
+lib/core/database/app_database.dart:230:35: Error: The getter 'cajasContablesTable' isn't defined for the type 'AppDatabase'.
+ - 'AppDatabase' is from 'package:fiscogest_rd/core/database/app_database.dart' ('lib/core/database/app_database.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'cajasContablesTable'.
+        try { await m.createTable(cajasContablesTable); } catch (_) {}
+                                  ^^^^^^^^^^^^^^^^^^^
+lib/core/database/app_database.dart:231:35: Error: The getter 'comprobantesFiscalesTable' isn't defined for the type 'AppDatabase'.
+ - 'AppDatabase' is from 'package:fiscogest_rd/core/database/app_database.dart' ('lib/core/database/app_database.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'comprobantesFiscalesTable'.
+        try { await m.createTable(comprobantesFiscalesTable); } catch (_) {}
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+

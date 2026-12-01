@@ -70,10 +70,20 @@ import 'package:fiscogest_rd/core/contabilidad/data/dao/plan_cuentas_table.dart'
 import 'package:fiscogest_rd/core/contabilidad/data/dao/asientos_table.dart';
 import 'package:fiscogest_rd/core/contabilidad/data/dao/lineas_asiento_table.dart';
 import 'package:fiscogest_rd/core/contabilidad/data/dao/periodos_fiscales_table.dart';
+import 'package:fiscogest_rd/core/contabilidad/data/dao/cajas_contables_table.dart';
+import 'package:fiscogest_rd/core/contabilidad/data/dao/comprobantes_fiscales_table.dart';
+import 'package:fiscogest_rd/features/inventario/data/dao/tipos_producto_dinamicos_table.dart';
+import 'package:fiscogest_rd/features/inventario/data/dao/atributos_producto_dinamicos_table.dart';
+import 'package:fiscogest_rd/features/inventario/data/dao/producto_tipo_dinamico_table.dart';
+import 'package:fiscogest_rd/features/inventario/data/dao/producto_atributos_dinamicos_table.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(
   tables: [
+    ProductoAtributosDinamicos,
+    ProductoTipoDinamico,
+    AtributosProductoDinamicos,
+    TiposProductoDinamicos,
     AbonosFiaoTable,
     LicenciasTable,
     PedidosLicenciaTable,
@@ -139,7 +149,8 @@ part 'app_database.g.dart';
     AsientosTable,
     LineasAsientoTable,
     PeriodosFiscalesTable,
-  ],
+    CajasContablesTable,
+    ComprobantesFiscalesTable,],
 )
 class AppDatabase extends _$AppDatabase {
   factory AppDatabase() => _instance;
@@ -153,11 +164,66 @@ class AppDatabase extends _$AppDatabase {
   static final AppDatabase _instance = AppDatabase._internal();
   CuentasCobrarDao get cuentasCobrarDao => CuentasCobrarDao(this);
   @override
-  int get schemaVersion => 94;
+  int get schemaVersion => 96;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (Migrator m) async {
       await m.createAll();
+
+      await m.database.customStatement('''
+        CREATE TABLE IF NOT EXISTS tipos_producto_dinamicos (
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          nombre TEXT NOT NULL,
+          clave TEXT NOT NULL UNIQUE,
+          descripcion TEXT NULL,
+          es_sistema INTEGER NOT NULL DEFAULT 0,
+          activo INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      ''');
+
+      await m.database.customStatement('''
+        CREATE TABLE IF NOT EXISTS atributos_producto_dinamicos (
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          tipo_id INTEGER NOT NULL REFERENCES tipos_producto_dinamicos(id) ON DELETE CASCADE,
+          nombre TEXT NOT NULL,
+          clave TEXT NOT NULL,
+          tipo_dato TEXT NOT NULL DEFAULT 'texto',
+          requerido INTEGER NOT NULL DEFAULT 0,
+          opciones_json TEXT NULL,
+          orden INTEGER NOT NULL DEFAULT 0,
+          activo INTEGER NOT NULL DEFAULT 1,
+          UNIQUE(tipo_id, clave)
+        );
+      ''');
+
+      await m.database.customStatement('''
+        CREATE TABLE IF NOT EXISTS producto_tipo_dinamico (
+          producto_id INTEGER NOT NULL PRIMARY KEY REFERENCES productos_table(id) ON DELETE CASCADE,
+          tipo_id INTEGER NOT NULL REFERENCES tipos_producto_dinamicos(id),
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      ''');
+
+      await m.database.customStatement('''
+        CREATE TABLE IF NOT EXISTS producto_atributos_dinamicos (
+          producto_id INTEGER NOT NULL REFERENCES productos_table(id) ON DELETE CASCADE,
+          atributo_id INTEGER NOT NULL REFERENCES atributos_producto_dinamicos(id),
+          valor TEXT NULL,
+          PRIMARY KEY (producto_id, atributo_id)
+        );
+      ''');
+
+      await m.database.customStatement('''
+        CREATE INDEX IF NOT EXISTS idx_atributos_dinamicos_tipo
+        ON atributos_producto_dinamicos(tipo_id, activo, orden);
+      ''');
+
+      await m.database.customStatement('''
+        CREATE INDEX IF NOT EXISTS idx_producto_atributos_producto
+        ON producto_atributos_dinamicos(producto_id);
+      ''');
+
       await m.database.customStatement('''
         CREATE TABLE IF NOT EXISTS licencia_consumos_mensuales (
           recurso TEXT NOT NULL,
@@ -220,8 +286,75 @@ class AppDatabase extends _$AppDatabase {
       await m.database.customStatement(_crearColaSincronizacion);
     },
     onUpgrade: (Migrator m, int from, int to) async {
+      if (from < 96) {
+        await m.database.customStatement('''
+        CREATE TABLE IF NOT EXISTS tipos_producto_dinamicos (
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          nombre TEXT NOT NULL,
+          clave TEXT NOT NULL UNIQUE,
+          descripcion TEXT NULL,
+          es_sistema INTEGER NOT NULL DEFAULT 0,
+          activo INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      ''');
+
+        await m.database.customStatement('''
+        CREATE TABLE IF NOT EXISTS atributos_producto_dinamicos (
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          tipo_id INTEGER NOT NULL REFERENCES tipos_producto_dinamicos(id) ON DELETE CASCADE,
+          nombre TEXT NOT NULL,
+          clave TEXT NOT NULL,
+          tipo_dato TEXT NOT NULL DEFAULT 'texto',
+          requerido INTEGER NOT NULL DEFAULT 0,
+          opciones_json TEXT NULL,
+          orden INTEGER NOT NULL DEFAULT 0,
+          activo INTEGER NOT NULL DEFAULT 1,
+          UNIQUE(tipo_id, clave)
+        );
+      ''');
+
+        await m.database.customStatement('''
+        CREATE TABLE IF NOT EXISTS producto_tipo_dinamico (
+          producto_id INTEGER NOT NULL PRIMARY KEY REFERENCES productos_table(id) ON DELETE CASCADE,
+          tipo_id INTEGER NOT NULL REFERENCES tipos_producto_dinamicos(id),
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      ''');
+
+        await m.database.customStatement('''
+        CREATE TABLE IF NOT EXISTS producto_atributos_dinamicos (
+          producto_id INTEGER NOT NULL REFERENCES productos_table(id) ON DELETE CASCADE,
+          atributo_id INTEGER NOT NULL REFERENCES atributos_producto_dinamicos(id),
+          valor TEXT NULL,
+          PRIMARY KEY (producto_id, atributo_id)
+        );
+      ''');
+
+        await m.database.customStatement('''
+        CREATE INDEX IF NOT EXISTS idx_atributos_dinamicos_tipo
+        ON atributos_producto_dinamicos(tipo_id, activo, orden);
+      ''');
+
+        await m.database.customStatement('''
+        CREATE INDEX IF NOT EXISTS idx_producto_atributos_producto
+        ON producto_atributos_dinamicos(producto_id);
+      ''');
+      }
+
+      // v95 F2: cajas contables y comprobantes fiscales (plano §5).
+      if (from < 95) {
+        try {
+          await m.createTable(cajasContablesTable);
+        } catch (_) {}
+        try {
+          await m.createTable(comprobantesFiscalesTable);
+        } catch (_) {}
+      }
       if (from < 94) {
-        try { await m.createTable(periodosFiscalesTable); } catch (_) {}
+        try {
+          await m.createTable(periodosFiscalesTable);
+        } catch (_) {}
       }
       // v93: lineas de asiento en centavos enteros (debe_cents / haber_cents).
       if (from < 93) {
@@ -234,11 +367,11 @@ class AppDatabase extends _$AppDatabase {
             'debe_cents INTEGER NOT NULL DEFAULT 0, '
             'haber_cents INTEGER NOT NULL DEFAULT 0, '
             'concepto_linea TEXT NULL'
-            ');'
+            ');',
           );
-          final info = await m.database.customSelect(
-            'PRAGMA table_info("lineas_asiento_table")',
-          ).get();
+          final info = await m.database
+              .customSelect('PRAGMA table_info("lineas_asiento_table")')
+              .get();
           final names = info.map((r) => r.data['name'] as String).toSet();
           if (names.contains('debe') && names.contains('haber')) {
             await m.database.customStatement(
@@ -247,64 +380,144 @@ class AppDatabase extends _$AppDatabase {
               'SELECT id, asiento_id, cuenta_id, '
               'CAST(ROUND(debe * 100.0) AS INTEGER), '
               'CAST(ROUND(haber * 100.0) AS INTEGER), '
-              'concepto_linea FROM lineas_asiento_table;'
+              'concepto_linea FROM lineas_asiento_table;',
             );
-            await m.database.customStatement('DROP TABLE lineas_asiento_table;');
             await m.database.customStatement(
-              'ALTER TABLE lineas_asiento_table_v93 RENAME TO lineas_asiento_table;'
+              'DROP TABLE lineas_asiento_table;',
+            );
+            await m.database.customStatement(
+              'ALTER TABLE lineas_asiento_table_v93 RENAME TO lineas_asiento_table;',
             );
           } else {
             await m.database.customStatement(
-              'DROP TABLE IF EXISTS lineas_asiento_table_v93;'
+              'DROP TABLE IF EXISTS lineas_asiento_table_v93;',
             );
-            try { await m.createTable(lineasAsientoTable); } catch (_) {}
+            try {
+              await m.createTable(lineasAsientoTable);
+            } catch (_) {}
           }
         } catch (_) {}
-        try { await m.createTable(planCuentasTable); } catch (_) {}
-        try { await m.createTable(asientosTable); } catch (_) {}
-        try { await m.createTable(lineasAsientoTable); } catch (_) {}
+        try {
+          await m.createTable(planCuentasTable);
+        } catch (_) {}
+        try {
+          await m.createTable(asientosTable);
+        } catch (_) {}
+        try {
+          await m.createTable(lineasAsientoTable);
+        } catch (_) {}
       }
       if (from < 92) {
-        try { await m.createTable(planCuentasTable); } catch (_) {}
-        try { await m.createTable(asientosTable); } catch (_) {}
-        try { await m.createTable(lineasAsientoTable); } catch (_) {}
+        try {
+          await m.createTable(planCuentasTable);
+        } catch (_) {}
+        try {
+          await m.createTable(asientosTable);
+        } catch (_) {}
+        try {
+          await m.createTable(lineasAsientoTable);
+        } catch (_) {}
       }
       if (from < 91) {
-        try { await m.createTable(liquidacionesTable); } catch (_) {}
+        try {
+          await m.createTable(liquidacionesTable);
+        } catch (_) {}
       }
       if (from < 90) {
-        try { await m.addColumn(empleadosTable, empleadosTable.banco); } catch (_) {}
-        try { await m.addColumn(empleadosTable, empleadosTable.tipoCuenta); } catch (_) {}
-        try { await m.addColumn(empleadosTable, empleadosTable.numeroCuenta); } catch (_) {}
-        try { await m.addColumn(empleadosTable, empleadosTable.formaPago); } catch (_) {}
+        try {
+          await m.addColumn(empleadosTable, empleadosTable.banco);
+        } catch (_) {}
+        try {
+          await m.addColumn(empleadosTable, empleadosTable.tipoCuenta);
+        } catch (_) {}
+        try {
+          await m.addColumn(empleadosTable, empleadosTable.numeroCuenta);
+        } catch (_) {}
+        try {
+          await m.addColumn(empleadosTable, empleadosTable.formaPago);
+        } catch (_) {}
       }
       if (from < 89) {
-        try { await m.addColumn(planillasTable, planillasTable.tipoPeriodo); } catch (_) {}
-        try { await m.addColumn(planillasTable, planillasTable.totalNeto); } catch (_) {}
-        try { await m.addColumn(planillasTable, planillasTable.totalTssTrab); } catch (_) {}
-        try { await m.addColumn(planillasTable, planillasTable.totalIsr); } catch (_) {}
-        try { await m.addColumn(planillasTable, planillasTable.totalCostoEmpleador); } catch (_) {}
-        try { await m.addColumn(planillasTable, planillasTable.fechaPago); } catch (_) {}
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.afpPatronal); } catch (_) {}
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.sfsPatronal); } catch (_) {}
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.srlPatronal); } catch (_) {}
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.fondoSolidaridad); } catch (_) {}
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.infotep); } catch (_) {}
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.tssAfp); } catch (_) {}
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.tssSfs); } catch (_) {}
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.isr); } catch (_) {}
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.montoNeto); } catch (_) {}
+        try {
+          await m.addColumn(planillasTable, planillasTable.tipoPeriodo);
+        } catch (_) {}
+        try {
+          await m.addColumn(planillasTable, planillasTable.totalNeto);
+        } catch (_) {}
+        try {
+          await m.addColumn(planillasTable, planillasTable.totalTssTrab);
+        } catch (_) {}
+        try {
+          await m.addColumn(planillasTable, planillasTable.totalIsr);
+        } catch (_) {}
+        try {
+          await m.addColumn(planillasTable, planillasTable.totalCostoEmpleador);
+        } catch (_) {}
+        try {
+          await m.addColumn(planillasTable, planillasTable.fechaPago);
+        } catch (_) {}
+        try {
+          await m.addColumn(
+            planillaLineasTable,
+            planillaLineasTable.afpPatronal,
+          );
+        } catch (_) {}
+        try {
+          await m.addColumn(
+            planillaLineasTable,
+            planillaLineasTable.sfsPatronal,
+          );
+        } catch (_) {}
+        try {
+          await m.addColumn(
+            planillaLineasTable,
+            planillaLineasTable.srlPatronal,
+          );
+        } catch (_) {}
+        try {
+          await m.addColumn(
+            planillaLineasTable,
+            planillaLineasTable.fondoSolidaridad,
+          );
+        } catch (_) {}
+        try {
+          await m.addColumn(planillaLineasTable, planillaLineasTable.infotep);
+        } catch (_) {}
+        try {
+          await m.addColumn(planillaLineasTable, planillaLineasTable.tssAfp);
+        } catch (_) {}
+        try {
+          await m.addColumn(planillaLineasTable, planillaLineasTable.tssSfs);
+        } catch (_) {}
+        try {
+          await m.addColumn(planillaLineasTable, planillaLineasTable.isr);
+        } catch (_) {}
+        try {
+          await m.addColumn(planillaLineasTable, planillaLineasTable.montoNeto);
+        } catch (_) {}
       }
 
       if (from < 88) {
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.tssAfp); } catch (_) {}
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.tssSfs); } catch (_) {}
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.isr); } catch (_) {}
-        try { await m.addColumn(planillaLineasTable, planillaLineasTable.montoNeto); } catch (_) {}
+        try {
+          await m.addColumn(planillaLineasTable, planillaLineasTable.tssAfp);
+        } catch (_) {}
+        try {
+          await m.addColumn(planillaLineasTable, planillaLineasTable.tssSfs);
+        } catch (_) {}
+        try {
+          await m.addColumn(planillaLineasTable, planillaLineasTable.isr);
+        } catch (_) {}
+        try {
+          await m.addColumn(planillaLineasTable, planillaLineasTable.montoNeto);
+        } catch (_) {}
       }
       if (from < 87) {
-        try { await m.createTable(planillasTable); } catch (_) {}
-        try { await m.createTable(planillaLineasTable); } catch (_) {}
+        try {
+          await m.createTable(planillasTable);
+        } catch (_) {}
+        try {
+          await m.createTable(planillaLineasTable);
+        } catch (_) {}
       }
       if (from < 86) {
         try {
@@ -312,9 +525,15 @@ class AppDatabase extends _$AppDatabase {
         } catch (_) {}
       }
       if (from < 85) {
-        try { await m.addColumn(licenciasTable, licenciasTable.pruebaInicio); } catch (_) {}
-        try { await m.addColumn(licenciasTable, licenciasTable.pruebaFin); } catch (_) {}
-        try { await m.addColumn(licenciasTable, licenciasTable.graciaFin); } catch (_) {}
+        try {
+          await m.addColumn(licenciasTable, licenciasTable.pruebaInicio);
+        } catch (_) {}
+        try {
+          await m.addColumn(licenciasTable, licenciasTable.pruebaFin);
+        } catch (_) {}
+        try {
+          await m.addColumn(licenciasTable, licenciasTable.graciaFin);
+        } catch (_) {}
       }
       if (from < 84) {
         await m.database.customStatement('''

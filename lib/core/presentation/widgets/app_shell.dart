@@ -661,7 +661,8 @@ class AppShell extends ConsumerWidget {
 
                     const SizedBox(height: 16),
                     _buildSectionTitle(context, 'ADMINISTRACIÓN'),
-                    if (puede(Permiso.nominaVer) || esAdmin)
+                    if (AppBreakpoints.isDesktop(context) &&
+                        (puede(Permiso.nominaVer) || esAdmin))
                       _buildNavItem(
                         context,
                         '/nomina',
@@ -670,7 +671,8 @@ class AppShell extends ConsumerWidget {
                         currentPath,
                         isPermanent,
                       ),
-                    if (esAdmin || puede(Permiso.configAdmin))
+                    if (AppBreakpoints.isDesktop(context) &&
+                        (esAdmin || puede(Permiso.configAdmin)))
                       _buildNavItem(
                         context,
                         '/contabilidad',

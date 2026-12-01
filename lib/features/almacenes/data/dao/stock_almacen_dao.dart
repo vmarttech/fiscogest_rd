@@ -1,14 +1,17 @@
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
+import 'package:fiscogest_rd/features/almacenes/data/dao/almacenes_dao.dart';
 
 class StockAlmacenDao {
   StockAlmacenDao(this._db);
   final AppDatabase _db;
 
   Future<int?> idPrincipal() async {
+    await AlmacenesDao(_db).asegurarPrincipal();
     final r =
         await (_db.select(_db.almacenesTable)
               ..where((t) => t.tipo.equals('principal'))
+              ..where((t) => t.activo.equals(true))
               ..limit(1))
             .getSingleOrNull();
     return r?.id;

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/database/database_provider.dart';
 import 'package:fiscogest_rd/features/almacenes/data/dao/almacenes_dao.dart';
 import 'package:fiscogest_rd/features/almacenes/domain/entities/almacen.dart';
+import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
+import 'package:fiscogest_rd/features/licencias/presentation/providers/licencia_providers.dart';
 
 /// Controlador CRUD de almacenes. La lista se expone como AsyncValue para
 /// compatibilidad con los watchers existentes; las mutaciones van por
@@ -12,7 +14,9 @@ class AlmacenesController extends AsyncNotifier<List<Almacen>> {
   @override
   Future<List<Almacen>> build() async {
     final db = ref.watch(databaseProvider);
-    return AlmacenesDao(db).obtenerTodos();
+    final dao = AlmacenesDao(db);
+    await dao.asegurarPrincipal();
+    return dao.obtenerTodos();
   }
 
   Future<void> guardar(Almacen almacen) async {
@@ -32,11 +36,15 @@ class AlmacenesController extends AsyncNotifier<List<Almacen>> {
 
 final almacenesControllerProvider =
     AsyncNotifierProvider<AlmacenesController, List<Almacen>>(
-  AlmacenesController.new,
-);
+      AlmacenesController.new,
+    );
 
 /// Alias en singular que usan la página de compras y los selectores.
 final almacenControllerProvider = almacenesControllerProvider;
 
-/// Interruptor de la función multi-almacén; habilitada para esta fase.
-final almacenesHabilitadosProvider = Provider<bool>((ref) => true);
+/// El cambio manual de ubicación solo está disponible en planes que incluyen
+/// multi-almacén. El principal automático sigue disponible en todos los planes.
+final almacenesHabilitadosProvider = Provider<bool>((ref) {
+  final licencia = ref.watch(licenciaActualProvider).valueOrNull;
+  return LicenciaGates(licencia).permiteAlmacenes;
+});

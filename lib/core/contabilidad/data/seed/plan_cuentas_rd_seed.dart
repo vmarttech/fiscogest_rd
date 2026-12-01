@@ -14,7 +14,8 @@ class PlanCuentasRdSeed {
   final IPlanCuentasRepository _repo;
 
   Future<void> asegurarPlanMinimo({String? paisCodigo}) async {
-    final pais = (paisCodigo ?? ContabilidadPaisConfig.paisCodigo).toUpperCase();
+    final pais = (paisCodigo ?? ContabilidadPaisConfig.paisCodigo)
+        .toUpperCase();
     // Preferir plantilla ya cargada (JSON); si el país coincide.
     final plantilla = ContabilidadPaisConfig.paisCodigo.toUpperCase() == pais
         ? ContabilidadPaisConfig.plantilla
@@ -39,17 +40,19 @@ class PlanCuentasRdSeed {
       int nivel = 1,
       int? padreId,
     }) async {
-      final id = await _repo.insertar(PlanCuenta(
-        id: 0,
-        codigo: codigo,
-        nombre: nombre,
-        tipo: tipo,
-        padreId: padreId,
-        nivel: nivel,
-        permiteMovimiento: false,
-        activo: true,
-        creadoEn: ahora,
-      ));
+      final id = await _repo.insertar(
+        PlanCuenta(
+          id: 0,
+          codigo: codigo,
+          nombre: nombre,
+          tipo: tipo,
+          padreId: padreId,
+          nivel: nivel,
+          permiteMovimiento: false,
+          activo: true,
+          creadoEn: ahora,
+        ),
+      );
       if (id <= 0) throw StateError('acct_error_seed_group_failed:$codigo');
       return id;
     }
@@ -57,14 +60,26 @@ class PlanCuentasRdSeed {
     String c(CuentaRol r) => plantilla.codigo(r);
     final etiq = plantilla.etiquetaImpuesto;
 
-    final activo =
-        await grupo(codigo: '1', nombre: 'ACTIVO', tipo: TipoCuenta.activo);
-    final pasivo =
-        await grupo(codigo: '2', nombre: 'PASIVO', tipo: TipoCuenta.pasivo);
-    final ingresos =
-        await grupo(codigo: '4', nombre: 'INGRESOS', tipo: TipoCuenta.ingreso);
-    final costos =
-        await grupo(codigo: '5', nombre: 'COSTOS', tipo: TipoCuenta.costo);
+    final activo = await grupo(
+      codigo: '1',
+      nombre: 'ACTIVO',
+      tipo: TipoCuenta.activo,
+    );
+    final pasivo = await grupo(
+      codigo: '2',
+      nombre: 'PASIVO',
+      tipo: TipoCuenta.pasivo,
+    );
+    final ingresos = await grupo(
+      codigo: '4',
+      nombre: 'INGRESOS',
+      tipo: TipoCuenta.ingreso,
+    );
+    final costos = await grupo(
+      codigo: '5',
+      nombre: 'COSTOS',
+      tipo: TipoCuenta.costo,
+    );
 
     await _hoja(
       codigo: c(CuentaRol.caja),
@@ -163,16 +178,18 @@ class PlanCuentasRdSeed {
         final g = existentes.firstWhere((e) => e.codigo == codigoGrupo);
         return g.id;
       }
-      final id = await _repo.insertar(PlanCuenta(
-        id: 0,
-        codigo: codigoGrupo,
-        nombre: tipo.name.toUpperCase(),
-        tipo: tipo,
-        nivel: 1,
-        permiteMovimiento: false,
-        activo: true,
-        creadoEn: ahora,
-      ));
+      final id = await _repo.insertar(
+        PlanCuenta(
+          id: 0,
+          codigo: codigoGrupo,
+          nombre: tipo.name.toUpperCase(),
+          tipo: tipo,
+          nivel: 1,
+          permiteMovimiento: false,
+          activo: true,
+          creadoEn: ahora,
+        ),
+      );
       return id;
     }
 
@@ -211,17 +228,19 @@ class PlanCuentasRdSeed {
     required int nivel,
     required DateTime ahora,
   }) async {
-    final id = await _repo.insertar(PlanCuenta(
-      id: 0,
-      codigo: codigo,
-      nombre: nombre,
-      tipo: tipo,
-      padreId: padreId,
-      nivel: nivel,
-      permiteMovimiento: true,
-      activo: true,
-      creadoEn: ahora,
-    ));
+    final id = await _repo.insertar(
+      PlanCuenta(
+        id: 0,
+        codigo: codigo,
+        nombre: nombre,
+        tipo: tipo,
+        padreId: padreId,
+        nivel: nivel,
+        permiteMovimiento: true,
+        activo: true,
+        creadoEn: ahora,
+      ),
+    );
     if (id <= 0) throw StateError('acct_error_seed_leaf_failed:$codigo');
   }
 
@@ -235,16 +254,18 @@ class PlanCuentasRdSeed {
   ) async {
     final existente = await _repo.obtenerPorCodigo(codigo);
     if (existente != null) return existente.id;
-    final id = await _repo.insertar(PlanCuenta(
-      id: 0,
-      codigo: codigo,
-      nombre: nombre,
-      tipo: tipo,
-      nivel: 1,
-      permiteMovimiento: false,
-      activo: true,
-      creadoEn: ahora,
-    ));
+    final id = await _repo.insertar(
+      PlanCuenta(
+        id: 0,
+        codigo: codigo,
+        nombre: nombre,
+        tipo: tipo,
+        nivel: 1,
+        permiteMovimiento: false,
+        activo: true,
+        creadoEn: ahora,
+      ),
+    );
     if (id <= 0) throw StateError('acct_error_seed_root:$codigo');
     return id;
   }
@@ -263,17 +284,24 @@ class PlanCuentasRdSeed {
     if (padre == null || padre.id <= 0) {
       throw StateError('acct_error_seed_parent:$padreCodigo');
     }
-    final id = await _repo.insertar(PlanCuenta(
-      id: 0,
-      codigo: codigo,
-      nombre: nombre,
-      tipo: tipo,
-      padreId: padre.id,
-      nivel: 2,
-      permiteMovimiento: permiteMovimiento,
-      activo: true,
-      creadoEn: ahora,
-    ));
+    if (padre.tipo != tipo) {
+      throw StateError(
+        'acct_error_seed_parent_type:$padreCodigo:${padre.tipo.name}:${tipo.name}',
+      );
+    }
+    final id = await _repo.insertar(
+      PlanCuenta(
+        id: 0,
+        codigo: codigo,
+        nombre: nombre,
+        tipo: tipo,
+        padreId: padre.id,
+        nivel: 2,
+        permiteMovimiento: permiteMovimiento,
+        activo: true,
+        creadoEn: ahora,
+      ),
+    );
     if (id <= 0) throw StateError('acct_error_seed_leaf:$codigo');
   }
 
@@ -283,7 +311,11 @@ class PlanCuentasRdSeed {
     await _aseguraRaizRd('2', 'PASIVO', TipoCuenta.pasivo, ahora);
     await _aseguraRaizRd('3', 'PATRIMONIO', TipoCuenta.patrimonio, ahora);
     await _aseguraRaizRd('4', 'INGRESOS', TipoCuenta.ingreso, ahora);
-    await _aseguraRaizRd('5', 'GASTOS', TipoCuenta.gasto, ahora);
+    // La plantilla F1 ya usa la clase 5 para costos de venta. Los gastos
+    // operativos se mantienen en una clase propia para no colisionar con la
+    // raíz 5 ni crear hojas cuyo tipo difiera del de su agrupadora.
+    await _aseguraRaizRd('5', 'COSTOS', TipoCuenta.costo, ahora);
+    await _aseguraRaizRd('6', 'GASTOS', TipoCuenta.gasto, ahora);
     await _aseguraRaizRd('7', 'CUENTAS DE ORDEN', TipoCuenta.resultado, ahora);
 
     await _aseguraHojaRd(
@@ -404,40 +436,39 @@ class PlanCuentasRdSeed {
     );
 
     await _aseguraHojaRd(
-      codigo: '5.101',
+      codigo: '6.101',
       nombre: 'Gastos operativos',
       tipo: TipoCuenta.gasto,
-      padreCodigo: '5',
+      padreCodigo: '6',
       ahora: ahora,
     );
     await _aseguraHojaRd(
-      codigo: '5.201',
+      codigo: '6.201',
       nombre: 'Comisiones y pasarelas de pago',
       tipo: TipoCuenta.gasto,
-      padreCodigo: '5',
+      padreCodigo: '6',
       ahora: ahora,
     );
     await _aseguraHojaRd(
-      codigo: '5.301',
+      codigo: '6.301',
       nombre: 'Conductores y mano de obra',
       tipo: TipoCuenta.gasto,
-      padreCodigo: '5',
+      padreCodigo: '6',
       ahora: ahora,
     );
     await _aseguraHojaRd(
-      codigo: '5.401',
+      codigo: '6.401',
       nombre: 'Depreciacion',
       tipo: TipoCuenta.gasto,
-      padreCodigo: '5',
+      padreCodigo: '6',
       ahora: ahora,
     );
     await _aseguraHojaRd(
-      codigo: '5.901',
+      codigo: '6.901',
       nombre: 'Gastos varios',
       tipo: TipoCuenta.gasto,
-      padreCodigo: '5',
+      padreCodigo: '6',
       ahora: ahora,
     );
   }
-
 }

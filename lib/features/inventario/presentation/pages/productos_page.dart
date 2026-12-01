@@ -10,6 +10,7 @@ import 'package:fiscogest_rd/features/inventario/domain/entities/producto.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/providers/producto_providers.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/providers/kardex_provider.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/pages/nuevo_producto_page.dart';
+import 'package:fiscogest_rd/features/inventario/presentation/pages/tipos_producto_dinamicos_page.dart';
 import 'package:fiscogest_rd/features/comercial/presentation/pages/ofertas_promociones_page.dart';
 import 'package:fiscogest_rd/features/configuracion/presentation/providers/configuracion_providers.dart';
 import 'package:fiscogest_rd/core/ui/app_colors.dart';
@@ -121,6 +122,10 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
 
   void _irANuevoProducto() {
     unawaited(context.pushNamed(NuevoProductoPage.routeName));
+  }
+
+  void _irATiposDinamicos() {
+    unawaited(context.pushNamed(TiposProductoDinamicosPage.routeName));
   }
 
   void _editarProducto(Producto producto) {
@@ -327,6 +332,22 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
                     ),
                   ),
                 ],
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _irATiposDinamicos,
+                    icon: const Icon(Icons.tune, size: 18),
+                    label: const Text('Tipos y atributos personalizados'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 14),
                 ref
                     .watch(productoControllerProvider)
@@ -457,6 +478,7 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
                       mostrarOfertas: mostrarOfertas,
                       onOfertas: () =>
                           context.pushNamed(OfertasPromocionesPage.routeName),
+                      onTiposDinamicos: _irATiposDinamicos,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -954,6 +976,7 @@ class _PanelConfigInventario extends StatelessWidget {
     required this.onNuevo,
     required this.mostrarOfertas,
     required this.onOfertas,
+    required this.onTiposDinamicos,
   });
 
   final String filtroEstado;
@@ -964,6 +987,7 @@ class _PanelConfigInventario extends StatelessWidget {
   final VoidCallback onNuevo;
   final bool mostrarOfertas;
   final VoidCallback onOfertas;
+  final VoidCallback onTiposDinamicos;
 
   @override
   Widget build(BuildContext context) {
@@ -1156,6 +1180,33 @@ class _PanelConfigInventario extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onTiposDinamicos,
+              icon: const Icon(Icons.tune, size: 18),
+              label: Text(
+                ServicioIdioma.t(context, 'Tipos y atributos personalizados'),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.primary,
+                side: BorderSide(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: 0.38),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                textStyle: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

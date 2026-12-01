@@ -9,32 +9,42 @@ void main() {
   const MotorPropuestaF1 motor = MotorPropuestaF1();
 
   group('P9 · la propuesta de contrapartida cierra balance', () {
-    test('cobro_suscripcion: Dr caja total; Cr ingreso base; Cr ITBIS por pagar',
-        () {
-      final propuesta = motor.proponer(
-        plantilla: PlantillaContrapartidaF1.fromJson(const <String, dynamic>{
-          'codigo': 'cobro_suscripcion',
-          'nombre_key': 'acct_tpl_cobro_suscripcion',
-          'evento': 'pago_suscripcion',
-          'requiere_impuesto': true,
-          'lineas': <Map<String, dynamic>>[
-            <String, dynamic>{'lado': 'debe', 'cuenta': '1.102', 'regla': 'total'},
-            <String, dynamic>{'lado': 'haber', 'cuenta': '4.101', 'regla': 'base'},
-            <String, dynamic>{
-              'lado': 'haber',
-              'cuenta': '2.102',
-              'regla': 'itbis',
-              'tasa': 1800,
-            },
-          ],
-        }),
-        montoTotalCents: 11800,
-      );
+    test(
+      'cobro_suscripcion: Dr caja total; Cr ingreso base; Cr ITBIS por pagar',
+      () {
+        final propuesta = motor.proponer(
+          plantilla: PlantillaContrapartidaF1.fromJson(const <String, dynamic>{
+            'codigo': 'cobro_suscripcion',
+            'nombre_key': 'acct_tpl_cobro_suscripcion',
+            'evento': 'pago_suscripcion',
+            'requiere_impuesto': true,
+            'lineas': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'lado': 'debe',
+                'cuenta': '1.102',
+                'regla': 'total',
+              },
+              <String, dynamic>{
+                'lado': 'haber',
+                'cuenta': '4.101',
+                'regla': 'base',
+              },
+              <String, dynamic>{
+                'lado': 'haber',
+                'cuenta': '2.102',
+                'regla': 'itbis',
+                'tasa': 1800,
+              },
+            ],
+          }),
+          montoTotalCents: 11800,
+        );
 
-      expect(propuesta.cuadra, isTrue);
-      expect(propuesta.totalDebe, 11800);
-      expect(propuesta.totalHaber, 11800);
-    });
+        expect(propuesta.cuadra, isTrue);
+        expect(propuesta.totalDebe, 11800);
+        expect(propuesta.totalHaber, 11800);
+      },
+    );
 
     test('pago_proveedor: Dr cuenta por pagar; Cr banco (ambos total)', () {
       final propuesta = motor.proponer(
@@ -43,8 +53,16 @@ void main() {
           'nombre_key': 'acct_tpl_pago_proveedor',
           'evento': 'pago_proveedor',
           'lineas': <Map<String, dynamic>>[
-            <String, dynamic>{'lado': 'debe', 'cuenta': '2.101', 'regla': 'total'},
-            <String, dynamic>{'lado': 'haber', 'cuenta': '1.102', 'regla': 'total'},
+            <String, dynamic>{
+              'lado': 'debe',
+              'cuenta': '2.101',
+              'regla': 'total',
+            },
+            <String, dynamic>{
+              'lado': 'haber',
+              'cuenta': '1.102',
+              'regla': 'total',
+            },
           ],
         }),
         montoTotalCents: 5900,
@@ -63,9 +81,21 @@ void main() {
           'evento': 'gasto_operativo',
           'requiere_impuesto': true,
           'lineas': <Map<String, dynamic>>[
-            <String, dynamic>{'lado': 'debe', 'cuenta': '5.101', 'regla': 'base'},
-            <String, dynamic>{'lado': 'debe', 'cuenta': '2.103', 'regla': 'itbis'},
-            <String, dynamic>{'lado': 'haber', 'cuenta': '1.102', 'regla': 'total'},
+            <String, dynamic>{
+              'lado': 'debe',
+              'cuenta': '6.101',
+              'regla': 'base',
+            },
+            <String, dynamic>{
+              'lado': 'debe',
+              'cuenta': '2.103',
+              'regla': 'itbis',
+            },
+            <String, dynamic>{
+              'lado': 'haber',
+              'cuenta': '1.102',
+              'regla': 'total',
+            },
           ],
         }),
         montoTotalCents: 11800,
@@ -83,9 +113,21 @@ void main() {
           'nombre_key': 'acct_tpl_retencion_isr',
           'evento': 'retencion_isr',
           'lineas': <Map<String, dynamic>>[
-            <String, dynamic>{'lado': 'debe', 'cuenta': '5.101', 'regla': 'total'},
-            <String, dynamic>{'lado': 'haber', 'cuenta': '1.102', 'regla': 'neto'},
-            <String, dynamic>{'lado': 'haber', 'cuenta': '2.104', 'regla': 'isr'},
+            <String, dynamic>{
+              'lado': 'debe',
+              'cuenta': '6.101',
+              'regla': 'total',
+            },
+            <String, dynamic>{
+              'lado': 'haber',
+              'cuenta': '1.102',
+              'regla': 'neto',
+            },
+            <String, dynamic>{
+              'lado': 'haber',
+              'cuenta': '2.104',
+              'regla': 'isr',
+            },
           ],
         }),
         montoTotalCents: 11800,

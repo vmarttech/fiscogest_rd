@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:fiscogest_rd/features/licencias/domain/licencia_service.dart';
 import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
 import 'package:fiscogest_rd/core/contabilidad/data/repositories/asiento_repository_impl.dart';
@@ -117,11 +118,20 @@ class RepositoryInjection {
     final periodoFiscalRepository = PeriodoFiscalRepositoryImpl(db);
     // Plan + periodo del país activo (DO/MX/PR). Idempotente.
     // Plantilla del país: JSON en assets; fallback catálogo Dart.
-    final plantilla =
-        await PlantillaJsonLoader.cargar(ContabilidadPaisConfig.paisCodigo);
+    final plantilla = await PlantillaJsonLoader.cargar(
+      ContabilidadPaisConfig.paisCodigo,
+    );
     ContabilidadPaisConfig.setPlantilla(plantilla);
 
-    await PlanCuentasRdSeed(planCuentasRepository).asegurarPlanMinimo();
+    try {
+      await PlanCuentasRdSeed(planCuentasRepository).asegurarPlanMinimo();
+    } catch (error, stackTrace) {
+      // La contabilidad no debe impedir que el resto de la aplicación abra.
+      // Se deja el detalle en el log para reparar el seed sin borrar los datos
+      // locales del negocio.
+      debugPrint('PlanCuentas seed no completado: $error');
+      debugPrint('$stackTrace');
+    }
     await periodoFiscalRepository.asegurarPeriodoAnualActual(
       ContabilidadPaisConfig.paisCodigo,
     );

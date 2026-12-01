@@ -12,6 +12,7 @@ class PlanCuentasSistemaF1 {
     '3.990',
     '4',
     '5',
+    '6',
     '7',
   };
 
