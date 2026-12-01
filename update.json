@@ -1,7 +1,7 @@
 {
-  "versionName": "3.2.8",
-  "versionCode": 31,
-  "apkUrl": "https://github.com/vmarttech/fiscogest_rd/releases/download/v3.2.8/app-release.apk",
-  "changelog": "Actualización 3.2.8 (build 31).",
+  "versionName": "3.2.9",
+  "versionCode": 32,
+  "apkUrl": "https://github.com/vmarttech/fiscogest_rd/releases/download/v3.2.9/app-release.apk",
+  "changelog": "Actualización 3.2.9 (build 32).",
   "forceUpdate": false
 }
