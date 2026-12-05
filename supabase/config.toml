@@ -1,2 +1,5 @@
 [functions.emitir-token]
 verify_jwt = false
+
+[functions.paypal-pago]
+verify_jwt = true

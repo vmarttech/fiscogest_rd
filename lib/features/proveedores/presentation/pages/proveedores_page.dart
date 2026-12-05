@@ -148,7 +148,7 @@ class _ProveedoresPageState extends ConsumerState<ProveedoresPage> {
                           FilledButton.icon(
                             onPressed: () => _mostrarModalRegistro(context),
                             style: FilledButton.styleFrom(
-                              backgroundColor: cMint,
+                              backgroundColor: cTealDark,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 18,
@@ -180,7 +180,7 @@ class _ProveedoresPageState extends ConsumerState<ProveedoresPage> {
                         child: FilledButton.icon(
                           onPressed: () => _mostrarModalRegistro(context),
                           style: FilledButton.styleFrom(
-                            backgroundColor: cMint,
+                            backgroundColor: cTealDark,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),

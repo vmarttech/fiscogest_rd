@@ -165,10 +165,13 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
   bool _validarEmpresa() {
     final nombre = _nombreController.text.trim();
     final rnc = _rncController.text.trim();
+    final razonSocial = _razonSocialController.text.trim();
     final itbis = double.tryParse(_itbisController.text.trim());
     final correo = _correoController.text.trim();
     if (nombre.isEmpty || nombre.length > 120) return false;
-    if (rnc.isEmpty || rnc.length < 9 || rnc.length > 13) return false;
+    if (!_modoSimplificado && razonSocial.isEmpty) return false;
+    if (!_modoSimplificado && rnc.isEmpty) return false;
+    if (rnc.isNotEmpty && (rnc.length < 9 || rnc.length > 13)) return false;
     if (itbis == null || itbis < 0 || itbis > 100) return false;
     if (correo.isNotEmpty &&
         !RegExp(r'^[\w\.-]+@[\w\.-]+\.\w+$').hasMatch(correo)) {
@@ -229,7 +232,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
     final entity = ConfiguracionEntity(
       id: '1',
       nombreComercial: _nombreController.text.trim(),
-      razonSocial: _nombreController.text.trim(),
+      razonSocial: _razonSocialController.text.trim(),
       rnc: _rncController.text.trim(),
       direccion: _direccionController.text.trim(),
       telefono: _telefonoController.text.trim(),
@@ -962,7 +965,9 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                                 ),
                               ),
                               field(
-                                'RNC / Cédula *',
+                                _modoSimplificado
+                                    ? 'RNC / Cédula (opcional)'
+                                    : 'RNC / Cédula *',
                                 TextFormField(
                                   controller: _rncController,
                                   onChanged: (_) => setState(() {}),
@@ -978,7 +983,9 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                     ),
                     const SizedBox(height: 14),
                     field(
-                      'Razón social *',
+                      _modoSimplificado
+                          ? 'Razón social (opcional)'
+                          : 'Razón social *',
                       TextFormField(
                         controller: _razonSocialController,
                         onChanged: (_) => setState(() {}),
@@ -1184,8 +1191,8 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'Campos visibles en la factura / ticket que emite caja. '
-            'Activa o desactiva según tu operación.',
+            'Personaliza los datos comerciales que aparecen en facturas y recibos. '
+            'Los datos fiscales obligatorios se mantienen según el país y el tipo de comprobante.',
             style: TextStyle(
               fontWeight: FontWeight.w700,
               color: Color(0xFF64748B),
@@ -1241,6 +1248,14 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                         child: Text(
                           'Tel: ${_telefonoController.text}',
                           style: AppTypography.bodySmall,
+                        ),
+                      ),
+                    if (_docCorreo && _correoController.text.isNotEmpty)
+                      Center(
+                        child: Text(
+                          _correoController.text,
+                          style: AppTypography.bodySmall,
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     const Divider(),
@@ -1355,13 +1370,13 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                     ),
                     AppLayout.vM,
                     AppTextField(
-                      label: 'Pie de página',
+                      label: 'Pie de factura y mensaje del recibo digital',
                       controller: _pieController,
                       onChanged: (_) => setState(() {}),
                     ),
                     AppLayout.vM,
                     Text(
-                      'La persistencia de estos switches se enlazará al PDF/ticket en el siguiente paso.',
+                      'El pie de página se muestra al final de la factura y también en el recibo digital compartido.',
                       style: AppTypography.bodySmall.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -1383,144 +1398,6 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
               return Column(children: [form, AppLayout.vL, preview]);
             },
           ),
-          const SizedBox(height: 20),
-          const Divider(),
-          const SizedBox(height: 12),
-          Builder(
-            builder: (context) => Text(
-              ServicioIdioma.t(
-                context,
-                'Manifiesto de transferencia (packing list)',
-              ),
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Builder(
-            builder: (context) => Text(
-              ServicioIdioma.t(
-                context,
-                'Edita el contenido del PDF que se genera al transferir entre almacenes.',
-              ),
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: Builder(
-              builder: (context) => Text(
-                ServicioIdioma.t(context, 'Imprimir manifiesto al transferir'),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
-              ),
-            ),
-            subtitle: Builder(
-              builder: (context) => Text(
-                ServicioIdioma.t(
-                  context,
-                  'Si está activo, al completar una transferencia se abre el PDF.',
-                ),
-                style: const TextStyle(fontSize: 12),
-              ),
-            ),
-            value: _transfImprimirManifiesto,
-            activeTrackColor: Theme.of(
-              context,
-            ).colorScheme.primary.withValues(alpha: 0.5),
-            onChanged: (v) => setState(() {
-              _transfImprimirManifiesto = v;
-            }),
-          ),
-          if (_transfImprimirManifiesto) ...[
-            const SizedBox(height: 8),
-            TextField(
-              controller: _transfTituloCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Título del documento',
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _transfSubtituloCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Subtítulo',
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _transfTransportistaCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Transportista / Operador (por defecto)',
-                hintText: 'Ej. TransLogística S.A.',
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _transfObsCtrl,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Observaciones / instrucciones de carga',
-                border: OutlineInputBorder(),
-                alignLabelWithHint: true,
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Builder(
-                builder: (context) => Text(
-                  ServicioIdioma.t(context, 'Mostrar bloque de firmas'),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-              subtitle: Builder(
-                builder: (context) => Text(
-                  ServicioIdioma.t(
-                    context,
-                    'Despachado / Transportista / Recibido',
-                  ),
-                  style: const TextStyle(fontSize: 11),
-                ),
-              ),
-              value: _transfMostrarFirmas,
-              activeTrackColor: Theme.of(
-                context,
-              ).colorScheme.primary.withValues(alpha: 0.5),
-              onChanged: (v) => setState(() {
-                _transfMostrarFirmas = v;
-              }),
-            ),
-            Builder(
-              builder: (context) => Text(
-                ServicioIdioma.t(
-                  context,
-                  'Guarda con el botón de esta sección para aplicar los cambios al próximo manifiesto.',
-                ),
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );

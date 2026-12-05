@@ -150,7 +150,8 @@ part 'app_database.g.dart';
     LineasAsientoTable,
     PeriodosFiscalesTable,
     CajasContablesTable,
-    ComprobantesFiscalesTable,],
+    ComprobantesFiscalesTable,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   factory AppDatabase() => _instance;
@@ -164,7 +165,7 @@ class AppDatabase extends _$AppDatabase {
   static final AppDatabase _instance = AppDatabase._internal();
   CuentasCobrarDao get cuentasCobrarDao => CuentasCobrarDao(this);
   @override
-  int get schemaVersion => 96;
+  int get schemaVersion => 97;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (Migrator m) async {
@@ -282,6 +283,7 @@ class AppDatabase extends _$AppDatabase {
           PRIMARY KEY (promocion_id, categoria_id)
         );
       ''');
+      await m.database.customStatement(_crearTablaManifiestoAlmacen);
       await m.database.customStatement(_crearTablaBitacora);
       await m.database.customStatement(_crearColaSincronizacion);
     },
@@ -830,6 +832,20 @@ CREATE TABLE IF NOT EXISTS pronto_pago_acuerdos (
       }
       if (from < 57) {
         await m.createTable(almacenesTable);
+      }
+      if (from < 97) {
+        await m.database.customStatement(_crearTablaManifiestoAlmacen);
+        // Migra los valores globales antiguos a cada almacén existente, para
+        // conservar el formato actual y permitir luego personalizar cada origen.
+        await m.database.customStatement('''
+          INSERT OR IGNORE INTO manifiesto_almacen_config (
+            almacen_id, imprimir, titulo, subtitulo, transportista, observaciones, mostrar_firmas
+          )
+          SELECT a.id, c.transf_imprimir_manifiesto, c.transf_titulo_manifiesto,
+            c.transf_subtitulo_manifiesto, c.transf_transportista_default,
+            c.transf_observaciones_default, c.transf_mostrar_firmas
+          FROM almacenes a CROSS JOIN configuracion_table c
+        ''');
       }
       if (from < 56) {
         await m.createTable(dispositivosLicenciaTable);
@@ -1492,3 +1508,16 @@ final appDatabaseProvider = Provider((ref) {
   ref.onDispose(() => db.close());
   return db;
 });
+
+const _crearTablaManifiestoAlmacen = '''
+  CREATE TABLE IF NOT EXISTS manifiesto_almacen_config (
+    almacen_id INTEGER NOT NULL PRIMARY KEY,
+    imprimir INTEGER NOT NULL DEFAULT 1,
+    titulo TEXT NOT NULL DEFAULT 'MANIFIESTO DE TRANSFERENCIA INTER-ALMACÉN',
+    subtitulo TEXT NOT NULL DEFAULT 'PACKING LIST / BATCH LIST (LISTA DE LOTES)',
+    transportista TEXT NOT NULL DEFAULT '',
+    observaciones TEXT NOT NULL DEFAULT 'Verificar cantidades y estado del producto al momento de la recepción en el Almacén Destino. Reportar cualquier discrepancia de inmediato.',
+    mostrar_firmas INTEGER NOT NULL DEFAULT 1,
+    actualizado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+''';

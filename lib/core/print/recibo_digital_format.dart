@@ -15,8 +15,8 @@ String generarReciboDigital({
   final nombreNegocio = (empresa?.nombreComercial.trim().isNotEmpty == true)
       ? empresa!.nombreComercial.trim()
       : (empresa?.razonSocial.trim().isNotEmpty == true
-          ? empresa!.razonSocial.trim()
-          : 'Nuestro negocio');
+            ? empresa!.razonSocial.trim()
+            : 'Nuestro negocio');
 
   final numero = (venta.numeroFactura?.trim().isNotEmpty == true)
       ? venta.numeroFactura!.trim()
@@ -30,11 +30,12 @@ String generarReciboDigital({
   final pie = (mensajeCierre != null && mensajeCierre.trim().isNotEmpty)
       ? mensajeCierre.trim()
       : ((empresa?.docPiePagina.trim().isNotEmpty == true)
-          ? empresa!.docPiePagina.trim()
-          : '¡Gracias por su preferencia!');
+            ? empresa!.docPiePagina.trim()
+            : '¡Gracias por su preferencia!');
 
   buffer.writeln('🛍️ ¡Gracias por tu compra en $nombreNegocio!');
-  if (empresa?.docMostrarRnc == true &&
+  if (empresa?.modoSimplificado != true &&
+      empresa?.docMostrarRnc == true &&
       (empresa?.rnc.trim().isNotEmpty == true)) {
     buffer.writeln('RNC: ${empresa!.rnc.trim()}');
   }
@@ -45,6 +46,10 @@ String generarReciboDigital({
   if (empresa?.docMostrarTelefono == true &&
       (empresa?.telefono.trim().isNotEmpty == true)) {
     buffer.writeln('Tel: ${empresa!.telefono.trim()}');
+  }
+  if (empresa?.docMostrarCorreo == true &&
+      (empresa?.correo.trim().isNotEmpty == true)) {
+    buffer.writeln(empresa!.correo.trim());
   }
   buffer.writeln('----------------------------------');
   buffer.writeln('Doc: #$numero ($tipo)');

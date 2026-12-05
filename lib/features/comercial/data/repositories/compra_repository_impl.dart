@@ -41,6 +41,7 @@ EstadoCompra _estadoSeguro(dynamic v) {
 
 ComprasTableCompanion _compraToCompanion(Compra compra) {
   final ahora = DateTime.now();
+  final compraRapida = compra.esCompraRapida;
   return ComprasTableCompanion(
     id: Value(compra.id),
     proveedorId: Value(compra.proveedorId),
@@ -53,10 +54,10 @@ ComprasTableCompanion _compraToCompanion(Compra compra) {
     fechaConfirmacion: Value(compra.fechaConfirmacion ?? ahora),
     numeroComprobante: Value(compra.numeroComprobante),
     tipoComprobante: Value(compra.tipoComprobante),
-    condicionPago: Value(compra.condicionPago),
+    condicionPago: Value(compraRapida ? 'contado' : compra.condicionPago),
     ncf: Value(compra.ncf),
-    formaPago: Value(compra.formaPago),
-    diasCredito: Value(compra.diasCredito),
+    formaPago: Value(compraRapida ? 'contado' : compra.formaPago),
+    diasCredito: Value(compraRapida ? 0 : compra.diasCredito),
     subtotalSinImpuestos: Value(compra.subtotalSinImpuestos),
     montoDescuentoGlobal: Value(compra.montoDescuentoGlobal),
     tasaImpuesto: Value(compra.tasaImpuesto),
@@ -70,6 +71,10 @@ ComprasTableCompanion _compraToCompanion(Compra compra) {
 }
 
 Compra _filaToCompra(ComprasTableData fila) {
+  final compraRapida = (fila.observaciones ?? '')
+      .trim()
+      .toLowerCase()
+      .startsWith('compra rápida (modo simplificado)');
   return Compra(
     id: fila.id,
     proveedorId: fila.proveedorId,
@@ -82,10 +87,12 @@ Compra _filaToCompra(ComprasTableData fila) {
     fechaConfirmacion: fila.fechaConfirmacion,
     numeroComprobante: _str(fila.numeroComprobante),
     tipoComprobante: _str(fila.tipoComprobante, '01'),
-    condicionPago: _str(fila.condicionPago, 'contado'),
+    condicionPago: compraRapida
+        ? 'contado'
+        : _str(fila.condicionPago, 'contado'),
     ncf: _str(fila.ncf),
-    formaPago: _str(fila.formaPago, 'contado'),
-    diasCredito: fila.diasCredito,
+    formaPago: compraRapida ? 'contado' : _str(fila.formaPago, 'contado'),
+    diasCredito: compraRapida ? 0 : fila.diasCredito,
     subtotalSinImpuestos: fila.subtotalSinImpuestos,
     montoDescuentoGlobal: fila.montoDescuentoGlobal,
     tasaImpuesto: fila.tasaImpuesto,

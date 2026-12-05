@@ -1,0 +1,21 @@
+// === _remoteId ===
+      remoteId: _remoteId(map),
+    );
+
+// === _mapear ===
+    return _mapear(map);
+  }
+
+// === _mensaje ===
+        mensajeUsuario: _mensaje(map['error']?.toString()),
+        errorCodigo: map['error']?.toString(),
+
+// === _codigoBloqueanteEnRespuesta ===
+    final bloqueo = _codigoBloqueanteEnRespuesta(map);
+    if (bloqueo != null) {
+      return ResultadoValidacionDispositivo(
+        estado: EstadoValidacionDispositivo.rechazado,
+        errorCodigo: bloqueo,
+        mensajeUsuario: _mensaje(bloqueo),
+      );
+    }

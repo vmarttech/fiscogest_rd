@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/features/licencias/domain/device_fingerprint.dart';
 import 'package:fiscogest_rd/features/licencias/domain/licencia_service.dart';
@@ -51,6 +52,7 @@ class DispositivoService {
       q.where((t) => t.activo.equals(true));
     }
     final rows = await q.get();
+    debugPrint('listar: filas filtradas=${rows.length}');
     return rows
         .map(
           (r) => DispositivoInfo(
@@ -77,6 +79,7 @@ class DispositivoService {
   /// Offline: el cupo se aplica sobre la BD local (1 fila = este equipo).
   /// Con Supabase: la lista vendrá de la nube y [maxDispositivos] será real.
   Future<DispositivoInfo> ensureDispositivoRegistrado() async {
+    debugPrint('ensure: entrada');
     final identidad = await DeviceFingerprint.obtenerResultado();
     final fp = identidad.fingerprint;
     final ahora = DateTime.now().toIso8601String();

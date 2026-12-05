@@ -1,0 +1,18 @@
+== F-A: lib/features/seguridad/presentation/pages/setup_cuenta_page.dart ==
+Rama invitado, DESPUES de auth.crearCuentaInicial(...) (~linea 99) y ANTES
+de _prepararValidacionRemota(db) (~linea 156):
+
+    await EmitirToken.trasLogin(
+      username: _userCtrl.text.trim(),
+      password: _passCtrl.text,
+    );
+
+Lo que ya hace EmitirToken internamente (lib/core/sync/supabase/emitir_token.dart):
+- POST /functions/v1/emitir-token con anonKey
+- SesionNube.guardar(token, expiresInSec: exp, refreshToken)
+- NegocioLocal.setId(negocio_id) si el Edge lo devuelve
+- RenovarToken queda cubierto por el engine en pushAll/pullAll
+
+PENDIENTE DE BOOTSTRAP: si public.usuarios no tiene fila de ese username,
+el Edge responde 401 credenciales; EmitirToken lo captura y no guarda JWT.
+La fila remota de usuarios debe crearla el servidor (service_role), no el cliente.

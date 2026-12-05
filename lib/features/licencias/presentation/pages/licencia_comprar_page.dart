@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:fiscogest_rd/core/sync/supabase/emitir_token.dart';
+import 'package:fiscogest_rd/core/sync/supabase/renovar_token.dart';
+import 'package:fiscogest_rd/core/sync/supabase/sesion_nube.dart';
+import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/database/database_provider.dart';
 import 'package:fiscogest_rd/core/sync/supabase/pedido_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/licencia_sync.dart';
 import 'package:fiscogest_rd/core/ui/app_breakpoints.dart';
 import 'package:fiscogest_rd/core/ui/app_colors.dart';
 import 'package:fiscogest_rd/core/ui/app_scaffold.dart';
@@ -11,7 +16,6 @@ import 'package:fiscogest_rd/features/licencias/domain/medios_cobro.dart';
 import 'package:fiscogest_rd/features/licencias/domain/planes_precios.dart';
 import 'package:fiscogest_rd/features/licencias/presentation/widgets/equivalente_dop_texto.dart';
 
-import 'package:fiscogest_rd/features/licencias/domain/paypal_config.dart';
 import 'package:fiscogest_rd/features/licencias/data/paypal_service.dart';
 import 'package:fiscogest_rd/features/licencias/presentation/pages/paypal_checkout_page.dart';
 import 'package:fiscogest_rd/features/licencias/presentation/providers/licencia_providers.dart';
@@ -35,6 +39,7 @@ class _LicenciaComprarPageState extends ConsumerState<LicenciaComprarPage> {
   bool _cargando = false;
   String? _planEnProceso;
   double? _ofertaPct;
+  String? _campanaIdReservada;
 
   static const _planes = ['gratis', 'basico', 'simplificado', 'pro'];
   static const _ink = Color(0xFF0D1E34);
@@ -58,7 +63,10 @@ class _LicenciaComprarPageState extends ConsumerState<LicenciaComprarPage> {
       lectura = await OfertaReservaPagoStore.leer();
     } catch (error) {
       if (mounted) {
-        setState(() => _ofertaPct = null);
+        setState(() {
+          _ofertaPct = null;
+          _campanaIdReservada = null;
+        });
         _snack(
           'No se pudo validar la oferta. Se muestran los precios vigentes.',
         );
@@ -68,7 +76,12 @@ class _LicenciaComprarPageState extends ConsumerState<LicenciaComprarPage> {
     }
     final reserva = lectura;
     if (reserva == null) {
-      if (mounted && _ofertaPct != null) setState(() => _ofertaPct = null);
+      if (mounted) {
+        setState(() {
+          _ofertaPct = null;
+          _campanaIdReservada = null;
+        });
+      }
       return true;
     }
 
@@ -88,7 +101,10 @@ class _LicenciaComprarPageState extends ConsumerState<LicenciaComprarPage> {
       if (!coincide) {
         await OfertaReservaPagoStore.limpiar();
         if (mounted) {
-          setState(() => _ofertaPct = null);
+          setState(() {
+            _ofertaPct = null;
+            _campanaIdReservada = null;
+          });
           _snack(
             'La oferta ya no está disponible. Se muestran los precios vigentes.',
           );
@@ -105,7 +121,10 @@ class _LicenciaComprarPageState extends ConsumerState<LicenciaComprarPage> {
         if (valor == null || valor <= 0 || valor > 100) {
           await OfertaReservaPagoStore.limpiar();
           if (mounted) {
-            setState(() => _ofertaPct = null);
+            setState(() {
+              _ofertaPct = null;
+              _campanaIdReservada = null;
+            });
             _snack(
               'La oferta tiene un descuento inválido. Se muestran los precios vigentes.',
             );
@@ -114,14 +133,22 @@ class _LicenciaComprarPageState extends ConsumerState<LicenciaComprarPage> {
         }
         porcentaje = valor;
       }
-      if (mounted) setState(() => _ofertaPct = porcentaje);
+      if (mounted) {
+        setState(() {
+          _ofertaPct = porcentaje;
+          _campanaIdReservada = porcentaje == null ? null : reserva.campanaId;
+        });
+      }
       return true;
     } catch (error) {
       // Si no se puede confirmar la vigencia, no se permite cobrar con un
       // descuento guardado que podría pertenecer a una campaña eliminada.
       await OfertaReservaPagoStore.limpiar();
       if (mounted) {
-        setState(() => _ofertaPct = null);
+        setState(() {
+          _ofertaPct = null;
+          _campanaIdReservada = null;
+        });
         _snack(
           'No se pudo validar la oferta. Se muestran los precios vigentes.',
         );
@@ -139,11 +166,99 @@ class _LicenciaComprarPageState extends ConsumerState<LicenciaComprarPage> {
     return valor < 0 ? 0.0 : valor;
   }
 
+  static const _planesPagoPaypal = {'basico', 'simplificado', 'pro'};
+
+
+  /// Asegura JWT de nube antes de PayPal.
+  /// Sesión local puede existir sin token de nube (entrada sin clave / refresh caído).
+  Future<bool> _asegurarSesionNubeParaPago() async {
+    await RenovarToken.asegurar(forzar: true);
+    var jwt = await SesionNube.tokenVigente();
+    if (jwt != null && jwt.isNotEmpty) return true;
+
+    final ses = ref.read(sesionProvider);
+    if (ses == null || ses.username.isEmpty) {
+      _snack(
+        'No hay usuario activo en este equipo. Inicia sesión una vez para pagar.',
+      );
+      return false;
+    }
+    if (!mounted) return false;
+
+    final clave = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        final ctrl = TextEditingController();
+        return AlertDialog(
+          title: const Text('Reconectar nube'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tu sesión en este equipo sigue activa como «${ses.username}».\n'
+                'Para pagar hace falta reconectar la nube (no es un cierre de sesión).',
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: ctrl,
+                obscureText: true,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Clave del usuario',
+                  border: OutlineInputBorder(),
+                ),
+                onSubmitted: (_) => Navigator.of(ctx).pop(ctrl.text),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(null),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(ctrl.text),
+              child: const Text('Reconectar'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (clave == null) {
+      _snack('Pago cancelado: se necesita reconectar la nube.');
+      return false;
+    }
+    if (clave.trim().isEmpty) {
+      _snack('Indica la clave para reconectar la nube.');
+      return false;
+    }
+
+    await EmitirToken.trasLogin(username: ses.username, password: clave.trim());
+    jwt = await SesionNube.tokenVigente();
+    if (jwt == null || jwt.isEmpty) {
+      _snack(
+        'No se pudo reconectar la nube. Verifica la clave y la conexión e inténtalo de nuevo.',
+      );
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _pagarPayPal(String plan) async {
     if (_cargando) return;
     if (!await _actualizarOfertaReservada()) return;
     if (!mounted) return;
-    if (plan == 'gratis') {
+    if (!await _asegurarSesionNubeParaPago()) return;
+    if (!mounted) return;
+    final planCodigo = plan.trim().toLowerCase();
+    if (!_planesPagoPaypal.contains(planCodigo) && planCodigo != 'gratis') {
+      _snack('Plan no reconocido ($plan). Actualiza la pantalla de planes.');
+      return;
+    }
+    if (planCodigo == 'gratis' || plan == 'gratis') {
       _snack(
         'El plan Gratis no requiere pago. '
         'Se aplica al terminar la prueba o desde Mi licencia.',
@@ -160,30 +275,21 @@ class _LicenciaComprarPageState extends ConsumerState<LicenciaComprarPage> {
       _snack('La oferta cubre el pago de este plan; no se genera cargo.');
       return;
     }
-    if (!PaypalConfig.configurado) {
-      _snack(
-        'El pago en línea no está disponible en esta instalación. '
-        'Reinstala la app desde la última versión publicada o contacta soporte.',
-      );
-      return;
-    }
     setState(() {
       _cargando = true;
       _planEnProceso = plan;
     });
     try {
-      final svc = ref.read(licenciaServiceProvider);
-
-      // Generamos la referencia SOLO en memoria.
-      // El pedido NO se crea todavía (evita tokens basura).
-      final refCode = await svc.generarReferenciaUnica();
-
       final paypal = PaypalService();
       final order = await paypal.createOrder(
-        amountUsd: montoUsd,
-        reference: refCode,
-        description: 'FiscoGest ${nombrePlanUi(plan)} mensual',
+        plan: planCodigo,
+        campaignId: _campanaIdReservada,
       );
+      if ((order.amountUsd - montoUsd).abs() > 0.01) {
+        throw Exception(
+          'El precio de la oferta cambió. Actualiza la pantalla e inténtalo otra vez.',
+        );
+      }
       if (!mounted) return;
       final result = await Navigator.of(context).push<PaypalCheckoutResult>(
         MaterialPageRoute(
@@ -203,19 +309,20 @@ class _LicenciaComprarPageState extends ConsumerState<LicenciaComprarPage> {
         return;
       }
 
-      // Solo aquí, después de confirmación de PayPal, se crea el pedido y se emite la licencia
-      await svc.crearPedidoTrasPagoExitoso(
-        referencia: refCode,
-        plan: plan,
-        vigenciaTipo: 'mensual',
-        medioPreferido: 'paypal',
-      );
-
+      // Supabase emitió la licencia dentro de la misma confirmación del pago.
+      // Leerla de vuelta antes de informar que ya está aplicada en este equipo.
+      final licenciaActualizada = await LicenciaSync(
+        ref.read(databaseProvider),
+      ).pullDesdeNegocio();
       ref.invalidate(licenciaActualProvider);
       await _aplicarOfertaReservada();
       if (!mounted) return;
-      _snack('¡Pago recibido! Tu plan ${nombrePlanUi(plan)} ya está activo.');
-      await Navigator.of(context).maybePop();
+      _snack(
+        licenciaActualizada
+            ? '¡Pago recibido! Tu plan ${nombrePlanUi(plan)} ya está activo.'
+            : 'Pago confirmado. La licencia se actualizará al recuperar conexión.',
+      );
+      if (licenciaActualizada) await Navigator.of(context).maybePop();
     } catch (e) {
       if (mounted) _snack('Error: $e');
     } finally {

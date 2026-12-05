@@ -1,128 +1,141 @@
 import 'dart:convert';
 
+import 'package:fiscogest_rd/core/sync/supabase/renovar_token.dart';
+import 'package:fiscogest_rd/core/sync/supabase/sesion_nube.dart';
+import 'package:fiscogest_rd/core/sync/supabase/supabase_config.dart';
 import 'package:http/http.dart' as http;
-import 'package:fiscogest_rd/features/licencias/domain/paypal_config.dart';
 
 class PaypalOrderResult {
-  const PaypalOrderResult({required this.orderId, required this.approveUrl});
+  const PaypalOrderResult({
+    required this.orderId,
+    required this.approveUrl,
+    required this.amountUsd,
+    required this.reference,
+  });
+
   final String orderId;
   final String approveUrl;
+  final double amountUsd;
+  final String reference;
 }
 
+/// Cliente del checkout de licencias. Nunca recibe ni almacena el secreto PayPal.
+/// La creación, captura y autorización de la licencia ocurren en Supabase.
 class PaypalService {
-  String? _token;
-  DateTime? _tokenExp;
+  PaypalService({http.Client? client}) : _http = client ?? http.Client();
 
-  Future<String> _accessToken() async {
-    if (_token != null &&
-        _tokenExp != null &&
-        DateTime.now().isBefore(_tokenExp!)) {
-      return _token!;
-    }
-    if (!PaypalConfig.configurado) {
+  final http.Client _http;
+  static const _timeout = Duration(seconds: 25);
+
+  Future<Map<String, String>> _headers() async {
+    if (!SupabaseConfig.isConfigured) {
       throw Exception(
-        'PayPal no configurado. Usa --dart-define=PAYPAL_CLIENT_ID=... '
-        'y --dart-define=PAYPAL_SECRET=...',
+        'El servicio de pagos no está configurado. Contacta soporte.',
       );
     }
-    final basic = base64Encode(
-      utf8.encode('${PaypalConfig.clientId}:${PaypalConfig.secret}'),
-    );
-    final res = await http.post(
-      Uri.parse('${PaypalConfig.baseUrl}/v1/oauth2/token'),
-      headers: {
-        'Authorization': 'Basic $basic',
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: 'grant_type=client_credentials',
-    );
-    if (res.statusCode < 200 || res.statusCode >= 300) {
-      throw Exception('PayPal auth ${res.statusCode}: ${res.body}');
+    await RenovarToken.asegurar();
+    final token = await SesionNube.tokenVigente();
+    if (token == null || token.isEmpty) {
+      throw Exception(
+        'Sesión de nube no disponible. Reconecta la nube (clave del usuario actual) para continuar con el pago.',
+      );
     }
-    final map = jsonDecode(res.body) as Map<String, dynamic>;
-    _token = map['access_token'] as String;
-    final secs = (map['expires_in'] as num?)?.toInt() ?? 300;
-    _tokenExp = DateTime.now().add(Duration(seconds: secs - 30));
-    return _token!;
-  }
-
-  /// Crea orden CAPTURE en USD. Guest checkout vía landing_page.
-  Future<PaypalOrderResult> createOrder({
-    required double amountUsd,
-    required String reference,
-    required String description,
-  }) async {
-    final token = await _accessToken();
-    final value = amountUsd.toStringAsFixed(2);
-    final body = {
-      'intent': 'CAPTURE',
-      'purchase_units': [
-        {
-          'reference_id': reference,
-          'description': description,
-          'custom_id': reference,
-          'amount': {'currency_code': 'USD', 'value': value},
-          },
-      ],
-      'payment_source': {
-        'paypal': {
-          'experience_context': {
-            'brand_name': 'VendiFlux',
-            'locale': 'es-DO',
-            'landing_page': 'GUEST_CHECKOUT',
-            'payment_method_preference': 'UNRESTRICTED',
-            'shipping_preference': 'NO_SHIPPING',
-            'user_action': 'PAY_NOW',
-            'return_url': PaypalConfig.returnUrl,
-            'cancel_url': PaypalConfig.cancelUrl,
-          },
-        },
-      },
+    return {
+      'apikey': SupabaseConfig.anonKey,
+      'Authorization': 'Bearer $token',
+      'Content-Type': 'application/json',
     };
-
-    final res = await http.post(
-      Uri.parse('${PaypalConfig.baseUrl}/v2/checkout/orders'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-        'Prefer': 'return=representation',
-      },
-      body: jsonEncode(body),
-    );
-    if (res.statusCode < 200 || res.statusCode >= 300) {
-      throw Exception('PayPal create order ${res.statusCode}: ${res.body}');
-    }
-    final map = jsonDecode(res.body) as Map<String, dynamic>;
-    final id = map['id'] as String;
-    String? approve;
-    final links = map['links'] as List<dynamic>? ?? [];
-    for (final l in links) {
-      final m = l as Map<String, dynamic>;
-      if (m['rel'] == 'payer-action' || m['rel'] == 'approve') {
-        approve = m['href'] as String?;
-        break;
-      }
-    }
-    if (approve == null || approve.isEmpty) {
-      throw Exception('PayPal: no approve URL en respuesta');
-    }
-    return PaypalOrderResult(orderId: id, approveUrl: approve);
   }
 
-  Future<Map<String, dynamic>> captureOrder(String orderId) async {
-    final token = await _accessToken();
-    final res = await http.post(
-      Uri.parse('${PaypalConfig.baseUrl}/v2/checkout/orders/$orderId/capture'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-        'Prefer': 'return=representation',
-      },
-      body: '{}',
-    );
-    if (res.statusCode < 200 || res.statusCode >= 300) {
-      throw Exception('PayPal capture ${res.statusCode}: ${res.body}');
+  Future<Map<String, dynamic>> _invoke(Map<String, Object?> body) async {
+    final response = await _http
+        .post(
+          Uri.parse('${SupabaseConfig.url}/functions/v1/paypal-pago'),
+          headers: await _headers(),
+          body: jsonEncode(body),
+        )
+        .timeout(_timeout);
+
+    Map<String, dynamic> decoded;
+    try {
+      final value = jsonDecode(response.body);
+      decoded = value is Map<String, dynamic>
+          ? value
+          : <String, dynamic>{
+              'error': 'Respuesta inválida del servicio de pagos.',
+            };
+    } catch (_) {
+      decoded = <String, dynamic>{
+        'error': 'No se pudo interpretar la respuesta de pagos.',
+      };
     }
-    return jsonDecode(res.body) as Map<String, dynamic>;
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final code = decoded['error']?.toString() ?? 'payment_request_failed';
+      throw Exception(_mensajeError(code));
+    }
+    return decoded;
   }
+
+  Future<PaypalOrderResult> createOrder({
+    required String plan,
+    String? campaignId,
+  }) async {
+    final planCodigo = plan.trim().toLowerCase();
+    if (planCodigo.isEmpty) {
+      throw Exception('Selecciona un plan válido antes de pagar.');
+    }
+    // Compat: backends antiguos esperan plan_codigo; el repo actual usa plan.
+    final result = await _invoke({
+      'action': 'create',
+      'plan': planCodigo,
+      'plan_codigo': planCodigo,
+      if (campaignId != null && campaignId.isNotEmpty)
+        'campaign_id': campaignId,
+    });
+    final orderId = result['order_id']?.toString() ?? '';
+    final approveUrl = result['approve_url']?.toString() ?? '';
+    final reference = result['reference']?.toString() ?? '';
+    final amount = (result['amount'] as num?)?.toDouble();
+    if (orderId.isEmpty ||
+        !approveUrl.startsWith('https://') ||
+        reference.isEmpty ||
+        amount == null ||
+        amount <= 0) {
+      throw Exception('El servidor no devolvió una orden de pago válida.');
+    }
+    return PaypalOrderResult(
+      orderId: orderId,
+      approveUrl: approveUrl,
+      amountUsd: amount,
+      reference: reference,
+    );
+  }
+
+  /// Devuelve confirmación únicamente después de verificación del backend.
+  Future<Map<String, dynamic>> captureOrder(String orderId) =>
+      _invoke({'action': 'capture', 'order_id': orderId});
+
+  String _mensajeError(String code) => switch (code) {
+    'auth_required' || 'invalid_session' || 'business_session_required' =>
+      'Hay que reconectar la nube para pagar. Tu sesión en este equipo sigue activa; se pedirá la clave del usuario actual.',
+    'active_business_user_required' =>
+      'El usuario no está activo para este negocio. Contacta al administrador.',
+    'unsupported_plan' || 'plan_codigo requerido' || 'plan_required' =>
+      'El plan seleccionado no está disponible o no se envió correctamente. Actualiza la app e inténtalo de nuevo.',
+    'campaign_not_eligible' || 'campaign_plan_mismatch' =>
+      'La oferta ya no está disponible. Actualiza los planes e inténtalo de nuevo.',
+    'too_many_pending_orders' =>
+      'Hay varias órdenes de pago pendientes. Espera unos minutos o contacta soporte.',
+    'paypal_auth_failed' || 'payment_backend_not_configured' =>
+      'El servicio de pago no está disponible. Contacta soporte.',
+    'paypal_capture_not_confirmed' || 'paypal_capture_verification_failed' =>
+      'PayPal no pudo confirmar el cobro. No se activó el plan; verifica el estado del pago antes de reintentar.',
+    'payment_confirmed_but_license_pending' ||
+    'license_activation_unconfirmed' =>
+      'El pago fue recibido, pero la licencia está pendiente de sincronización. Contacta soporte si no se actualiza.',
+    'payment_order_not_found' =>
+      'No se encontró esta orden para el negocio. Contacta soporte antes de volver a pagar.',
+    _ =>
+      'No se pudo completar el pago ($code). Inténtalo más tarde o contacta soporte.',
+  };
 }

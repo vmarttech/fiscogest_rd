@@ -1,0 +1,40 @@
+== Fix U1: refrescar dispositivosListaProvider tras el pull ==
+Causa: FutureProvider.autoDispose calcula la lista una vez (BD vacia antes
+del login) y nadie lo invalida despues de SyncPull.pullTodoElNegocio().
+La BD ya tiene 5 filas activas; la UI conserva el snapshot vacio.
+
+--- CAMBIO 1 ---
+Archivo: lib/features/seguridad/presentation/pages/login_page.dart
+Hay dos sitios con await SyncPull(db).pullTodoElNegocio(); (~linea 178
+rama con token, ~linea 230 recuperacion desde nube). En ambos, junto a
+ref.invalidate(licenciaActualProvider); agregar la invalidacion de la lista:
+
+    ref.invalidate(licenciaActualProvider);
+    ref.invalidate(dispositivosListaProvider);
+
+--- CAMBIO 2 (traza de confirmacion) ---
+Archivo: lib/features/licencias/presentation/providers/licencia_providers.dart
+Reemplazar el cuerpo de dispositivosListaProvider:
+
+final dispositivosListaProvider =
+    FutureProvider.autoDispose<List<DispositivoInfo>>((ref) async {
+  final svc = ref.watch(dispositivoServiceProvider);
+  await svc.ensureDispositivoRegistrado();
+  final lista = await svc.listar();
+  debugPrint('dispositivosListaProvider: ${lista.length} activos');
+  return lista;
+});
+
+--- CAMBIO 3 (refuerzo para ticks del scheduler) ---
+Archivo: lib/core/sync/supabase/sync_pull.dart
+Al final de pullTodoElNegocio(), despues de debugPrint('SyncPull: OK'):
+
+  LicenciaUsoSignals.notificarCambio();
+
+Y en la provider, si se desea reaccionar a ticks sin invalidacion externa:
+vigilar el stream con ref.listenManual(LicenciaUsoSignals.cambios, (_, __) {})
+e invalidarse a si misma al emitirse el evento.
+
+Verificacion esperada en consola:
+dispositivosListaProvider: 5 activos
+Y en la pantalla: 5 ListTile con "5 / N cupos".

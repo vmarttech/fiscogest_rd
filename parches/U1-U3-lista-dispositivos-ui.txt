@@ -1,0 +1,27 @@
+== U1: lib/features/licencias/presentation/providers/licencia_providers.dart ==
+Objetivo: refrescar dispositivosListaProvider cuando termina el pull.
+
+Opcion A (recomendada si existe un stream de senales de sync):
+
+final dispositivosListaProvider =
+    FutureProvider.autoDispose<List<DispositivoInfo>>((ref) async {
+  final svc = ref.watch(dispositivoServiceProvider);
+  // Re-ejecuta cuando SyncPull publique un cambio (revisar API real
+  // en lib/core/sync/supabase/sync_pull.dart y LicenciaUsoSignals).
+  ref.watch(syncStatusProvider); // nombre real por confirmar en K1/K5
+  await svc.ensureDispositivoRegistrado();
+  return svc.listar();
+});
+
+Opcion B: tras SyncPull.pullTodoElNegocio() en login_page.dart / scheduler:
+
+  ref.invalidate(dispositivosListaProvider);
+
+== U2: Verificar en K1 que la pagina no tenga filtro oculto, por ejemplo:
+  - donde((d) => d.esEsteEquipo)
+  - solo cuando licencia.maxDispositivos > 1
+  - que muestre state.value?.length ?? 0 en vez de la lista
+
+== U3: Si la BD local (Bloque L) trae activo=0/false en filas insertadas,
+el ajuste esta en _pullDispositivos: _boolDispositivoRemoto debe conservar
+true del remoto; revisar el tipo real de la columna activo en la tabla drift.

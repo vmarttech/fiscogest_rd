@@ -1,0 +1,27 @@
+== U1: refrescar dispositivosListaProvider ==
+Archivo: lib/features/licencias/presentation/providers/licencia_providers.dart
+
+Estado actual (lineas 54-58): solo lee al crearse el provider; no reacciona
+al pull de dispositivos.
+
+Opcion recomendada (invalidar tras el pull, sin esperar señal):
+En lib/features/seguridad/presentation/pages/login_page.dart,
+despues de cada await SyncPull(db).pullTodoElNegocio(); (lineas 178 y 230):
+
+    ref.invalidate(dispositivosListaProvider);
+
+Si la pagina no tiene acceso a ref en ese metodo, alternativa en el provider,
+usando el stream que ya existe en licencia_limites_guard.dart:
+
+final dispositivosListaProvider =
+    FutureProvider.autoDispose<List<DispositivoInfo>>((ref) async {
+  final svc = ref.watch(dispositivoServiceProvider);
+  final sub = ref.listenManual(LicenciaUsoSignals.cambios, (_, __) {});
+  ref.onDispose(sub.close);
+  await svc.ensureDispositivoRegistrado();
+  return svc.listar();
+});
+
+Nota: esto solo aplica si el Bloque R muestra las filas activas en la BD real.
+Si la BD real tiene 0 filas, el problema no es el provider: es la ruta o el
+mapeo (activo=0) del pull.

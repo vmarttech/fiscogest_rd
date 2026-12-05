@@ -84,10 +84,8 @@ class _PaypalCheckoutPageState extends State<PaypalCheckoutPage> {
     });
     try {
       final capture = await _paypal.captureOrder(widget.orderId);
-      // Solo COMPLETED = dinero capturado. APPROVED NO basta (no hay cobro).
-      final status = '${capture['status'] ?? ''}'.toUpperCase();
-      final capturesOk = _capturesCompleted(capture);
-      if (status == 'COMPLETED' && capturesOk) {
+      // El backend confirma el estado COMPLETED, monto y moneda antes de emitir.
+      if (capture['payment_confirmed'] == true) {
         if (mounted) {
           Navigator.of(context).pop(
             PaypalCheckoutResult(
@@ -104,8 +102,7 @@ class _PaypalCheckoutPageState extends State<PaypalCheckoutPage> {
               success: false,
               orderId: widget.orderId,
               error:
-                  'Pago no confirmado (estado: $status). '
-                  'No se activó ninguna licencia. Completa el pago en PayPal.',
+                  'El servidor no confirmó el pago. No se activó la licencia.',
             ),
           );
         }
@@ -121,21 +118,6 @@ class _PaypalCheckoutPageState extends State<PaypalCheckoutPage> {
         );
       }
     }
-  }
-
-  bool _capturesCompleted(Map<String, dynamic> capture) {
-    try {
-      final units = capture['purchase_units'] as List<dynamic>? ?? [];
-      for (final u in units) {
-        final payments = (u as Map)['payments'] as Map? ?? {};
-        final caps = payments['captures'] as List<dynamic>? ?? [];
-        for (final c in caps) {
-          final st = '${(c as Map)['status'] ?? ''}'.toUpperCase();
-          if (st == 'COMPLETED') return true;
-        }
-      }
-    } catch (_) {}
-    return '${capture['status'] ?? ''}'.toUpperCase() == 'COMPLETED';
   }
 
   Widget _buildUnsupportedFallback() {

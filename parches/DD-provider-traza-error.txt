@@ -1,0 +1,14 @@
+final dispositivosListaProvider =
+    FutureProvider.autoDispose<List<DispositivoInfo>>((ref) async {
+      final svc = ref.watch(dispositivoServiceProvider);
+      try {
+        await svc.ensureDispositivoRegistrado();
+        final lista = await svc.listar();
+        debugPrint('dispositivosListaProvider: ${lista.length} activos');
+        return lista;
+      } catch (e, st) {
+        debugPrint('dispositivosListaProvider ERROR: $e');
+        debugPrint(st.toString());
+        rethrow;
+      }
+    });

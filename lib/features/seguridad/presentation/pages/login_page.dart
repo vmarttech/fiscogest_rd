@@ -184,6 +184,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           }
         }
         if (mounted) ref.invalidate(licenciaActualProvider);
+      ref.invalidate(dispositivosListaProvider);
       } catch (e, st) {
         debugPrint('Pull post-login: $e');
         debugPrint('$st');
@@ -236,6 +237,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 }
               }
               ref.invalidate(licenciaActualProvider);
+      ref.invalidate(dispositivosListaProvider);
               res = await AuthService(db).login(user, pass);
               if (res == null) {
                 debugPrint(

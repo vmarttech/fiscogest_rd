@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:fiscogest_rd/features/licencias/presentation/providers/licencia_providers.dart';
 import 'package:fiscogest_rd/core/navigation/safe_back.dart';
+import 'package:fiscogest_rd/core/database/database_provider.dart';
 import 'package:fiscogest_rd/core/ui/app_breakpoints.dart';
 import 'package:fiscogest_rd/core/ui/app_scaffold.dart';
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
@@ -139,6 +141,208 @@ class _RegistrarTransferenciaPageState
     );
   }
 
+  Future<Map<String, Object?>?> _leerManifiestoAlmacen(int almacenId) async {
+    final rows = await ref
+        .read(databaseProvider)
+        .customSelect(
+          'SELECT imprimir, titulo, subtitulo, transportista, observaciones, mostrar_firmas '
+          'FROM manifiesto_almacen_config WHERE almacen_id = ?',
+          variables: [Variable<int>(almacenId)],
+        )
+        .get();
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    return {
+      'imprimir': row.read<int>('imprimir') == 1,
+      'titulo': row.read<String>('titulo'),
+      'subtitulo': row.read<String>('subtitulo'),
+      'transportista': row.read<String>('transportista'),
+      'observaciones': row.read<String>('observaciones'),
+      'firmas': row.read<int>('mostrar_firmas') == 1,
+    };
+  }
+
+  Future<void> _configurarManifiesto(String? almacenIdTexto) async {
+    final almacenId = int.tryParse(almacenIdTexto ?? '');
+    if (almacenId == null) {
+      FiscoGestNotifications.show(
+        const SnackBar(
+          content: Text('Selecciona primero el almacén de origen.'),
+        ),
+      );
+      return;
+    }
+    final db = ref.read(databaseProvider);
+    final almacenRows = await db
+        .customSelect(
+          'SELECT nombre FROM almacenes WHERE id = ? AND activo = 1',
+          variables: [Variable<int>(almacenId)],
+        )
+        .get();
+    if (!mounted) return;
+    if (almacenRows.isEmpty) {
+      FiscoGestNotifications.show(
+        const SnackBar(
+          content: Text('El almacén de origen ya no está disponible.'),
+        ),
+      );
+      return;
+    }
+    final almacenNombre = almacenRows.first.read<String>('nombre');
+    final valores = await _leerManifiestoAlmacen(almacenId);
+    if (!mounted) return;
+    var imprimir = (valores?['imprimir'] as bool?) ?? true;
+    var firmas = (valores?['firmas'] as bool?) ?? true;
+    var titulo =
+        (valores?['titulo'] as String?) ??
+        'MANIFIESTO DE TRANSFERENCIA INTER-ALMACÉN';
+    var subtitulo =
+        (valores?['subtitulo'] as String?) ??
+        'PACKING LIST / BATCH LIST (LISTA DE LOTES)';
+    var transportista = (valores?['transportista'] as String?) ?? '';
+    var observaciones =
+        (valores?['observaciones'] as String?) ??
+        'Verificar cantidades y estado del producto al momento de la recepción en el Almacén Destino. Reportar cualquier discrepancia de inmediato.';
+    var guardando = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Manifiesto · $almacenNombre'),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Imprimir al completar transferencia'),
+                    value: imprimir,
+                    onChanged: (value) =>
+                        setDialogState(() => imprimir = value),
+                  ),
+                  if (imprimir) ...[
+                    TextFormField(
+                      initialValue: titulo,
+                      decoration: const InputDecoration(
+                        labelText: 'Título del documento',
+                      ),
+                      onChanged: (value) => titulo = value,
+                    ),
+                    TextFormField(
+                      initialValue: subtitulo,
+                      decoration: const InputDecoration(labelText: 'Subtítulo'),
+                      onChanged: (value) => subtitulo = value,
+                    ),
+                    TextFormField(
+                      initialValue: transportista,
+                      decoration: const InputDecoration(
+                        labelText: 'Transportista / operador predeterminado',
+                      ),
+                      onChanged: (value) => transportista = value,
+                    ),
+                    TextFormField(
+                      initialValue: observaciones,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'Observaciones predeterminadas',
+                      ),
+                      onChanged: (value) => observaciones = value,
+                    ),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Mostrar espacios para firmas'),
+                      subtitle: const Text(
+                        'Despachado, transportista y recibido',
+                      ),
+                      value: firmas,
+                      onChanged: (value) =>
+                          setDialogState(() => firmas = value),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: guardando ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton.icon(
+              onPressed: guardando
+                  ? null
+                  : () async {
+                      setDialogState(() => guardando = true);
+                      try {
+                        await db.customStatement(
+                          'INSERT INTO manifiesto_almacen_config '
+                          '(almacen_id, imprimir, titulo, subtitulo, transportista, observaciones, mostrar_firmas) '
+                          'VALUES (?, ?, ?, ?, ?, ?, ?) '
+                          'ON CONFLICT(almacen_id) DO UPDATE SET '
+                          'imprimir = excluded.imprimir, titulo = excluded.titulo, '
+                          'subtitulo = excluded.subtitulo, transportista = excluded.transportista, '
+                          'observaciones = excluded.observaciones, mostrar_firmas = excluded.mostrar_firmas, '
+                          'actualizado_en = CURRENT_TIMESTAMP',
+                          [
+                            almacenId,
+                            imprimir ? 1 : 0,
+                            titulo.trim(),
+                            subtitulo.trim(),
+                            transportista.trim(),
+                            observaciones.trim(),
+                            firmas ? 1 : 0,
+                          ],
+                        );
+                        if (dialogContext.mounted) Navigator.pop(dialogContext);
+                        if (mounted) {
+                          FiscoGestNotifications.show(
+                            SnackBar(
+                              content: Text(
+                                'Manifiesto de $almacenNombre actualizado.',
+                              ),
+                            ),
+                          );
+                        }
+                      } catch (error) {
+                        if (dialogContext.mounted) {
+                          setDialogState(() => guardando = false);
+                          ScaffoldMessenger.of(dialogContext).showSnackBar(
+                            SnackBar(
+                              content: Text('No se pudo guardar: $error'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+              icon: guardando
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save_rounded),
+              label: const Text('Guardar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _botonConfigurarManifiesto(String? almacenOrigen) => Align(
+    alignment: Alignment.centerRight,
+    child: OutlinedButton.icon(
+      onPressed: almacenOrigen == null
+          ? null
+          : () => _configurarManifiesto(almacenOrigen),
+      icon: const Icon(Icons.description_outlined),
+      label: const Text('Configurar manifiesto del origen'),
+    ),
+  );
+
   Future<void> _procesar() async {
     final creada = await ref.read(transferenciaFormProvider.notifier).enviar();
     if (creada != null && mounted) {
@@ -150,12 +354,36 @@ class _RegistrarTransferenciaPageState
           backgroundColor: Color(0xFF059669),
         ),
       );
-      // Manifiesto / packing list si está activo en Configuración → Documentos
+      // El manifiesto se controla desde el módulo de Transferencias.
       try {
         final cfgAsync = ref.read(configuracionControllerProvider);
         final cfg = cfgAsync.valueOrNull;
-        if (cfg != null && cfg.transfImprimirManifiesto) {
-          await ManifiestoTransferenciaPdf.imprimir(t: creada, cfg: cfg);
+        if (cfg != null) {
+          final manifiesto = await _leerManifiestoAlmacen(
+            creada.almacenOrigenId,
+          );
+          final imprimir = (manifiesto?['imprimir'] as bool?) ?? true;
+          if (imprimir) {
+            final cfgAlmacen = cfg.copyWith(
+              transfImprimirManifiesto: imprimir,
+              transfTituloManifiesto:
+                  (manifiesto?['titulo'] as String?) ??
+                  'MANIFIESTO DE TRANSFERENCIA INTER-ALMACÉN',
+              transfSubtituloManifiesto:
+                  (manifiesto?['subtitulo'] as String?) ??
+                  'PACKING LIST / BATCH LIST (LISTA DE LOTES)',
+              transfTransportistaDefault:
+                  (manifiesto?['transportista'] as String?) ?? '',
+              transfObservacionesDefault:
+                  (manifiesto?['observaciones'] as String?) ??
+                  'Verificar cantidades y estado del producto al momento de la recepción en el Almacén Destino. Reportar cualquier discrepancia de inmediato.',
+              transfMostrarFirmas: (manifiesto?['firmas'] as bool?) ?? true,
+            );
+            await ManifiestoTransferenciaPdf.imprimir(
+              t: creada,
+              cfg: cfgAlmacen,
+            );
+          }
         }
       } catch (_) {
         // No bloquear el flujo si falla la impresión
@@ -365,6 +593,7 @@ class _RegistrarTransferenciaPageState
                 ? ListView(
                     padding: const EdgeInsets.fromLTRB(14, 10, 14, 28),
                     children: [
+                      _botonConfigurarManifiesto(form.almacenOrigen),
                       const SizedBox(height: 10),
                       _formCard(form, filtrados, stockOrigen, isMobile: true),
                       const SizedBox(height: 16),
@@ -377,6 +606,7 @@ class _RegistrarTransferenciaPageState
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                     children: [
+                      _botonConfigurarManifiesto(form.almacenOrigen),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: IconButton(

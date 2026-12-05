@@ -1,0 +1,9 @@
+== F-D: lib/features/licencias/presentation/providers/licencia_providers.dart ==
+Tras completarse SyncPull.pullTodoElNegocio(), invalidar la lista para que
+dispositivosListaProvider vuelva a leer la BD local:
+
+    ref.invalidate(dispositivosListaProvider);
+
+Si no hay acceso a ref en ese punto, alternativa: en el FutureProvider
+escuchar LicenciaUsoSignals.cambios y re-ejecutar ensureDispositivoRegistrado()
++ listar() en cada cambio de sync.

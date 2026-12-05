@@ -1,0 +1,26 @@
+== U1: refrescar dispositivosListaProvider tras el pull ==
+Archivo: lib/features/licencias/presentation/providers/licencia_providers.dart
+
+Si existe un StateProvider/StreamProvider de estado de sync (ver N5),
+vigilarlo dentro del FutureProvider para que se re-ejecute al terminar:
+
+final dispositivosListaProvider =
+    FutureProvider.autoDispose<List<DispositivoInfo>>((ref) async {
+  final svc = ref.watch(dispositivoServiceProvider);
+  // ref.watch(estadoSyncProvider); // nombre real que revele N5
+  await svc.ensureDispositivoRegistrado();
+  final lista = await svc.listar();
+  debugPrint('dispositivosListaProvider: ${lista.length} filas activas');
+  return lista;
+});
+
+Si no hay senal: invalidar justo despues de SyncPull.pullTodoElNegocio()
+en el punto que revele N6 (login_page.dart o sync_engine.dart):
+
+  ref.invalidate(dispositivosListaProvider);
+
+== U3: si Bloque O muestra filas con activo=0 ==
+En lib/core/sync/supabase/sync_pull.dart, _pullDispositivos:
+forzar el valor remoto en insert y update:
+  activo: Value(_boolDispositivoRemoto(r['activo']) == true)
+y verificar que la columna drift NO tiene valor por defecto que pise false.

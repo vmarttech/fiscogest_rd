@@ -1,0 +1,12 @@
+== F-B: lib/core/sync/supabase/supabase_rest_client.dart -> rpc() ==
+La RPC de dispositivos no debe usar anonKey:
+
+final jwt = await SesionNube.tokenVigente();
+if (jwt == null || jwt.isEmpty) {
+  throw Exception('RPC de dispositivos requiere JWT; no se usa anonKey.');
+}
+final headers = <String, String>{
+  'apikey': SupabaseConfig.anonKey,
+  'Content-Type': 'application/json',
+  'Authorization': 'Bearer $jwt',
+};

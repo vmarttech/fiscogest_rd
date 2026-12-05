@@ -1,4 +1,5 @@
 import 'package:fiscogest_rd/core/store/store_channel.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/auth/dueno_plataforma.dart';
@@ -124,7 +125,10 @@ class LicenciaEstadoPage extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  loading: () => const LinearProgressIndicator(),
+                  loading: () {
+          debugPrint('LicenciaPage LOADING');
+          return const LinearProgressIndicator();
+        },
                   error: (_, _) => Text(
                     ServicioIdioma.t(
                       context,
@@ -218,6 +222,7 @@ class LicenciaEstadoPage extends ConsumerWidget {
                                 .watch(dispositivosListaProvider)
                                 .when(
                                   data: (list) {
+          debugPrint('LicenciaPage DATA list=${list.length}');
                                     if (list.isEmpty) {
                                       return Text(
                                         ServicioIdioma.t(
@@ -261,9 +266,14 @@ class LicenciaEstadoPage extends ConsumerWidget {
                                       ],
                                     );
                                   },
-                                  loading: () =>
-                                      const LinearProgressIndicator(),
-                                  error: (e, _) => Text('Dispositivos: $e'),
+                                  loading: () {
+          debugPrint('LicenciaPage LOADING');
+          return const LinearProgressIndicator();
+        },
+                                  error: (e, _) {
+          debugPrint('LicenciaPage ERROR: $e');
+          return Text('Dispositivos: $e');
+        },
                                 ),
 
                             const SizedBox(height: 12),
@@ -278,6 +288,7 @@ class LicenciaEstadoPage extends ConsumerWidget {
                                 .watch(dispositivosListaProvider)
                                 .when(
                                   data: (list) {
+          debugPrint('LicenciaPage DATA list=${list.length}');
                                     if (list.isEmpty) {
                                       return Text(
                                         ServicioIdioma.t(
@@ -321,9 +332,14 @@ class LicenciaEstadoPage extends ConsumerWidget {
                                       ],
                                     );
                                   },
-                                  loading: () =>
-                                      const LinearProgressIndicator(),
-                                  error: (e, _) => Text('Dispositivos: $e'),
+                                  loading: () {
+          debugPrint('LicenciaPage LOADING');
+          return const LinearProgressIndicator();
+        },
+                                  error: (e, _) {
+          debugPrint('LicenciaPage ERROR: $e');
+          return Text('Dispositivos: $e');
+        },
                                 ),
                             _kv('Máx. cajas', '${lic.maxCajas}'),
                             _kv(

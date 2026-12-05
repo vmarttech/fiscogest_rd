@@ -1,0 +1,9 @@
+== F-C: lib/core/sync/supabase/sync_pull.dart -> _pullDispositivos(negocioId) ==
+Agregar traza y envolver en try/catch:
+
+debugPrint('SyncPull: dispositivos recibidos=${rows.length} negocio=$negocioId');
+try {
+  // cuerpo actual de la funcion
+} catch (e) {
+  debugPrint('SyncPull: dispositivos error=$e');
+}

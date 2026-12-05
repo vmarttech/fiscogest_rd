@@ -752,39 +752,26 @@ class _CompraRapidaPageState extends ConsumerState<CompraRapidaPage> {
             ],
             onChanged: (_) => setState(() {}),
             decoration: _fieldDeco(
-              label: 'Precio de venta (opcional)',
-              suffix: l.margenCalculado != null
-                  ? Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: Center(
-                        child: Text(
-                          '${l.margenCalculado!.toStringAsFixed(1)}%',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: l.margenCalculado! >= 0
-                                ? Theme.of(context).colorScheme.primary
-                                : const Color(0xFFB91C1C),
-                          ),
-                        ),
-                      ),
-                    )
-                  : null,
+              label: 'Precio de venta / margen de ganancia',
             ),
           ),
-          if (l.margenCalculado != null) ...[
+          if ((l.precioVentaNum ?? 0) > 0 || l.margenCalculado != null) ...[
             const SizedBox(height: 6),
-            Text(
-              l.margenCalculado! >= 0
-                  ? 'Margen de ganancia: ${l.margenCalculado!.toStringAsFixed(1)}% → se guardará en inventario'
-                  : 'Precio por debajo del costo (margen negativo)',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: l.margenCalculado! >= 0
-                    ? Theme.of(context).colorScheme.primary
-                    : const Color(0xFFB91C1C),
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                if ((l.precioVentaNum ?? 0) > 0)
+                  _datoPrecio(
+                    'Precio RD\$ ${l.precioVentaNum!.toStringAsFixed(2)}',
+                    positivo: true,
+                  ),
+                if (l.margenCalculado != null)
+                  _datoPrecio(
+                    'Margen ${l.margenCalculado!.toStringAsFixed(1)}%',
+                    positivo: l.margenCalculado! >= 0,
+                  ),
+              ],
             ),
           ],
           if (l.subtotal > 0) ...[
@@ -800,8 +787,38 @@ class _CompraRapidaPageState extends ConsumerState<CompraRapidaPage> {
                 ),
               ),
             ),
+            const SizedBox(height: 2),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                'Precio final se refleja en inventario.',
+                style: const TextStyle(fontSize: 10, color: _C.muted),
+                textAlign: TextAlign.right,
+              ),
+            ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _datoPrecio(String texto, {required bool positivo}) {
+    final color = positivo
+        ? Theme.of(context).colorScheme.primary
+        : const Color(0xFFB91C1C);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        texto,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
       ),
     );
   }

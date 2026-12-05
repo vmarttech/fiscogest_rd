@@ -16,8 +16,9 @@ class ReciboDigitalService {
     final texto = generarReciboDigital(
       venta: venta,
       empresa: empresa,
-      mensajeCierre:
-          mensajeCierre ?? '¡Dios bendiga tu día! Vuélvenos a visitar.',
+      // Si no se envía un mensaje puntual, el formato usa el pie editable
+      // configurado por el negocio. Así no se ignora la personalización.
+      mensajeCierre: mensajeCierre,
     );
 
     final numero = (venta.numeroFactura?.trim().isNotEmpty == true)

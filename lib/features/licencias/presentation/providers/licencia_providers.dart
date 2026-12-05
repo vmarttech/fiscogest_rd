@@ -1,4 +1,5 @@
 import 'package:fiscogest_rd/features/licencias/domain/dispositivo_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/database/database_provider.dart';
 import 'package:fiscogest_rd/features/licencias/domain/licencia_service.dart';
@@ -54,6 +55,14 @@ final dispositivoServiceProvider = Provider<DispositivoService>((ref) {
 final dispositivosListaProvider =
     FutureProvider.autoDispose<List<DispositivoInfo>>((ref) async {
       final svc = ref.watch(dispositivoServiceProvider);
-      await svc.ensureDispositivoRegistrado();
-      return svc.listar();
+      try {
+        await svc.ensureDispositivoRegistrado();
+        final lista = await svc.listar();
+        debugPrint('dispositivosListaProvider: ${lista.length} activos');
+        return lista;
+      } catch (e, st) {
+        debugPrint('dispositivosListaProvider ERROR: $e');
+        debugPrint(st.toString());
+        rethrow;
+      }
     });

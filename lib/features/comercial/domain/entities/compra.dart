@@ -55,7 +55,16 @@ class Compra {
 
   bool get esConfirmada => estado == EstadoCompra.confirmada;
 
+  /// La compra rápida queda siempre al contado, aun si una fila heredada
+  /// conservó por error una forma de pago distinta.
+  bool get esCompraRapida =>
+      observaciones?.trim().toLowerCase().startsWith(
+        'compra rápida (modo simplificado)',
+      ) ??
+      false;
+
   bool get esCredito {
+    if (esCompraRapida) return false;
     final fp = formaPago.toLowerCase();
     final cp = condicionPago.toLowerCase();
     return fp == 'credito' ||

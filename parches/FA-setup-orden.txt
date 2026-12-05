@@ -1,0 +1,17 @@
+== F-A: lib/features/seguridad/presentation/pages/setup_cuenta_page.dart ==
+Despues de crear el negocio y ANTES de DispositivoSync(db).pushEsteEquipo():
+
+final negocioId = await NegocioRemote().crear(nombre: nombreNegocio);
+await NegocioLocal.setId(negocioId);
+
+final cuenta = await auth.crearCuentaInicial(/* mantener los parametros actuales */);
+
+// Confirmar la firma real en lib/core/sync/supabase/emitir_token.dart antes de fijar esto:
+final tokenRes = await EmitirToken.trasLogin(username: usuario, password: password);
+await SesionNube.guardar(
+  token: tokenRes['token'] as String,
+  expiresInSec: (tokenRes['expiresIn'] as int?) ?? 3600,
+  refreshToken: tokenRes['refreshToken'] as String?,
+);
+
+await DispositivoSync(db).pushEsteEquipo();
