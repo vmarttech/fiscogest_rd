@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/ui/app_spacing.dart';
@@ -23,12 +26,19 @@ class PanelProductos extends ConsumerStatefulWidget {
 
 class _PanelProductosState extends ConsumerState<PanelProductos> {
   final TextEditingController _buscador = TextEditingController();
+  final FocusNode _focusBuscador = FocusNode(debugLabel: 'buscador-productos');
   List<Producto> _resultados = [];
   String _ultimoTexto = '';
+
+  void _ocultarTecladoBusqueda() {
+    _focusBuscador.unfocus();
+    unawaited(SystemChannels.textInput.invokeMethod<void>('TextInput.hide'));
+  }
 
   @override
   void dispose() {
     _buscador.dispose();
+    _focusBuscador.dispose();
     super.dispose();
   }
 
@@ -57,6 +67,9 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
   }
 
   Future<void> _pedirCantidadYAgregar(Producto prod) async {
+    // El teclado del buscador no debe quedarse abierto detrás del diálogo ni
+    // durante el guardado del producto en la cotización.
+    _ocultarTecladoBusqueda();
     final controller = TextEditingController(text: '1');
     final cantidadSeleccionada = await showDialog<double>(
       context: context,
@@ -161,6 +174,7 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
       controller.dispose();
     });
     if (cantidadSeleccionada != null && cantidadSeleccionada > 0 && mounted) {
+      _ocultarTecladoBusqueda();
       await widget.alAgregar(prod, cantidadSeleccionada);
       if (mounted) {
         _buscador.clear();
@@ -170,6 +184,7 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
   }
 
   Future<void> _escanearCodigoBarras() async {
+    _ocultarTecladoBusqueda();
     final codigo = await BarcodeScannerPage.abrir(
       context,
       titulo: 'Escanear producto',
@@ -208,6 +223,8 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
       children: [
         TextField(
           controller: _buscador,
+          focusNode: _focusBuscador,
+          textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             hintText: 'Nombre, código o barras',
             hintStyle: const TextStyle(
@@ -229,6 +246,7 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
           ),
           onChanged: _buscar,
           onSubmitted: (v) {
+            _ocultarTecladoBusqueda();
             _buscar(v);
             // Si hay un único match por código/barras, agregar directo
             if (_resultados.length == 1) {
@@ -271,6 +289,7 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
                   return Card(
                     margin: const EdgeInsets.only(bottom: AppSpacing.xs),
                     child: ListTile(
+                      onTap: () => _pedirCantidadYAgregar(prod),
                       title: Text(prod.nombre),
                       subtitle: Text(
                         '${prod.codigo.trim().isNotEmpty ? '[${prod.codigo}] · ' : ''}'

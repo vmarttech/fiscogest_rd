@@ -1,5 +1,22 @@
 import 'package:fiscogest_rd/features/comercial/data/enums/comercial_enums.dart';
 
+/// Reconoce el origen Compra rápida por su marca y por su proveedor genérico.
+bool esRegistroCompraRapida({String? observaciones, String? nombreProveedor}) {
+  String normalizar(String? valor) => (valor ?? '')
+      .trim()
+      .toLowerCase()
+      .replaceAll('á', 'a')
+      .replaceAll('é', 'e')
+      .replaceAll('í', 'i')
+      .replaceAll('ó', 'o')
+      .replaceAll('ú', 'u');
+
+  return normalizar(
+        observaciones,
+      ).startsWith('compra rapida (modo simplificado)') ||
+      normalizar(nombreProveedor) == 'compra rapida';
+}
+
 class Compra {
   const Compra({
     required this.id,
@@ -57,11 +74,10 @@ class Compra {
 
   /// La compra rápida queda siempre al contado, aun si una fila heredada
   /// conservó por error una forma de pago distinta.
-  bool get esCompraRapida =>
-      observaciones?.trim().toLowerCase().startsWith(
-        'compra rápida (modo simplificado)',
-      ) ??
-      false;
+  bool get esCompraRapida => esRegistroCompraRapida(
+    observaciones: observaciones,
+    nombreProveedor: nombreProveedor,
+  );
 
   bool get esCredito {
     if (esCompraRapida) return false;

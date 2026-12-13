@@ -21,9 +21,11 @@ import 'package:fiscogest_rd/features/e_cf/domain/services/codigo_seguridad_ecf.
 /// Comprobante fiscal impreso (B01 crédito fiscal · B02 consumidor final).
 /// Estructura orientada a uso comercial en RD (DGII serie B).
 class ComprobantePdf {
-  /// Ticket térmico 80 mm (ancho fijo, alto según contenido).
+  /// Formatos térmicos seleccionables desde Configuración global > Ticket.
   static const double _anchoTicket80 = 80 * PdfPageFormat.mm;
+  static const double _anchoTicket58 = 58 * PdfPageFormat.mm;
   static const double _margenTicket80 = 3 * PdfPageFormat.mm;
+  static const double _margenTicket58 = 2 * PdfPageFormat.mm;
 
   // El alto de rollo no tiene límite fijo; cada comprobante genera su propia
   // página finita según el contenido antes de enviarse a imprimir.
@@ -34,6 +36,10 @@ class ComprobantePdf {
     Venta venta,
     ConfiguracionEntity? empresa,
   ) {
+    final es58mm = _esTicket58mm(empresa);
+    final ancho = es58mm ? _anchoTicket58 : _anchoTicket80;
+    final margen = es58mm ? _margenTicket58 : _margenTicket80;
+    final caracteresPorLinea = es58mm ? 22 : 32;
     final valores = <String>[
       if ((empresa?.docMostrarLogo ?? true) &&
           (empresa?.logoUrl ?? '').isNotEmpty)
@@ -74,9 +80,9 @@ class ComprobantePdf {
     ];
     final lineas = valores.fold<int>(0, (total, texto) {
       final largo = texto.trim().length;
-      return total + (largo == 0 ? 0 : (largo / 32).ceil());
+      return total + (largo == 0 ? 0 : (largo / caracteresPorLinea).ceil());
     });
-    var altoMm = 96 + lineas * 4.0;
+    var altoMm = (es58mm ? 100 : 96) + lineas * (es58mm ? 4.4 : 4.0);
     for (final d in venta.detalles) {
       altoMm += 14;
       if ((d.ofertaNombre ?? '').trim().isNotEmpty) altoMm += 4;
@@ -92,18 +98,21 @@ class ComprobantePdf {
     }
     if ((empresa?.docPiePagina ?? '').trim().isEmpty) altoMm += 14;
     return PdfPageFormat(
-      _anchoTicket80,
+      ancho,
       altoMm * PdfPageFormat.mm,
-      marginLeft: _margenTicket80,
-      marginRight: _margenTicket80,
-      marginTop: _margenTicket80,
-      marginBottom: _margenTicket80,
+      marginLeft: margen,
+      marginRight: margen,
+      marginTop: margen,
+      marginBottom: margen,
     );
   }
 
+  static bool _esTicket58mm(ConfiguracionEntity? empresa) =>
+      (empresa?.formatoImpresion ?? '').toLowerCase().contains('58');
+
   // Datos del emisor: los asigna imprimirFactura() con la configuración guardada.
   static ConfiguracionEntity? _empresa;
-  static String emisorNombre = 'FiscoGest RD';
+  static String emisorNombre = 'VendiFlux ventas y facturación';
   static String emisorRnc = '000000000';
   static String emisorDir = 'Santo Domingo, República Dominicana';
   static String emisorTel = '';
@@ -320,6 +329,7 @@ class ComprobantePdf {
           logoImage: logoImage,
           codigoSeguridad: codigoSeguridad,
           ambienteDgii: ambienteDgii,
+          ticket58mm: _esTicket58mm(empresa),
         ),
       ),
     );
@@ -740,10 +750,13 @@ class ComprobantePdf {
     return pw.Column(
       children: [
         if (pie.isNotEmpty) ...[
-          pw.Text(
-            pie,
-            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
-            textAlign: pw.TextAlign.center,
+          pw.Align(
+            alignment: _alineacionPiePdf(_empresa?.docAlineacionPie),
+            child: pw.Text(
+              pie,
+              style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+              textAlign: _alineacionPieTextoPdf(_empresa?.docAlineacionPie),
+            ),
           ),
           pw.SizedBox(height: 4),
         ],
@@ -753,7 +766,7 @@ class ComprobantePdf {
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
-              '${ncfTxt}Generado con FiscoGest RD',
+              '${ncfTxt}VendiFlux ventas y facturación',
               style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey600),
             ),
             pw.Text(
@@ -1093,6 +1106,7 @@ class ComprobantePdf {
     required String formaPago,
     required DateTime fecha,
     pw.MemoryImage? logoImage,
+    required bool ticket58mm,
 
     String? codigoSeguridad,
     AmbienteDgii? ambienteDgii,
@@ -1167,7 +1181,7 @@ class ComprobantePdf {
       ),
     );
 
-    // Fila numérica: Cant | Precio | ITBIS | Importe (80 mm)
+    // En 58 mm se agrupan cantidad y precio; impuesto va debajo del importe.
     pw.Widget nums(
       String a,
       String b,
@@ -1176,9 +1190,45 @@ class ComprobantePdf {
       bool header = false,
     }) {
       final st = pw.TextStyle(
-        fontSize: header ? 6.5 : 7.5,
+        fontSize: header ? (ticket58mm ? 6 : 6.5) : (ticket58mm ? 7 : 7.5),
         fontWeight: header ? pw.FontWeight.bold : pw.FontWeight.normal,
       );
+      if (ticket58mm) {
+        if (header) {
+          return pw.Row(
+            children: [
+              pw.Expanded(child: pw.Text('$a / $b', style: st)),
+              pw.SizedBox(
+                width: 58,
+                child: pw.Text(d, style: st, textAlign: pw.TextAlign.right),
+              ),
+            ],
+          );
+        }
+        return pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            pw.Row(
+              children: [
+                pw.Expanded(child: pw.Text('$a × $b', style: st)),
+                pw.SizedBox(
+                  width: 58,
+                  child: pw.Text(d, style: st, textAlign: pw.TextAlign.right),
+                ),
+              ],
+            ),
+            if (c != '—')
+              pw.Text(
+                '${FiscalUiLabels.impuesto}: $c',
+                style: const pw.TextStyle(
+                  fontSize: 6.5,
+                  color: PdfColors.grey700,
+                ),
+                textAlign: pw.TextAlign.right,
+              ),
+          ],
+        );
+      }
       return pw.Row(
         children: [
           pw.SizedBox(
@@ -1373,7 +1423,13 @@ class ComprobantePdf {
           'Descripción',
           style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
         ),
-        nums('Cant.', 'Precio', FiscalUiLabels.impuesto, 'Importe', header: true),
+        nums(
+          'Cant.',
+          'Precio',
+          FiscalUiLabels.impuesto,
+          'Importe',
+          header: true,
+        ),
         gap(3),
         ...lineas,
         sep(),
@@ -1419,14 +1475,35 @@ class ComprobantePdf {
         ],
         sep(),
         if (pie.isNotEmpty)
-          center(pie, size: 7)
+          pw.Align(
+            alignment: _alineacionPiePdf(empresa?.docAlineacionPie),
+            child: pw.Text(
+              pie,
+              textAlign: _alineacionPieTextoPdf(empresa?.docAlineacionPie),
+              style: const pw.TextStyle(fontSize: 7),
+            ),
+          )
         else ...[
           center('Verifique su pedido al recibirlo.', size: 6),
           center('Reclamaciones: 24 horas.', size: 6),
         ],
         gap(4),
-        center('FiscoGest RD', size: 6),
+        center('VendiFlux ventas y facturación', size: 6),
       ],
     );
   }
+
+  static pw.Alignment _alineacionPiePdf(String? alineacion) =>
+      switch (alineacion) {
+        'left' => pw.Alignment.centerLeft,
+        'right' => pw.Alignment.centerRight,
+        _ => pw.Alignment.center,
+      };
+
+  static pw.TextAlign _alineacionPieTextoPdf(String? alineacion) =>
+      switch (alineacion) {
+        'left' => pw.TextAlign.left,
+        'right' => pw.TextAlign.right,
+        _ => pw.TextAlign.center,
+      };
 }

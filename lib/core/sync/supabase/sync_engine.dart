@@ -70,7 +70,7 @@ if (!await LicenciaSyncPolicy.puedeSincronizarDatosOperativos(_db)) {
     );
     await step('valores_dinamicos', () => ValoresDinamicoSync(_db).pushTodos());
     await step('clientes', () => ClienteSync(_db).pushTodos());
-    await step('ventas', () => VentaSync(_db).pushTodos());
+    await step('ventas', () => VentaSync(_db).pushPendientes());
     await step('compras', () => CompraSync(_db).pushTodos());
     await step('caja', () => CajaSync(_db).pushTodos());
     await step('fios', () => FioSync(_db).pushTodos());

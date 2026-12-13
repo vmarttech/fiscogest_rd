@@ -2,6 +2,7 @@
 import 'package:fiscogest_rd/core/sync/supabase/renovar_token.dart';
 import 'package:flutter/foundation.dart';
 import 'package:fiscogest_rd/features/comercial/data/enums/comercial_enums.dart';
+import 'package:fiscogest_rd/features/comercial/domain/entities/compra.dart';
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/features/almacenes/data/dao/stock_almacen_dao.dart';
@@ -467,10 +468,70 @@ class SyncPull {
     // id remoto id_local → id local asignado en este pull (para detalle)
     final idMap = <int, int>{};
 
+    // Lista negra local: filas físicamente excluidas o marcadas como prueba.
+    // Aunque el remoto conserve una copia con otro id_local, el pull no debe
+    // reinsertarla: se protege por ID, cotización y NCF.
+    final excluidosIds = <int>{};
+    final excluidosCotiz = <String>{};
+    final excluidosNcf = <String>{};
+    try {
+      final filasExcluidas = await _db.customSelect(
+        'SELECT venta_id, documento FROM venta_exclusion_raiz',
+      ).get();
+      for (final fila in filasExcluidas) {
+        final id = fila.data['venta_id'];
+        final documento = ((fila.data['documento'] as String?) ?? '').trim();
+        if (id is int) excluidosIds.add(id);
+        if (documento.startsWith('C-') ||
+            documento.startsWith('V-') ||
+            documento.startsWith('CR-')) {
+          excluidosCotiz.add(documento);
+        }
+        if (documento.startsWith('B0') || documento.startsWith('B1')) {
+          excluidosNcf.add(documento);
+        }
+      }
+    } catch (_) {
+      // La tabla puede no existir en instalaciones antiguas: el pull continúa.
+    }
+
     for (final r in ventas) {
       final idLocalRemote = r['id_local'];
+      if (idLocalRemote is int && excluidosIds.contains(idLocalRemote)) {
+        debugPrint(
+          'SyncPull ventas: omitida venta excluida id_local=$idLocalRemote',
+        );
+        continue;
+      }
       final numFactura = (r['numero_factura'] as String?)?.trim() ?? '';
       final numCotiz = (r['numero_cotizacion'] as String?)?.trim() ?? '';
+      final estadoRemotoParaFiltro =
+          ((r['estado_documento'] as String?) ?? '').trim().toLowerCase();
+
+      // Una venta remota anulada no debe reinsertarse en este dispositivo.
+      // La limpieza local física no puede revivirse desde Supabase.
+      if (estadoRemotoParaFiltro == 'anulado') {
+        debugPrint(
+          'SyncPull ventas: omitida venta remota anulada '
+          'id_local=$idLocalRemote',
+        );
+        continue;
+      }
+
+      if (numCotiz.isNotEmpty && excluidosCotiz.contains(numCotiz)) {
+        debugPrint(
+          'SyncPull ventas: omitida venta excluida por '
+          'cotización=$numCotiz id_local=$idLocalRemote',
+        );
+        continue;
+      }
+      if (numFactura.isNotEmpty && excluidosNcf.contains(numFactura)) {
+        debugPrint(
+          'SyncPull ventas: omitida venta excluida por '
+          'NCF=$numFactura id_local=$idLocalRemote',
+        );
+        continue;
+      }
 
       dynamic existing;
       if (idLocalRemote is int) {
@@ -588,13 +649,13 @@ class SyncPull {
         final estadoLocal = (existing.estadoDocumento as String?)
             ?.trim()
             .toLowerCase();
-        final estadoRemoto = (r['estado_documento'] as String?)?.trim();
+        final estadoRemotoRaw = (r['estado_documento'] as String?)?.trim();
         // Una anulación local es irreversible desde un pull: no permitir que
         // una copia remota atrasada vuelva a presentar la venta como facturada.
         final estadoFinal = estadoLocal == 'anulado'
             ? 'anulado'
-            : (estadoRemoto?.isNotEmpty == true
-                  ? estadoRemoto!
+            : (estadoRemotoRaw?.isNotEmpty == true
+                  ? estadoRemotoRaw!
                   : existing.estadoDocumento as String);
         await (_db.update(
           _db.ventasTable,
@@ -657,22 +718,27 @@ class SyncPull {
   }
 
   Future<void> _pullCompras(String negocioId) async {
+    final compraIdLocalMap = <int, int>{};
     final rows = await _client.select(
       table: 'compras',
       filters: {'negocio_id': 'eq.$negocioId'},
     );
     for (final r in rows) {
-      final idLocal = r['id_local'];
+      final idLocal = _toIntOrNull(r['id_local']);
       final numero = (r['numero_comprobante'] as String?)?.trim() ?? '';
       try {
-        dynamic existing;
-        if (idLocal is int) {
+        ComprasTableData? existing;
+        final compraRapida = esRegistroCompraRapida(
+          observaciones: r['observaciones'] as String?,
+          nombreProveedor: r['nombre_proveedor'] as String?,
+        );
+        if (idLocal != null) {
           existing = await (_db.select(
             _db.comprasTable,
           )..where((t) => t.id.equals(idLocal))).getSingleOrNull();
         }
         // Multi-equipo: mismo comprobante + proveedor
-        if (existing == null && numero.isNotEmpty) {
+        if (existing == null && !compraRapida && numero.isNotEmpty) {
           final provId = (r['proveedor_id'] as num?)?.toInt();
           final candidatos = await (_db.select(
             _db.comprasTable,
@@ -695,16 +761,69 @@ class SyncPull {
           return DateTime.tryParse('$v');
         }
 
+        final creadoEn = parseDt(r['creado_en']) ?? fechaEmision;
+        final proveedorId = _toIntOrNull(r['proveedor_id']) ?? 0;
+        final totalRemoto = _toDouble(r['total_compra']);
+        final observaciones = r['observaciones'] as String?;
+
+        // Compras importadas antes de preservar id_local pudieron quedar con
+        // una clave autogenerada. Reutiliza esa copia exacta si existe.
+        if (existing == null &&
+            idLocal != null &&
+            (compraRapida || numero.isEmpty)) {
+          final candidatos =
+              await (_db.select(_db.comprasTable)..where(
+                    (t) =>
+                        t.proveedorId.equals(proveedorId) &
+                        t.fechaEmision.equals(fechaEmision) &
+                        t.totalCompra.equals(totalRemoto),
+                  ))
+                  .get();
+          for (final candidato in candidatos) {
+            final mismoNcf = candidato.ncf == ((r['ncf'] as String?) ?? '');
+            final mismaObservacion =
+                compraRapida || candidato.observaciones == observaciones;
+            final mismoOrigen = compraRapida || candidato.creadoEn == creadoEn;
+            if (mismoNcf && mismaObservacion && mismoOrigen) {
+              existing = candidato;
+              break;
+            }
+          }
+        }
+
+        // No sobrescribir una compra local distinta si dos equipos generaron
+        // accidentalmente la misma clave numérica.
+        if (existing != null && idLocal != null) {
+          final mismaCompra =
+              existing.proveedorId == proveedorId &&
+              existing.fechaEmision == fechaEmision &&
+              existing.creadoEn == creadoEn &&
+              (existing.totalCompra - totalRemoto).abs() < 0.005;
+          if (!mismaCompra) {
+            debugPrint(
+              'SyncPull compra omitida: colisión de id_local=$idLocal',
+            );
+            continue;
+          }
+        }
+
         final estadoEnum = _estadoCompraFromRemote(r['estado']);
 
         if (existing == null) {
+          if (idLocal == null) {
+            debugPrint(
+              'SyncPull compra omitida: id_local inválido (${r['id_local']})',
+            );
+            continue;
+          }
           await _db
               .into(_db.comprasTable)
               .insert(
                 ComprasTableCompanion.insert(
-                  numeroComprobante: numero.isEmpty
-                      ? 'C-${DateTime.now().millisecondsSinceEpoch}'
-                      : numero,
+                  id: Value(idLocal),
+                  numeroComprobante: compraRapida
+                      ? ''
+                      : (numero.isEmpty ? 'C-$idLocal' : numero),
                   tipoComprobante:
                       (r['tipo_comprobante'] as String?) ?? 'compra',
                   fechaEmision: fechaEmision,
@@ -713,33 +832,44 @@ class SyncPull {
                   fechaRecepcion: Value(parseDt(r['fecha_recepcion'])),
                   fechaPago: Value(parseDt(r['fecha_pago'])),
                   ncf: Value((r['ncf'] as String?) ?? ''),
-                  formaPago: Value((r['forma_pago'] as String?) ?? 'contado'),
-                  diasCredito: Value((r['dias_credito'] as num?)?.toInt() ?? 0),
-                  condicionPago: (r['condicion_pago'] as String?) ?? 'contado',
+                  formaPago: Value(
+                    compraRapida
+                        ? 'contado'
+                        : (r['forma_pago'] as String?) ?? 'contado',
+                  ),
+                  diasCredito: Value(
+                    compraRapida
+                        ? 0
+                        : (r['dias_credito'] as num?)?.toInt() ?? 0,
+                  ),
+                  condicionPago: compraRapida
+                      ? 'contado'
+                      : (r['condicion_pago'] as String?) ?? 'contado',
                   subtotalSinImpuestos: _toDouble(r['subtotal_sin_impuestos']),
                   montoDescuentoGlobal: _toDouble(r['monto_descuento_global']),
                   tasaImpuesto: _toDouble(r['tasa_impuesto']),
                   montoImpuesto: _toDouble(r['monto_impuesto']),
                   totalCompra: _toDouble(r['total_compra']),
-                  proveedorId: (r['proveedor_id'] as num?)?.toInt() ?? 0,
+                  proveedorId: proveedorId,
                   nombreProveedor: (r['nombre_proveedor'] as String?) ?? '',
                   estado: Value(estadoEnum),
-                  observaciones: Value(r['observaciones'] as String?),
-                  creadoEn: parseDt(r['creado_en']) ?? fechaEmision,
+                  observaciones: Value(observaciones),
+                  creadoEn: creadoEn,
                   actualizadoEn: Value(parseDt(r['actualizado_en'])),
                 ),
               );
         } else {
           await (_db.update(
             _db.comprasTable,
-          )..where((t) => t.id.equals(existing.id as int))).write(
+          )..where((t) => t.id.equals(existing!.id))).write(
             ComprasTableCompanion(
               numeroComprobante: Value(
-                numero.isEmpty ? existing.numeroComprobante as String : numero,
+                compraRapida
+                    ? existing.numeroComprobante
+                    : (numero.isEmpty ? existing.numeroComprobante : numero),
               ),
               tipoComprobante: Value(
-                (r['tipo_comprobante'] as String?) ??
-                    existing.tipoComprobante as String,
+                (r['tipo_comprobante'] as String?) ?? existing.tipoComprobante,
               ),
               fechaEmision: Value(fechaEmision),
               fechaConfirmacion: Value(parseDt(r['fecha_confirmacion'])),
@@ -747,11 +877,19 @@ class SyncPull {
               fechaRecepcion: Value(parseDt(r['fecha_recepcion'])),
               fechaPago: Value(parseDt(r['fecha_pago'])),
               ncf: Value((r['ncf'] as String?) ?? ''),
-              formaPago: Value((r['forma_pago'] as String?) ?? 'contado'),
-              diasCredito: Value((r['dias_credito'] as num?)?.toInt() ?? 0),
+              formaPago: Value(
+                compraRapida
+                    ? 'contado'
+                    : (r['forma_pago'] as String?) ?? 'contado',
+              ),
+              diasCredito: Value(
+                compraRapida ? 0 : (r['dias_credito'] as num?)?.toInt() ?? 0,
+              ),
               condicionPago: Value(
-                (r['condicion_pago'] as String?) ??
-                    existing.condicionPago as String,
+                compraRapida
+                    ? 'contado'
+                    : (r['condicion_pago'] as String?) ??
+                          existing.condicionPago,
               ),
               subtotalSinImpuestos: Value(
                 _toDouble(r['subtotal_sin_impuestos']),
@@ -763,14 +901,16 @@ class SyncPull {
               montoImpuesto: Value(_toDouble(r['monto_impuesto'])),
               totalCompra: Value(_toDouble(r['total_compra'])),
               nombreProveedor: Value(
-                (r['nombre_proveedor'] as String?) ??
-                    existing.nombreProveedor as String,
+                (r['nombre_proveedor'] as String?) ?? existing.nombreProveedor,
               ),
               estado: Value(estadoEnum),
               observaciones: Value(r['observaciones'] as String?),
               actualizadoEn: Value(parseDt(r['actualizado_en'])),
             ),
           );
+        }
+        if (idLocal != null) {
+          compraIdLocalMap[idLocal] = existing?.id ?? idLocal;
         }
       } catch (e) {
         debugPrint('SyncPull compra skip: $e');
@@ -784,9 +924,10 @@ class SyncPull {
     );
     for (final r in dets) {
       final idLocal = r['id_local'];
-      final compraId = r['compra_id'];
-      final productoId = r['producto_id'];
-      if (compraId is! int || productoId is! int) continue;
+      final compraIdRemoto = _toIntOrNull(r['compra_id']);
+      final productoId = _toIntOrNull(r['producto_id']);
+      if (compraIdRemoto == null || productoId == null) continue;
+      final compraId = compraIdLocalMap[compraIdRemoto] ?? compraIdRemoto;
       // PK local de detalle es TEXT (legacy + numérico)
       final idText = idLocal == null ? null : '$idLocal';
       try {
@@ -1347,5 +1488,11 @@ class SyncPull {
     if (v == null) return 0;
     if (v is num) return v.toDouble();
     return double.tryParse(v.toString()) ?? 0;
+  }
+
+  static int? _toIntOrNull(dynamic v) {
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    return int.tryParse(v?.toString().trim() ?? '');
   }
 }

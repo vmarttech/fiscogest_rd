@@ -118,7 +118,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiao: true,
     permiteCreditoFormal: false,
     permiteFiscal: false,
-    permiteReportes: false,
+    permiteReportes: true,
     permiteAlmacenes: false,
     permiteCajaSeparada: false,
     permiteUsuariosExtra: false,

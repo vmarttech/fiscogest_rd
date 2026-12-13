@@ -5,6 +5,7 @@ import 'package:fiscogest_rd/core/ui/app_scaffold.dart';
 import 'package:fiscogest_rd/features/inventario/domain/entities/tipo_producto_dinamico.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/pages/atributos_producto_dinamicos_page.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/providers/inventario_dinamico_providers.dart';
+import 'package:fiscogest_rd/features/inventario/presentation/widgets/dialogo_con_retroceso_de_teclado.dart';
 
 class TiposProductoDinamicosPage extends ConsumerStatefulWidget {
   const TiposProductoDinamicosPage({super.key});
@@ -222,7 +223,9 @@ class _TiposProductoDinamicosPageState
   Future<void> _editar([TipoProductoDinamico? existente]) async {
     await showDialog<void>(
       context: context,
-      builder: (_) => _TipoProductoDialog(existente: existente),
+      builder: (_) => DialogoConRetrocesoDeTeclado(
+        child: _TipoProductoDialog(existente: existente),
+      ),
     );
   }
 
@@ -233,51 +236,53 @@ class _TiposProductoDinamicosPageState
         final maxHeight = (MediaQuery.sizeOf(dialogContext).height * .7)
             .clamp(180.0, 560.0)
             .toDouble();
-        return AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 20,
-          ),
-          title: const Row(
-            children: [
-              Icon(Icons.lightbulb_outline),
-              SizedBox(width: 10),
-              Expanded(child: Text('Instrucciones de uso')),
-            ],
-          ),
-          content: SizedBox(
-            width: 520,
-            height: maxHeight,
-            child: const SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '1. Un TIPO es una clasificación: Celulares, Pinturas o Repuestos.',
-                  ),
-                  SizedBox(height: 10),
-                  Text(
-                    '2. Dentro del tipo crea los CAMPOS que necesitas, como IMEI, color, garantía o estado.',
-                  ),
-                  SizedBox(height: 10),
-                  Text(
-                    '3. Al registrar un producto, eliges el tipo y aparecen sus campos.',
-                  ),
-                  SizedBox(height: 16),
-                  Text(
-                    'Ejemplo: una tienda de celulares puede crear el tipo Celulares y agregar IMEI (texto), Capacidad (lista: 64/128/256 GB), ¿En reparación? (Sí/No) y Garantía en meses (número).',
-                    style: TextStyle(fontStyle: FontStyle.italic),
-                  ),
-                ],
+        return DialogoConRetrocesoDeTeclado(
+          child: AlertDialog(
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 20,
+            ),
+            title: const Row(
+              children: [
+                Icon(Icons.lightbulb_outline),
+                SizedBox(width: 10),
+                Expanded(child: Text('Instrucciones de uso')),
+              ],
+            ),
+            content: SizedBox(
+              width: 520,
+              height: maxHeight,
+              child: const SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '1. Un TIPO es una clasificación: Celulares, Pinturas o Repuestos.',
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      '2. Dentro del tipo crea los CAMPOS que necesitas, como IMEI, color, garantía o estado.',
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      '3. Al registrar un producto, eliges el tipo y aparecen sus campos.',
+                    ),
+                    SizedBox(height: 16),
+                    Text(
+                      'Ejemplo: una tienda de celulares puede crear el tipo Celulares y agregar IMEI (texto), Capacidad (lista: 64/128/256 GB), ¿En reparación? (Sí/No) y Garantía en meses (número).',
+                      style: TextStyle(fontStyle: FontStyle.italic),
+                    ),
+                  ],
+                ),
               ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Entendido'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Entendido'),
-            ),
-          ],
         );
       },
     );

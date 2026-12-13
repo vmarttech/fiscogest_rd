@@ -138,6 +138,37 @@ class SupabaseRestClient {
     }
   }
 
+  /// DELETE por filtros. Para tablas de negocio exige negocio_id y JWT.
+  Future<void> delete({
+    required String table,
+    required Map<String, String> filters,
+  }) async {
+    if (!SupabaseConfig.isConfigured || filters.isEmpty) return;
+    final t = table.toLowerCase();
+    _assertNegocio(t, filters);
+
+    final requiereJwt = _tablasConNegocio.contains(t);
+    if (requiereJwt) {
+      await RenovarToken.asegurar();
+      final jwt = await SesionNube.tokenVigente();
+      if (jwt == null || jwt.isEmpty) {
+        throw Exception(
+          'Sync delete $table: sin JWT de sesión para eliminar datos de negocio.',
+        );
+      }
+    }
+
+    final uri = _uri(t, filters);
+    final headers = await _headers(upsert: false, usarJwt: requiereJwt);
+    headers['Prefer'] = 'return=minimal';
+    final res = await _http.delete(uri, headers: headers).timeout(_timeout);
+    if (res.statusCode >= 300) {
+      throw Exception(
+        'Supabase delete $table: ${res.statusCode} ${res.body}',
+      );
+    }
+  }
+
   Future<List<Map<String, dynamic>>> select({
     required String table,
     Map<String, String>? filters,

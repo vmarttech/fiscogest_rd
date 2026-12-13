@@ -321,79 +321,102 @@ class MostrarDetalleVenta extends ConsumerWidget {
       );
     }
 
-    final acciones = Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      alignment: WrapAlignment.end,
-      children: [
-        _AccionChip(
-          icon: Icons.print_outlined,
-          label: 'Imprimir',
-          color: Theme.of(context).colorScheme.primary,
-          onTap: () => _imprimir(context, ref),
-        ),
-        _AccionChip(
-          icon: Icons.picture_as_pdf_outlined,
-          label: 'PDF',
-          color: const Color(0xFF7C3AED),
-          onTap: () => _exportarPDF(context, ref),
-        ),
-        _AccionChip(
-          icon: Icons.chat_outlined,
-          label: 'Recibo digital',
-          color: const Color(0xFF059669),
-          onTap: () => _compartirReciboDigital(context, ref),
-        ),
-        _AccionChip(
-          icon: Icons.share_outlined,
-          label: 'Enviar',
-          color: AppColors.info,
-          onTap: () => _enviarPorCorreo(context, ref),
-        ),
-        _AccionChip(
-          icon: Icons.receipt_long_outlined,
-          label: 'Devolución / NC',
-          color: AppColors.warning,
-          onTap: () {
-            final n = venta.numero;
-            final ncfLocal = (venta.numeroFactura ?? '').trim();
-            Clipboard.setData(
-              ClipboardData(text: ncfLocal.isNotEmpty ? ncfLocal : n),
-            );
-            context.push('/ventas/devoluciones');
+    final accionesItems = [
+      _AccionChip(
+        icon: Icons.print_outlined,
+        label: 'Imprimir',
+        color: Theme.of(context).colorScheme.primary,
+        compact: !desktop,
+        onTap: () => _imprimir(context, ref),
+      ),
+      _AccionChip(
+        icon: Icons.picture_as_pdf_outlined,
+        label: 'PDF',
+        color: const Color(0xFF7C3AED),
+        compact: !desktop,
+        onTap: () => _exportarPDF(context, ref),
+      ),
+      _AccionChip(
+        icon: Icons.chat_outlined,
+        label: 'Recibo digital',
+        color: const Color(0xFF059669),
+        compact: !desktop,
+        onTap: () => _compartirReciboDigital(context, ref),
+      ),
+      _AccionChip(
+        icon: Icons.share_outlined,
+        label: 'Enviar',
+        color: AppColors.info,
+        compact: !desktop,
+        onTap: () => _enviarPorCorreo(context, ref),
+      ),
+      _AccionChip(
+        icon: Icons.receipt_long_outlined,
+        label: 'Devolución / NC',
+        color: AppColors.warning,
+        compact: !desktop,
+        onTap: () {
+          final n = venta.numero;
+          final ncfLocal = (venta.numeroFactura ?? '').trim();
+          Clipboard.setData(
+            ClipboardData(text: ncfLocal.isNotEmpty ? ncfLocal : n),
+          );
+          context.push('/ventas/devoluciones');
+          FiscoGestNotifications.show(
+            SnackBar(
+              content: Text(
+                'Referencia $n copiada. Registre la devolución / NC.',
+              ),
+              backgroundColor: AppColors.success,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        },
+      ),
+      _AccionChip(
+        icon: Icons.copy_rounded,
+        label: 'Copiar Nº',
+        color: const Color(0xFF64748B),
+        compact: !desktop,
+        onTap: () async {
+          final n = venta.numero;
+          final ncfLocal = (venta.numeroFactura ?? '').trim();
+          final text = ncfLocal.isNotEmpty ? '$n · NCF $ncfLocal' : n;
+          await Clipboard.setData(ClipboardData(text: text));
+          if (context.mounted) {
             FiscoGestNotifications.show(
               SnackBar(
-                content: Text(
-                  'Referencia $n copiada. Registre la devolución / NC.',
-                ),
+                content: Text('Copiado: $text'),
                 backgroundColor: AppColors.success,
                 behavior: SnackBarBehavior.floating,
               ),
             );
-          },
-        ),
-        _AccionChip(
-          icon: Icons.copy_rounded,
-          label: 'Copiar Nº',
-          color: const Color(0xFF64748B),
-          onTap: () async {
-            final n = venta.numero;
-            final ncfLocal = (venta.numeroFactura ?? '').trim();
-            final text = ncfLocal.isNotEmpty ? '$n · NCF $ncfLocal' : n;
-            await Clipboard.setData(ClipboardData(text: text));
-            if (context.mounted) {
-              FiscoGestNotifications.show(
-                SnackBar(
-                  content: Text('Copiado: $text'),
-                  backgroundColor: AppColors.success,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            }
-          },
-        ),
-      ],
-    );
+          }
+        },
+      ),
+    ];
+    final acciones = desktop
+        ? Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.end,
+            children: accionesItems,
+          )
+        : SizedBox(
+            height: 42,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              child: Row(
+                children: [
+                  for (var i = 0; i < accionesItems.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    accionesItems[i],
+                  ],
+                ],
+              ),
+            ),
+          );
 
     final datos = card(
       child: Column(
@@ -629,7 +652,8 @@ class MostrarDetalleVenta extends ConsumerWidget {
           sectionTitle('RESUMEN'),
           const SizedBox(height: 12),
           filaResumen('Subtotal', _formatearMonto(venta.subtotal)),
-          if (!simple) filaResumen(FiscalUiLabels.impuesto, _formatearMonto(venta.itbis)),
+          if (!simple)
+            filaResumen(FiscalUiLabels.impuesto, _formatearMonto(venta.itbis)),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
             child: Divider(height: 1, color: Color(0xFF99F6E4)),
@@ -716,30 +740,13 @@ class MostrarDetalleVenta extends ConsumerWidget {
                     ],
                   )
                 else ...[
-                  Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Volver',
-                        icon: const Icon(Icons.arrow_back_rounded),
-                        onPressed: () {
-                          if (context.canPop()) {
-                            context.pop();
-                          } else {
-                            context.go('/ventas/historial');
-                          }
-                        },
-                      ),
-                      Expanded(
-                        child: Text(
-                          'Transacción Nº ${venta.numero}',
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'Transacción Nº ${venta.numero}',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF0F172A),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -843,11 +850,13 @@ class _AccionChip extends StatelessWidget {
     required this.label,
     required this.color,
     required this.onTap,
+    this.compact = false,
   });
   final IconData icon;
   final String label;
   final Color color;
   final VoidCallback onTap;
+  final bool compact;
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -857,7 +866,10 @@ class _AccionChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 11 : 14,
+            vertical: compact ? 8 : 10,
+          ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: color.withValues(alpha: 0.28)),
@@ -865,12 +877,12 @@ class _AccionChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 18, color: color),
-              const SizedBox(width: 8),
+              Icon(icon, size: compact ? 16 : 18, color: color),
+              SizedBox(width: compact ? 6 : 8),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: compact ? 12 : 13,
                   fontWeight: FontWeight.w700,
                   color: color,
                 ),

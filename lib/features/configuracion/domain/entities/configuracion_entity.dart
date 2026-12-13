@@ -23,6 +23,7 @@ class ConfiguracionEntity {
     this.docMostrarCliente = true,
     this.docMostrarItbisDesglose = true,
     this.docPiePagina = 'Gracias por su preferencia',
+    this.docAlineacionPie = 'center',
     this.prefijoContado = 'C',
     this.prefijoCredito = 'CR',
     this.cajaFormaPagoDefault = 'efectivo',
@@ -65,6 +66,7 @@ class ConfiguracionEntity {
   final bool docMostrarCliente;
   final bool docMostrarItbisDesglose;
   final String docPiePagina;
+  final String docAlineacionPie;
   final String prefijoContado;
   final String prefijoCredito;
   final String cajaFormaPagoDefault;
@@ -104,6 +106,7 @@ class ConfiguracionEntity {
     bool? docMostrarCliente,
     bool? docMostrarItbisDesglose,
     String? docPiePagina,
+    String? docAlineacionPie,
     String? prefijoContado,
     String? prefijoCredito,
     String? cajaFormaPagoDefault,
@@ -144,6 +147,7 @@ class ConfiguracionEntity {
       docMostrarItbisDesglose:
           docMostrarItbisDesglose ?? this.docMostrarItbisDesglose,
       docPiePagina: docPiePagina ?? this.docPiePagina,
+      docAlineacionPie: docAlineacionPie ?? this.docAlineacionPie,
       prefijoContado: prefijoContado ?? this.prefijoContado,
       prefijoCredito: prefijoCredito ?? this.prefijoCredito,
       cajaFormaPagoDefault: cajaFormaPagoDefault ?? this.cajaFormaPagoDefault,

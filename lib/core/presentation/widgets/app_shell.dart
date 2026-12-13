@@ -805,7 +805,7 @@ class AppShell extends ConsumerWidget {
 
                     const SizedBox(height: 16),
                     _buildSectionTitle(context, 'SISTEMA'),
-                    if (!modoSimplificado &&
+                    if (permiteReportesLicencia &&
                         (puede(Permiso.reportesVer) || esAdmin))
                       _buildNavItem(
                         context,
@@ -1285,6 +1285,8 @@ class AppShell extends ConsumerWidget {
     String nombreEmpresa,
   ) {
     final tieneLogo = logoUrl.isNotEmpty && File(logoUrl).existsSync();
+    final colorMarca = Theme.of(context).colorScheme.primary;
+    final ladoCache = (40 * MediaQuery.devicePixelRatioOf(context)).round();
     final iniciales = nombreEmpresa
         .trim()
         .split(RegExp(r'\s+'))
@@ -1292,42 +1294,42 @@ class AppShell extends ConsumerWidget {
         .take(2)
         .map((p) => p[0].toUpperCase())
         .join();
+    Widget logoAlternativo() => ColoredBox(
+      color: Colors.white,
+      child: Center(
+        child: Text(
+          iniciales.isEmpty ? 'VF' : iniciales,
+          style: TextStyle(
+            color: colorMarca,
+            fontWeight: FontWeight.w800,
+            fontSize: 13,
+          ),
+        ),
+      ),
+    );
+
     return Container(
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: const Color(0xFF0F172A),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(11),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.72),
-        ),
+        border: Border.all(color: colorMarca.withValues(alpha: 0.72)),
       ),
       clipBehavior: Clip.antiAlias,
       child: tieneLogo
           ? Image.file(
               File(logoUrl),
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Center(
-                child: Text(
-                  iniciales.isEmpty ? 'FG' : iniciales,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
+              cacheWidth: ladoCache,
+              gaplessPlayback: true,
+              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                if (wasSynchronouslyLoaded || frame != null) return child;
+                return logoAlternativo();
+              },
+              errorBuilder: (_, __, ___) => logoAlternativo(),
             )
-          : Center(
-              child: Text(
-                iniciales.isEmpty ? 'FG' : iniciales,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                ),
-              ),
-            ),
+          : logoAlternativo(),
     );
   }
 }

@@ -7740,6 +7740,18 @@ class $ConfiguracionTableTable extends ConfiguracionTable
     requiredDuringInsert: false,
     defaultValue: const Constant('Gracias por su preferencia'),
   );
+  static const VerificationMeta _docAlineacionPieMeta = const VerificationMeta(
+    'docAlineacionPie',
+  );
+  @override
+  late final GeneratedColumn<String> docAlineacionPie = GeneratedColumn<String>(
+    'doc_alineacion_pie',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('center'),
+  );
   static const VerificationMeta _prefijoContadoMeta = const VerificationMeta(
     'prefijoContado',
   );
@@ -7957,6 +7969,7 @@ class $ConfiguracionTableTable extends ConfiguracionTable
     docMostrarCliente,
     docMostrarItbisDesglose,
     docPiePagina,
+    docAlineacionPie,
     prefijoContado,
     prefijoCredito,
     cajaFormaPagoDefault,
@@ -8161,6 +8174,15 @@ class $ConfiguracionTableTable extends ConfiguracionTable
         docPiePagina.isAcceptableOrUnknown(
           data['doc_pie_pagina']!,
           _docPiePaginaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('doc_alineacion_pie')) {
+      context.handle(
+        _docAlineacionPieMeta,
+        docAlineacionPie.isAcceptableOrUnknown(
+          data['doc_alineacion_pie']!,
+          _docAlineacionPieMeta,
         ),
       );
     }
@@ -8391,6 +8413,10 @@ class $ConfiguracionTableTable extends ConfiguracionTable
         DriftSqlType.string,
         data['${effectivePrefix}doc_pie_pagina'],
       )!,
+      docAlineacionPie: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}doc_alineacion_pie'],
+      )!,
       prefijoContado: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}prefijo_contado'],
@@ -8481,6 +8507,7 @@ class ConfiguracionTableData extends DataClass
   final bool docMostrarCliente;
   final bool docMostrarItbisDesglose;
   final String docPiePagina;
+  final String docAlineacionPie;
   final String prefijoContado;
   final String prefijoCredito;
   final String cajaFormaPagoDefault;
@@ -8521,6 +8548,7 @@ class ConfiguracionTableData extends DataClass
     required this.docMostrarCliente,
     required this.docMostrarItbisDesglose,
     required this.docPiePagina,
+    required this.docAlineacionPie,
     required this.prefijoContado,
     required this.prefijoCredito,
     required this.cajaFormaPagoDefault,
@@ -8562,6 +8590,7 @@ class ConfiguracionTableData extends DataClass
     map['doc_mostrar_cliente'] = Variable<bool>(docMostrarCliente);
     map['doc_mostrar_itbis_desglose'] = Variable<bool>(docMostrarItbisDesglose);
     map['doc_pie_pagina'] = Variable<String>(docPiePagina);
+    map['doc_alineacion_pie'] = Variable<String>(docAlineacionPie);
     map['prefijo_contado'] = Variable<String>(prefijoContado);
     map['prefijo_credito'] = Variable<String>(prefijoCredito);
     map['caja_forma_pago_default'] = Variable<String>(cajaFormaPagoDefault);
@@ -8614,6 +8643,7 @@ class ConfiguracionTableData extends DataClass
       docMostrarCliente: Value(docMostrarCliente),
       docMostrarItbisDesglose: Value(docMostrarItbisDesglose),
       docPiePagina: Value(docPiePagina),
+      docAlineacionPie: Value(docAlineacionPie),
       prefijoContado: Value(prefijoContado),
       prefijoCredito: Value(prefijoCredito),
       cajaFormaPagoDefault: Value(cajaFormaPagoDefault),
@@ -8666,6 +8696,7 @@ class ConfiguracionTableData extends DataClass
         json['docMostrarItbisDesglose'],
       ),
       docPiePagina: serializer.fromJson<String>(json['docPiePagina']),
+      docAlineacionPie: serializer.fromJson<String>(json['docAlineacionPie']),
       prefijoContado: serializer.fromJson<String>(json['prefijoContado']),
       prefijoCredito: serializer.fromJson<String>(json['prefijoCredito']),
       cajaFormaPagoDefault: serializer.fromJson<String>(
@@ -8729,6 +8760,7 @@ class ConfiguracionTableData extends DataClass
         docMostrarItbisDesglose,
       ),
       'docPiePagina': serializer.toJson<String>(docPiePagina),
+      'docAlineacionPie': serializer.toJson<String>(docAlineacionPie),
       'prefijoContado': serializer.toJson<String>(prefijoContado),
       'prefijoCredito': serializer.toJson<String>(prefijoCredito),
       'cajaFormaPagoDefault': serializer.toJson<String>(cajaFormaPagoDefault),
@@ -8782,6 +8814,7 @@ class ConfiguracionTableData extends DataClass
     bool? docMostrarCliente,
     bool? docMostrarItbisDesglose,
     String? docPiePagina,
+    String? docAlineacionPie,
     String? prefijoContado,
     String? prefijoCredito,
     String? cajaFormaPagoDefault,
@@ -8821,6 +8854,7 @@ class ConfiguracionTableData extends DataClass
     docMostrarItbisDesglose:
         docMostrarItbisDesglose ?? this.docMostrarItbisDesglose,
     docPiePagina: docPiePagina ?? this.docPiePagina,
+    docAlineacionPie: docAlineacionPie ?? this.docAlineacionPie,
     prefijoContado: prefijoContado ?? this.prefijoContado,
     prefijoCredito: prefijoCredito ?? this.prefijoCredito,
     cajaFormaPagoDefault: cajaFormaPagoDefault ?? this.cajaFormaPagoDefault,
@@ -8897,6 +8931,9 @@ class ConfiguracionTableData extends DataClass
       docPiePagina: data.docPiePagina.present
           ? data.docPiePagina.value
           : this.docPiePagina,
+      docAlineacionPie: data.docAlineacionPie.present
+          ? data.docAlineacionPie.value
+          : this.docAlineacionPie,
       prefijoContado: data.prefijoContado.present
           ? data.prefijoContado.value
           : this.prefijoContado,
@@ -8968,6 +9005,7 @@ class ConfiguracionTableData extends DataClass
           ..write('docMostrarCliente: $docMostrarCliente, ')
           ..write('docMostrarItbisDesglose: $docMostrarItbisDesglose, ')
           ..write('docPiePagina: $docPiePagina, ')
+          ..write('docAlineacionPie: $docAlineacionPie, ')
           ..write('prefijoContado: $prefijoContado, ')
           ..write('prefijoCredito: $prefijoCredito, ')
           ..write('cajaFormaPagoDefault: $cajaFormaPagoDefault, ')
@@ -9011,6 +9049,7 @@ class ConfiguracionTableData extends DataClass
     docMostrarCliente,
     docMostrarItbisDesglose,
     docPiePagina,
+    docAlineacionPie,
     prefijoContado,
     prefijoCredito,
     cajaFormaPagoDefault,
@@ -9053,6 +9092,7 @@ class ConfiguracionTableData extends DataClass
           other.docMostrarCliente == this.docMostrarCliente &&
           other.docMostrarItbisDesglose == this.docMostrarItbisDesglose &&
           other.docPiePagina == this.docPiePagina &&
+          other.docAlineacionPie == this.docAlineacionPie &&
           other.prefijoContado == this.prefijoContado &&
           other.prefijoCredito == this.prefijoCredito &&
           other.cajaFormaPagoDefault == this.cajaFormaPagoDefault &&
@@ -9094,6 +9134,7 @@ class ConfiguracionTableCompanion
   final Value<bool> docMostrarCliente;
   final Value<bool> docMostrarItbisDesglose;
   final Value<String> docPiePagina;
+  final Value<String> docAlineacionPie;
   final Value<String> prefijoContado;
   final Value<String> prefijoCredito;
   final Value<String> cajaFormaPagoDefault;
@@ -9132,6 +9173,7 @@ class ConfiguracionTableCompanion
     this.docMostrarCliente = const Value.absent(),
     this.docMostrarItbisDesglose = const Value.absent(),
     this.docPiePagina = const Value.absent(),
+    this.docAlineacionPie = const Value.absent(),
     this.prefijoContado = const Value.absent(),
     this.prefijoCredito = const Value.absent(),
     this.cajaFormaPagoDefault = const Value.absent(),
@@ -9171,6 +9213,7 @@ class ConfiguracionTableCompanion
     this.docMostrarCliente = const Value.absent(),
     this.docMostrarItbisDesglose = const Value.absent(),
     this.docPiePagina = const Value.absent(),
+    this.docAlineacionPie = const Value.absent(),
     this.prefijoContado = const Value.absent(),
     this.prefijoCredito = const Value.absent(),
     this.cajaFormaPagoDefault = const Value.absent(),
@@ -9210,6 +9253,7 @@ class ConfiguracionTableCompanion
     Expression<bool>? docMostrarCliente,
     Expression<bool>? docMostrarItbisDesglose,
     Expression<String>? docPiePagina,
+    Expression<String>? docAlineacionPie,
     Expression<String>? prefijoContado,
     Expression<String>? prefijoCredito,
     Expression<String>? cajaFormaPagoDefault,
@@ -9252,6 +9296,7 @@ class ConfiguracionTableCompanion
       if (docMostrarItbisDesglose != null)
         'doc_mostrar_itbis_desglose': docMostrarItbisDesglose,
       if (docPiePagina != null) 'doc_pie_pagina': docPiePagina,
+      if (docAlineacionPie != null) 'doc_alineacion_pie': docAlineacionPie,
       if (prefijoContado != null) 'prefijo_contado': prefijoContado,
       if (prefijoCredito != null) 'prefijo_credito': prefijoCredito,
       if (cajaFormaPagoDefault != null)
@@ -9303,6 +9348,7 @@ class ConfiguracionTableCompanion
     Value<bool>? docMostrarCliente,
     Value<bool>? docMostrarItbisDesglose,
     Value<String>? docPiePagina,
+    Value<String>? docAlineacionPie,
     Value<String>? prefijoContado,
     Value<String>? prefijoCredito,
     Value<String>? cajaFormaPagoDefault,
@@ -9343,6 +9389,7 @@ class ConfiguracionTableCompanion
       docMostrarItbisDesglose:
           docMostrarItbisDesglose ?? this.docMostrarItbisDesglose,
       docPiePagina: docPiePagina ?? this.docPiePagina,
+      docAlineacionPie: docAlineacionPie ?? this.docAlineacionPie,
       prefijoContado: prefijoContado ?? this.prefijoContado,
       prefijoCredito: prefijoCredito ?? this.prefijoCredito,
       cajaFormaPagoDefault: cajaFormaPagoDefault ?? this.cajaFormaPagoDefault,
@@ -9440,6 +9487,9 @@ class ConfiguracionTableCompanion
     if (docPiePagina.present) {
       map['doc_pie_pagina'] = Variable<String>(docPiePagina.value);
     }
+    if (docAlineacionPie.present) {
+      map['doc_alineacion_pie'] = Variable<String>(docAlineacionPie.value);
+    }
     if (prefijoContado.present) {
       map['prefijo_contado'] = Variable<String>(prefijoContado.value);
     }
@@ -9525,6 +9575,7 @@ class ConfiguracionTableCompanion
           ..write('docMostrarCliente: $docMostrarCliente, ')
           ..write('docMostrarItbisDesglose: $docMostrarItbisDesglose, ')
           ..write('docPiePagina: $docPiePagina, ')
+          ..write('docAlineacionPie: $docAlineacionPie, ')
           ..write('prefijoContado: $prefijoContado, ')
           ..write('prefijoCredito: $prefijoCredito, ')
           ..write('cajaFormaPagoDefault: $cajaFormaPagoDefault, ')
@@ -54568,6 +54619,7 @@ typedef $$ConfiguracionTableTableCreateCompanionBuilder =
       Value<bool> docMostrarCliente,
       Value<bool> docMostrarItbisDesglose,
       Value<String> docPiePagina,
+      Value<String> docAlineacionPie,
       Value<String> prefijoContado,
       Value<String> prefijoCredito,
       Value<String> cajaFormaPagoDefault,
@@ -54608,6 +54660,7 @@ typedef $$ConfiguracionTableTableUpdateCompanionBuilder =
       Value<bool> docMostrarCliente,
       Value<bool> docMostrarItbisDesglose,
       Value<String> docPiePagina,
+      Value<String> docAlineacionPie,
       Value<String> prefijoContado,
       Value<String> prefijoCredito,
       Value<String> cajaFormaPagoDefault,
@@ -54745,6 +54798,11 @@ class $$ConfiguracionTableTableFilterComposer
 
   ColumnFilters<String> get docPiePagina => $composableBuilder(
     column: $table.docPiePagina,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get docAlineacionPie => $composableBuilder(
+    column: $table.docAlineacionPie,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -54943,6 +55001,11 @@ class $$ConfiguracionTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get docAlineacionPie => $composableBuilder(
+    column: $table.docAlineacionPie,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get prefijoContado => $composableBuilder(
     column: $table.prefijoContado,
     builder: (column) => ColumnOrderings(column),
@@ -55122,6 +55185,11 @@ class $$ConfiguracionTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get docAlineacionPie => $composableBuilder(
+    column: $table.docAlineacionPie,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get prefijoContado => $composableBuilder(
     column: $table.prefijoContado,
     builder: (column) => column,
@@ -55256,6 +55324,7 @@ class $$ConfiguracionTableTableTableManager
                 Value<bool> docMostrarCliente = const Value.absent(),
                 Value<bool> docMostrarItbisDesglose = const Value.absent(),
                 Value<String> docPiePagina = const Value.absent(),
+                Value<String> docAlineacionPie = const Value.absent(),
                 Value<String> prefijoContado = const Value.absent(),
                 Value<String> prefijoCredito = const Value.absent(),
                 Value<String> cajaFormaPagoDefault = const Value.absent(),
@@ -55294,6 +55363,7 @@ class $$ConfiguracionTableTableTableManager
                 docMostrarCliente: docMostrarCliente,
                 docMostrarItbisDesglose: docMostrarItbisDesglose,
                 docPiePagina: docPiePagina,
+                docAlineacionPie: docAlineacionPie,
                 prefijoContado: prefijoContado,
                 prefijoCredito: prefijoCredito,
                 cajaFormaPagoDefault: cajaFormaPagoDefault,
@@ -55334,6 +55404,7 @@ class $$ConfiguracionTableTableTableManager
                 Value<bool> docMostrarCliente = const Value.absent(),
                 Value<bool> docMostrarItbisDesglose = const Value.absent(),
                 Value<String> docPiePagina = const Value.absent(),
+                Value<String> docAlineacionPie = const Value.absent(),
                 Value<String> prefijoContado = const Value.absent(),
                 Value<String> prefijoCredito = const Value.absent(),
                 Value<String> cajaFormaPagoDefault = const Value.absent(),
@@ -55372,6 +55443,7 @@ class $$ConfiguracionTableTableTableManager
                 docMostrarCliente: docMostrarCliente,
                 docMostrarItbisDesglose: docMostrarItbisDesglose,
                 docPiePagina: docPiePagina,
+                docAlineacionPie: docAlineacionPie,
                 prefijoContado: prefijoContado,
                 prefijoCredito: prefijoCredito,
                 cajaFormaPagoDefault: cajaFormaPagoDefault,

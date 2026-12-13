@@ -232,7 +232,10 @@ class _DashboardComprasPageState extends ConsumerState<DashboardComprasPage> {
               child: Builder(
                 builder: (context) => Text(
                   ServicioIdioma.t(context, 'Ver todo'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ),
@@ -428,7 +431,7 @@ class _DashboardComprasPageState extends ConsumerState<DashboardComprasPage> {
   }
 
   Widget _actividadCard(ActividadRecienteItem item) {
-    final badge = _estadoBadge(item.estado);
+    final badge = _estadoBadge(item);
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
@@ -862,9 +865,7 @@ class _DashboardComprasPageState extends ConsumerState<DashboardComprasPage> {
                                           final sel =
                                               _seleccionada?.compraId ==
                                               item.compraId;
-                                          final badge = _estadoBadge(
-                                            item.estado,
-                                          );
+                                          final badge = _estadoBadge(item);
                                           return Material(
                                             color: sel
                                                 ? const Color(0xFFF0FDF4)
@@ -1570,24 +1571,30 @@ class _DashboardComprasPageState extends ConsumerState<DashboardComprasPage> {
     EstadoCompra.anulada => 'Anulada',
   };
 
-  (String, Color, Color) _estadoBadge(EstadoCompra e) => switch (e) {
-    EstadoCompra.pagada => (
-      'Pagada',
-      const Color(0xFFD1FAE5),
-      const Color(0xFF065F46),
-    ),
-    EstadoCompra.confirmada ||
-    EstadoCompra.registrada ||
-    EstadoCompra.recibida => (
-      e == EstadoCompra.confirmada ? 'A Crédito' : _estadoLabel(e),
-      const Color(0xFFDBEAFE),
-      const Color(0xFF1E40AF),
-    ),
-    EstadoCompra.vencida => (
-      'Vencida',
-      const Color(0xFFFEE2E2),
-      const Color(0xFF991B1B),
-    ),
-    _ => (_estadoLabel(e), const Color(0xFFF1F5F9), const Color(0xFF64748B)),
-  };
+  (String, Color, Color) _estadoBadge(ActividadRecienteItem item) {
+    final e = item.estado;
+    if (e == EstadoCompra.confirmada && !item.esCredito) {
+      return ('Contado', const Color(0xFFD1FAE5), const Color(0xFF065F46));
+    }
+    return switch (e) {
+      EstadoCompra.pagada => (
+        'Pagada',
+        const Color(0xFFD1FAE5),
+        const Color(0xFF065F46),
+      ),
+      EstadoCompra.confirmada ||
+      EstadoCompra.registrada ||
+      EstadoCompra.recibida => (
+        e == EstadoCompra.confirmada ? 'A Crédito' : _estadoLabel(e),
+        const Color(0xFFDBEAFE),
+        const Color(0xFF1E40AF),
+      ),
+      EstadoCompra.vencida => (
+        'Vencida',
+        const Color(0xFFFEE2E2),
+        const Color(0xFF991B1B),
+      ),
+      _ => (_estadoLabel(e), const Color(0xFFF1F5F9), const Color(0xFF64748B)),
+    };
+  }
 }

@@ -60,7 +60,7 @@ class _VentaDetallePageState extends ConsumerState<VentaDetallePage> {
   Widget build(BuildContext context) {
     final desktop = AppBreakpoints.isDesktop(context);
     return AppScaffold(
-      title: _venta?.numero ?? 'DETALLE DE VENTA',
+      title: 'Venta',
       showAppBar: !desktop,
       leading: IconButton(
         icon: const Icon(Icons.arrow_back),

@@ -8,6 +8,10 @@ import 'package:fiscogest_rd/features/ventas/presentation/providers/listas_venta
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/features/configuracion/presentation/providers/configuracion_providers.dart';
+import 'package:fiscogest_rd/features/ventas/presentation/providers/cotizacion_service_provider.dart';
+import 'package:fiscogest_rd/features/impuestos/domain/services/resolver_tasa_itbis.dart';
+import 'package:share_plus/share_plus.dart';
 
 class CotizacionesHistorialPage extends ConsumerStatefulWidget {
   const CotizacionesHistorialPage({super.key});
@@ -16,6 +20,316 @@ class CotizacionesHistorialPage extends ConsumerStatefulWidget {
   @override
   ConsumerState<CotizacionesHistorialPage> createState() =>
       _CotizacionesHistorialPageState();
+}
+
+class _VistaCotizacionDialog extends StatelessWidget {
+  const _VistaCotizacionDialog({
+    required this.cotizacion,
+    required this.estado,
+    required this.estadoColor,
+    required this.onImprimir,
+    required this.onEnviar,
+    required this.onCompartirPdf,
+  });
+
+  final Venta cotizacion;
+  final String estado;
+  final Color estadoColor;
+  final VoidCallback onImprimir;
+  final VoidCallback onEnviar;
+  final VoidCallback onCompartirPdf;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final fecha =
+        '${cotizacion.fecha.day.toString().padLeft(2, '0')}/'
+        '${cotizacion.fecha.month.toString().padLeft(2, '0')}/'
+        '${cotizacion.fecha.year}  '
+        '${cotizacion.fecha.hour.toString().padLeft(2, '0')}:'
+        '${cotizacion.fecha.minute.toString().padLeft(2, '0')}';
+    final impuesto = etiquetaItbisLineas(
+      cotizacion.detalles.map((detalle) => detalle.tasaImpuesto),
+    );
+
+    Widget totalFila(String label, double valor, {bool total = false}) =>
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: total ? const Color(0xFF172033) : AppColors.grey600,
+                    fontWeight: total ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                formatRd(valor),
+                style: TextStyle(
+                  fontSize: total ? 18 : 14,
+                  fontWeight: FontWeight.w800,
+                  color: total
+                      ? Theme.of(context).colorScheme.primary
+                      : const Color(0xFF172033),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return Dialog(
+      insetPadding: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      child: SizedBox(
+        width: (size.width - 40).clamp(240.0, 680.0),
+        height: (size.height * 0.84).clamp(240.0, 760.0),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.request_quote_outlined,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Vista de cotización',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          cotizacion.numeroCotizacion,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Cerrar',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _DatoCotizacionChip(
+                          icon: Icons.person_outline,
+                          text:
+                              cotizacion.nombreCliente?.trim().isNotEmpty ==
+                                  true
+                              ? cotizacion.nombreCliente!.trim()
+                              : 'Consumidor Final',
+                        ),
+                        _DatoCotizacionChip(
+                          icon: Icons.calendar_today_outlined,
+                          text: fecha,
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: estadoColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            estado,
+                            style: TextStyle(
+                              color: estadoColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    const Text(
+                      'Productos cotizados',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (cotizacion.detalles.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 18),
+                        child: Text('Esta cotización no contiene productos.'),
+                      )
+                    else
+                      ...cotizacion.detalles.map((detalle) {
+                        final cantidad = detalle.cantidad % 1 == 0
+                            ? detalle.cantidad.toInt().toString()
+                            : detalle.cantidad.toStringAsFixed(2);
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      detalle.nombreProducto ?? 'Producto',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '$cantidad × ${formatRd(detalle.precioUnitario)}',
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                formatRd(
+                                  detalle.subtotalLinea ?? detalle.subtotal,
+                                ),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    const SizedBox(height: 8),
+                    const Divider(),
+                    totalFila('Subtotal', cotizacion.subtotal),
+                    if (cotizacion.montoDescuento > 0)
+                      totalFila('Descuento', -cotizacion.montoDescuento),
+                    if (cotizacion.itbis > 0)
+                      totalFila(impuesto, cotizacion.itbis),
+                    if (cotizacion.costoEnvio > 0)
+                      totalFila('Envío', cotizacion.costoEnvio),
+                    const Divider(),
+                    totalFila('TOTAL COTIZADO', cotizacion.total, total: true),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Propuesta comercial; no representa una factura.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: onImprimir,
+                    icon: const Icon(Icons.print_outlined),
+                    label: const Text('Imprimir'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onCompartirPdf,
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    label: const Text('Compartir PDF'),
+                  ),
+                  FilledButton.icon(
+                    onPressed: onEnviar,
+                    icon: const Icon(Icons.email_outlined),
+                    label: const Text('Correo'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DatoCotizacionChip extends StatelessWidget {
+  const _DatoCotizacionChip({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF1F5F9),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: AppColors.textSecondary),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _CotizacionesHistorialPageState
@@ -189,9 +503,6 @@ class _CotizacionesHistorialPageState
   Widget _buildTarjetaCotizacion(Venta cot, bool esPantallaPequena) {
     final numero = cot.numeroCotizacion;
     final estado = cot.estadoDocumento;
-    final esCotizacionActiva =
-        estado != EstadoDocumento.facturado &&
-        estado != EstadoDocumento.anulado;
     final tamanoEtiqueta = esPantallaPequena ? 11.0 : 12.0;
     final tamanoTotal = esPantallaPequena ? 16.0 : 18.0;
 
@@ -301,16 +612,20 @@ class _CotizacionesHistorialPageState
                     ),
                   ),
                 ),
-                if (esCotizacionActiva)
-                  _iconoAccion(
-                    icon: Icons.print_outlined,
-                    label: 'Imprimir',
-                    onTap: () => _imprimirCotizacion(numero),
-                  ),
+                _iconoAccion(
+                  icon: Icons.visibility_outlined,
+                  label: 'Ver cotización',
+                  onTap: () => _verCotizacion(cot),
+                ),
+                _iconoAccion(
+                  icon: Icons.print_outlined,
+                  label: 'Imprimir',
+                  onTap: () => _imprimirCotizacion(cot),
+                ),
                 _iconoAccion(
                   icon: Icons.email_outlined,
                   label: 'Enviar por correo',
-                  onTap: () => _enviarPorCorreo(numero),
+                  onTap: () => _enviarPorCorreo(cot),
                 ),
                 if (estado == EstadoDocumento.aprobado ||
                     estado == EstadoDocumento.cotizado)
@@ -362,26 +677,103 @@ class _CotizacionesHistorialPageState
     );
   }
 
-  void _imprimirCotizacion(String numero) {
-    FiscoGestNotifications.show(
-      SnackBar(
-        content: Text(
-          ServicioIdioma.t(context, 'Imprimiendo cotización N° $numero...'),
-        ),
-        backgroundColor: AppColors.info,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  Future<Venta> _cargarCompleta(Venta cotizacion) async {
+    final id = cotizacion.id;
+    if (id == null) return cotizacion;
+    return await ref.read(ventasRepositoryProvider).obtenerVentaPorId(id) ??
+        cotizacion;
   }
 
-  void _enviarPorCorreo(String numero) {
-    FiscoGestNotifications.show(
-      SnackBar(
-        content: Text('Enviando $numero por correo...'),
-        backgroundColor: AppColors.info,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  Future<void> _imprimirCotizacion(Venta cotizacion) async {
+    try {
+      final completa = await _cargarCompleta(cotizacion);
+      final empresa = ref.read(configuracionControllerProvider).valueOrNull;
+      await ref
+          .read(cotizacionServiceProvider)
+          .imprimirPdf(completa, empresa: empresa);
+    } catch (e) {
+      if (!mounted) return;
+      FiscoGestNotifications.show(
+        SnackBar(
+          content: Text('No se pudo abrir la impresión: $e'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _enviarPorCorreo(Venta cotizacion) async {
+    if (!mounted) return;
+    try {
+      final completa = await _cargarCompleta(cotizacion);
+      final empresa = ref.read(configuracionControllerProvider).valueOrNull;
+      await ref
+          .read(cotizacionServiceProvider)
+          .enviarPorCorreo(completa, '', empresa: empresa);
+    } catch (e) {
+      if (!mounted) return;
+      FiscoGestNotifications.show(
+        SnackBar(
+          content: Text('No se pudo compartir la cotización: $e'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _verCotizacion(Venta cotizacion) async {
+    try {
+      final completa = await _cargarCompleta(cotizacion);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => _VistaCotizacionDialog(
+          cotizacion: completa,
+          estado: _etiquetaEstado(completa.estadoDocumento),
+          estadoColor: _colorEstado(completa.estadoDocumento),
+          onImprimir: () {
+            Navigator.pop(dialogContext);
+            _imprimirCotizacion(completa);
+          },
+          onEnviar: () {
+            Navigator.pop(dialogContext);
+            _enviarPorCorreo(completa);
+          },
+          onCompartirPdf: () async {
+            Navigator.pop(dialogContext);
+            try {
+              final empresa = ref
+                  .read(configuracionControllerProvider)
+                  .valueOrNull;
+              final ruta = await ref
+                  .read(cotizacionServiceProvider)
+                  .exportarPDF(completa, empresa: empresa);
+              await Share.shareXFiles([
+                XFile(ruta, mimeType: 'application/pdf'),
+              ], subject: 'Cotización ${completa.numeroCotizacion}.pdf');
+            } catch (e) {
+              if (!mounted) return;
+              FiscoGestNotifications.show(
+                SnackBar(
+                  content: Text('No se pudo compartir el PDF: $e'),
+                  backgroundColor: AppColors.error,
+                ),
+              );
+            }
+          },
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      FiscoGestNotifications.show(
+        SnackBar(
+          content: Text('No se pudo abrir la cotización: $e'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
   }
 
   Future<void> _convertirEnVenta(String numero) async {

@@ -1,6 +1,8 @@
 import 'package:fiscogest_rd/features/licencias/domain/licencia_limites_guard.dart';
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
+import 'package:fiscogest_rd/core/sync/cola_movimientos_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 import 'package:fiscogest_rd/features/comercial/data/dao/cuentas_cobrar_dao.dart';
 import 'package:fiscogest_rd/features/comercial/data/dao/ventas_dao.dart';
 import 'package:fiscogest_rd/features/inventario/data/dao/productos_dao.dart';
@@ -43,11 +45,41 @@ class VentasRepositoryImpl implements IVentasRepository {
         debugPrint('VentaSync: sin red — queda para el scheduler');
         return;
       }
-      await VentaSync(_ventasDao.db).pushTodos();
+      await VentaSync(_ventasDao.db).pushPendientes();
       // Stock ya cambió en local → alinear inventario en la nube
       await ProductoSync(_ventasDao.db).pushTodos();
     } catch (e, st) {
       debugPrint('VentaSync inmediato: $e');
+      debugPrint('$st');
+    }
+  }
+
+  ColaMovimientosSync get _colaSync => ColaMovimientosSync(_ventasDao.db);
+
+  /// Registra un movimiento de venta en la cola global por negocio.
+  /// Nunca debe bloquear la operación local si la nube no está disponible.
+  Future<void> _encolarVenta(int ventaId, String accion) async {
+    try {
+      final negocioId = await NegocioLocal.getId();
+      if (negocioId == null || negocioId.trim().isEmpty) return;
+
+      final registro = await _ventasDao.obtenerVentaPorId(ventaId);
+      await _colaSync.encolar(
+        negocioId: negocioId.trim(),
+        entidad: 'venta',
+        entidadId: ventaId,
+        accion: accion,
+        payload: {
+          'numeroCotizacion': registro?.numeroCotizacion,
+          'numeroFactura': registro?.numeroFactura,
+          'estadoDocumento': registro?.estadoDocumento,
+          'montoTotal': registro?.montoTotal,
+          'formaPago': registro?.formaPago,
+          'clienteId': registro?.clienteId,
+        },
+      );
+    } catch (e, st) {
+      debugPrint('Cola movimientos venta #$ventaId: $e');
       debugPrint('$st');
     }
   }
@@ -128,6 +160,9 @@ class VentasRepositoryImpl implements IVentasRepository {
         impuesto: d.tasaImpuesto,
       );
     }
+
+    // El detalle cambió; el padre debe subirse como movimiento pendiente.
+    await _encolarVenta(ventaId, 'upsert');
   }
 
   EstadoDocumento _parsearEstado(String valor) => switch (valor) {
@@ -400,7 +435,9 @@ class VentasRepositoryImpl implements IVentasRepository {
       ),
     );
     final registro = await _ventasDao.obtenerVentaPorId(ventaId);
-    return _mapearDesdeVentasTableData(registro!);
+    final mapped = _mapearDesdeVentasTableData(registro!);
+    await _encolarVenta(ventaId, 'upsert');
+    return mapped;
   }
 
   @override
@@ -445,6 +482,7 @@ class VentasRepositoryImpl implements IVentasRepository {
     final registro = await _ventasDao.obtenerVentaPorId(id);
     final dets = await _mapearDetalles(await _ventasDao.listarDetalles(id));
     final mapped = _mapearDesdeVentasTableData(registro!, detalles: dets);
+    await _encolarVenta(id, 'upsert');
     await _pushVentaAhora();
     return mapped;
   }
@@ -631,6 +669,7 @@ class VentasRepositoryImpl implements IVentasRepository {
     LicenciaUsoSignals.notificarCambio();
     final registro = await _ventasDao.obtenerVentaPorId(cotizacionId);
     final mapped = _mapearDesdeVentasTableData(registro!, detalles: lineas);
+    await _encolarVenta(cotizacionId, 'upsert');
     await _pushVentaAhora();
     return mapped;
   }
@@ -643,7 +682,9 @@ class VentasRepositoryImpl implements IVentasRepository {
       VentasTableCompanion(abonoInicial: Value(montoAbono)),
     );
     final registro = await _ventasDao.obtenerVentaPorId(ventaId);
-    return _mapearDesdeVentasTableData(registro!);
+    final mapped = _mapearDesdeVentasTableData(registro!);
+    await _encolarVenta(ventaId, 'upsert');
+    return mapped;
   }
 
   @override
@@ -667,7 +708,9 @@ class VentasRepositoryImpl implements IVentasRepository {
     );
     LicenciaUsoSignals.notificarCambio();
     final registro = await _ventasDao.obtenerVentaPorId(ventaId);
-    return _mapearDesdeVentasTableData(registro!);
+    final mapped = _mapearDesdeVentasTableData(registro!);
+    await _encolarVenta(ventaId, 'upsert');
+    return mapped;
   }
 
   /// Solo Caja (crédito): asigna numeroFactura, abono y estado FACTURADO.
@@ -704,7 +747,9 @@ class VentasRepositoryImpl implements IVentasRepository {
       );
     });
     final registro = await _ventasDao.obtenerVentaPorId(ventaId);
-    return _mapearDesdeVentasTableData(registro!);
+    final mapped = _mapearDesdeVentasTableData(registro!);
+    await _encolarVenta(ventaId, 'upsert');
+    return mapped;
   }
 
   /// Facturación: asigna NCF (B01/B02…) ya generado y marca FACTURADO.
@@ -738,7 +783,9 @@ class VentasRepositoryImpl implements IVentasRepository {
       ),
     );
     final registro = await _ventasDao.obtenerVentaPorId(ventaId);
-    return _mapearDesdeVentasTableData(registro!);
+    final mapped = _mapearDesdeVentasTableData(registro!);
+    await _encolarVenta(ventaId, 'upsert');
+    return mapped;
   }
 
   @override

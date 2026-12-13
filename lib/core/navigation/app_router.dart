@@ -191,8 +191,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final p = path;
           final bloqueado =
               (p.startsWith('/compras') && !p.startsWith('/compras/rapida')) ||
-              p.startsWith('/reports') ||
-              p.startsWith('/reportes') ||
               p.startsWith('/usuarios');
           if (bloqueado) return '/';
         }
@@ -258,9 +256,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return '/licencia';
         }
 
-        // Reportes: desde Esencial (gratis no incluye reportes)
+        // Reportes: disponibles en todos los planes, con rango histórico por plan.
         if (!gates.permiteReportes &&
-            (path == '/reports' || path.startsWith('/reports/'))) {
+            (path == '/reports' ||
+                path.startsWith('/reports/') ||
+                path == '/reportes' ||
+                path.startsWith('/reportes/'))) {
           return '/licencia';
         }
         // Kardex y ajustes de inventario: solo Pro

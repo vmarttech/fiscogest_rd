@@ -29,6 +29,19 @@ String _str(dynamic v, [String def = '']) {
   return v.toString();
 }
 
+String _firmaCompraSincronizada(Compra compra) {
+  final rapida = compra.esCompraRapida;
+  return [
+    compra.proveedorId,
+    compra.fechaEmision.millisecondsSinceEpoch,
+    rapida ? '' : compra.creadoEn.millisecondsSinceEpoch,
+    rapida ? '' : compra.numeroComprobante.trim(),
+    compra.ncf.trim(),
+    compra.totalCompra.toStringAsFixed(2),
+    compra.observaciones?.trim() ?? '',
+  ].join('|');
+}
+
 EstadoCompra _estadoSeguro(dynamic v) {
   if (v == null) return EstadoCompra.borrador;
   if (v is EstadoCompra) return v;
@@ -71,10 +84,10 @@ ComprasTableCompanion _compraToCompanion(Compra compra) {
 }
 
 Compra _filaToCompra(ComprasTableData fila) {
-  final compraRapida = (fila.observaciones ?? '')
-      .trim()
-      .toLowerCase()
-      .startsWith('compra rápida (modo simplificado)');
+  final compraRapida = esRegistroCompraRapida(
+    observaciones: fila.observaciones,
+    nombreProveedor: fila.nombreProveedor,
+  );
   return Compra(
     id: fila.id,
     proveedorId: fila.proveedorId,
@@ -172,14 +185,26 @@ class CompraRepositoryImpl implements ICompraRepository {
     final filas = await (db.select(
       db.comprasTable,
     )..orderBy([(t) => OrderingTerm.desc(t.fechaEmision)])).get();
-    final resultado = <Compra>[];
+    final porFirma = <String, Compra>{};
     for (final f in filas) {
       try {
-        resultado.add(_filaToCompra(f));
+        final compra = _filaToCompra(f);
+        final firma = _firmaCompraSincronizada(compra);
+        final anterior = porFirma[firma];
+        final actualizado = compra.actualizadoEn;
+        final anteriorActualizado = anterior?.actualizadoEn;
+        if (anterior == null ||
+            (actualizado != null &&
+                (anteriorActualizado == null ||
+                    actualizado.isAfter(anteriorActualizado)))) {
+          porFirma[firma] = compra;
+        }
       } catch (e, st) {
         debugPrint('Compra id=${f.id} omitida por error de mapeo: $e\n$st');
       }
     }
+    final resultado = porFirma.values.toList()
+      ..sort((a, b) => b.fechaEmision.compareTo(a.fechaEmision));
     return resultado;
   }
 
@@ -216,6 +241,26 @@ class CompraRepositoryImpl implements ICompraRepository {
   }) async {
     int idCabecera = compra.id;
     await db.transaction(() async {
+      if (compra.esCompraRapida) {
+        final existente = await (db.select(
+          db.comprasTable,
+        )..where((t) => t.id.equals(compra.id))).getSingleOrNull();
+        if (existente != null) {
+          final anterior = _filaToCompra(existente);
+          final mismaOperacion =
+              anterior.esCompraRapida &&
+              anterior.creadoEn == compra.creadoEn &&
+              anterior.proveedorId == compra.proveedorId &&
+              (anterior.totalCompra - compra.totalCompra).abs() < 0.005;
+          if (!mismaOperacion) {
+            throw StateError(
+              'La clave de esta compra ya pertenece a otra operación',
+            );
+          }
+          idCabecera = anterior.id;
+          return;
+        }
+      }
       idCabecera = await db
           .into(db.comprasTable)
           .insert(_compraToCompanion(compra));
@@ -238,6 +283,7 @@ class CompraRepositoryImpl implements ICompraRepository {
     final compraConfirmada = await db.transaction(() async {
       final compra = await obtenerCompraPorId(compraId);
       if (compra == null) throw StateError('Compra no encontrada: $compraId');
+      if (compra.estado == EstadoCompra.confirmada) return compra;
       if (compra.estado != EstadoCompra.borrador &&
           compra.estado != EstadoCompra.registrada) {
         throw StateError(

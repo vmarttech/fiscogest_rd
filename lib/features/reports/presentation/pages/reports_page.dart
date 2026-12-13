@@ -71,6 +71,14 @@ class ReportsPage extends StatelessWidget {
         color: Color(0xFF7C3AED),
         tipo: 'proveedores',
       ),
+      const _ItemReporte(
+        codigo: 'CXC',
+        titulo: 'Cobros de crédito',
+        subtitulo: 'Abonos y cuotas de clientes (CXC)',
+        icon: Icons.account_balance_wallet_outlined,
+        color: Color(0xFF0F766E),
+        tipo: 'cobrosCredito',
+      ),
     ];
 
     return AppScaffold(

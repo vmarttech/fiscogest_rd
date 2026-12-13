@@ -4,6 +4,7 @@ import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 import 'package:fiscogest_rd/core/sync/supabase/supabase_config.dart';
 import 'package:fiscogest_rd/core/sync/supabase/supabase_rest_client.dart';
 import 'package:fiscogest_rd/core/sync/supabase/licencia_sync_policy.dart';
+import 'package:fiscogest_rd/features/comercial/domain/entities/compra.dart';
 
 class CompraSync {
   CompraSync(this._db);
@@ -27,17 +28,21 @@ class CompraSync {
         final estadoStr = estado is String
             ? estado
             : estado.toString().split('.').last;
+        final compraRapida = esRegistroCompraRapida(
+          observaciones: c.observaciones,
+          nombreProveedor: c.nombreProveedor,
+        );
         return <String, dynamic>{
           'negocio_id': negocioId,
           'id_local': c.id,
           'proveedor_id': c.proveedorId,
           'nombre_proveedor': c.nombreProveedor,
-          'numero_comprobante': c.numeroComprobante,
+          'numero_comprobante': compraRapida ? '' : c.numeroComprobante,
           'tipo_comprobante': c.tipoComprobante,
           'ncf': c.ncf,
-          'forma_pago': c.formaPago,
-          'condicion_pago': c.condicionPago,
-          'dias_credito': c.diasCredito,
+          'forma_pago': compraRapida ? 'contado' : c.formaPago,
+          'condicion_pago': compraRapida ? 'contado' : c.condicionPago,
+          'dias_credito': compraRapida ? 0 : c.diasCredito,
           'fecha_emision': c.fechaEmision.toUtc().toIso8601String(),
           'fecha_confirmacion': c.fechaConfirmacion?.toUtc().toIso8601String(),
           'fecha_vencimiento': c.fechaVencimiento?.toUtc().toIso8601String(),

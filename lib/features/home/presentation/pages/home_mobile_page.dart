@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fiscogest_rd/core/presentation/widgets/shell_drawer_scope.dart';
+import 'package:fiscogest_rd/core/config/pais_operacion.dart';
 import 'package:intl/intl.dart';
 import 'package:fiscogest_rd/features/configuracion/presentation/providers/configuracion_providers.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/providers/producto_providers.dart';
@@ -33,11 +34,12 @@ class HomeMobilePage extends ConsumerWidget {
     BoxShadow(color: Color(0x140F172A), blurRadius: 8, offset: Offset(0, 3)),
   ];
 
-  static final _rd = NumberFormat.currency(
-    locale: 'es_DO',
-    symbol: r'RD$',
-    decimalDigits: 2,
-  );
+  // En inicio el símbolo debe preceder el monto y usar agrupación estándar:
+  // RD$1,234.50. El símbolo sigue el país de operación configurado.
+  static final _montoFormat = NumberFormat('#,##0.00', 'en_US');
+
+  static String _formatMonto(num monto) =>
+      '${PaisOperacionConfig.simboloMoneda}${_montoFormat.format(monto)}';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,9 +51,9 @@ class HomeMobilePage extends ConsumerWidget {
     final direccionStr = (cfg?.direccion ?? '').trim();
     final dash = ref.watch(dashboardSnapshotProvider);
     final ventasHoy = dash.when(
-      data: (s) => _rd.format(s.hoy.ventas),
+      data: (s) => _formatMonto(s.hoy.ventas),
       loading: () => '…',
-      error: (_, __) => _rd.format(0),
+      error: (_, __) => _formatMonto(0),
     );
 
     final productos =
@@ -64,7 +66,7 @@ class HomeMobilePage extends ConsumerWidget {
 
     final totalesCxC = ref.watch(creditoTotalesProvider);
     final porCobrarStr = totalesCxC.when(
-      data: (tot) => _rd.format(tot.porCobrar),
+      data: (tot) => _formatMonto(tot.porCobrar),
       loading: () => '…',
       error: (_, __) => '—',
     );

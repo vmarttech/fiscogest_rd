@@ -38,6 +38,14 @@ class LicenciaGates {
     return limites.permiteReportes;
   }
 
+  /// Ventana histórica disponible para reportes; null significa sin límite.
+  int? get diasHistoricoReportes {
+    if (esDesarrollador || esDemo) return null;
+    if (esGratis) return 7;
+    if (plan == 'basico') return 15;
+    return null;
+  }
+
   bool get permiteAlmacenes {
     if (esDesarrollador || esDemo) return true;
     return limites.permiteAlmacenes;

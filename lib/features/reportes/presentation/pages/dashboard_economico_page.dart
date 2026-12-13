@@ -64,30 +64,38 @@ class DashboardEconomicoPage extends ConsumerWidget {
         },
         child: async.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    ServicioIdioma.t(context, 'No se pudo cargar el dashboard'),
-                    style: AppTypography.h4,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '$e',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+          error: (e, _) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(24),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      ServicioIdioma.t(
+                        context,
+                        'No se pudo cargar el dashboard',
+                      ),
+                      style: AppTypography.h4,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: () => ref.invalidate(dashboardSnapshotProvider),
-                    child: Text(ServicioIdioma.t(context, 'Reintentar')),
-                  ),
-                ],
+                    const SizedBox(height: 8),
+                    Text(
+                      '$e',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () =>
+                          ref.invalidate(dashboardSnapshotProvider),
+                      child: Text(ServicioIdioma.t(context, 'Reintentar')),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

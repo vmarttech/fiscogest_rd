@@ -91,6 +91,7 @@ class CompraRapidaPage extends ConsumerStatefulWidget {
 
 class _CompraRapidaPageState extends ConsumerState<CompraRapidaPage> {
   final _lineas = <_LineaRapida>[_LineaRapida()];
+  final int _compraIdOperacion = DateTime.now().millisecondsSinceEpoch;
   bool _guardando = false;
 
   @override
@@ -256,7 +257,9 @@ class _CompraRapidaPageState extends ConsumerState<CompraRapidaPage> {
       }
 
       final ahora = DateTime.now();
-      final compraId = ahora.millisecondsSinceEpoch;
+      // La clave vive mientras el formulario esté abierto. Si la operación
+      // se reintenta tras un corte, reutiliza la misma compra local.
+      final compraId = _compraIdOperacion;
 
       final detalles = <DetalleCompra>[];
       double subtotal = 0;
@@ -302,7 +305,7 @@ class _CompraRapidaPageState extends ConsumerState<CompraRapidaPage> {
         totalCompra: subtotal,
         observaciones: 'Compra rápida (modo simplificado)',
         estado: EstadoCompra.registrada,
-        creadoEn: ahora,
+        creadoEn: DateTime.fromMillisecondsSinceEpoch(_compraIdOperacion),
       );
 
       final registrada = await ref

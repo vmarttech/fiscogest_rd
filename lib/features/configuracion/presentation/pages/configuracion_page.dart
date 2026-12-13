@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:fiscogest_rd/core/dependency_injection/repository_injection.dart';
 import 'package:fiscogest_rd/core/contabilidad/data/seed/plan_cuentas_rd_seed.dart';
@@ -24,6 +26,8 @@ import 'package:fiscogest_rd/features/configuracion/presentation/providers/confi
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/core/ui/app_theme.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
+import 'package:fiscogest_rd/features/licencias/presentation/providers/licencia_providers.dart';
 
 enum _SeccionConfig {
   empresa,
@@ -48,10 +52,24 @@ class ConfiguracionPage extends ConsumerStatefulWidget {
 class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
   _SeccionConfig _seccion = _SeccionConfig.empresa;
 
+  Alignment get _alineacionPieFlutter => switch (_docAlineacionPie) {
+    'left' => Alignment.centerLeft,
+    'right' => Alignment.centerRight,
+    _ => Alignment.center,
+  };
+
+  TextAlign get _alineacionPieTexto => switch (_docAlineacionPie) {
+    'left' => TextAlign.left,
+    'right' => TextAlign.right,
+    _ => TextAlign.center,
+  };
+
   String get _etiquetaImpuestoSeleccionada =>
       FiscalUiLabels.impuestoParaPais(_paisCodigo);
   String get _simboloMonedaSeleccionada =>
       PaisesOperacion.porCodigo(_paisCodigo).simboloMoneda;
+  bool get _planManejaImpuestos =>
+      LicenciaGates(ref.read(licenciaActualProvider).valueOrNull).permiteFiscal;
 
   final _formKey = GlobalKey<FormState>();
   final _nombreController = TextEditingController();
@@ -78,6 +96,8 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
   bool _docNcf = true;
   bool _docCliente = true;
   bool _docItbisDesglose = true;
+  String _formatoTicket = 'Ticket 80mm';
+  String _docAlineacionPie = 'center';
   final _transfTituloCtrl = TextEditingController();
   final _transfSubtituloCtrl = TextEditingController();
   final _transfTransportistaCtrl = TextEditingController();
@@ -144,7 +164,15 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
     _docNcf = cfg.docMostrarNcf;
     _docCliente = cfg.docMostrarCliente;
     _docItbisDesglose = cfg.docMostrarItbisDesglose;
+    _formatoTicket = cfg.formatoImpresion.toLowerCase().contains('58')
+        ? 'Ticket 58mm'
+        : 'Ticket 80mm';
     _pieController.text = cfg.docPiePagina;
+    _docAlineacionPie = switch (cfg.docAlineacionPie) {
+      'left' => 'left',
+      'right' => 'right',
+      _ => 'center',
+    };
     _prefijoContadoController.text = cfg.prefijoContado;
     _prefijoCreditoController.text = cfg.prefijoCredito;
     _cajaFormaPagoDefault = cfg.cajaFormaPagoDefault;
@@ -166,13 +194,15 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
     final nombre = _nombreController.text.trim();
     final rnc = _rncController.text.trim();
     final razonSocial = _razonSocialController.text.trim();
-    final itbis = double.tryParse(_itbisController.text.trim());
+    final textoImpuesto = _itbisController.text.trim();
+    final itbis = textoImpuesto.isEmpty ? null : double.tryParse(textoImpuesto);
     final correo = _correoController.text.trim();
     if (nombre.isEmpty || nombre.length > 120) return false;
     if (!_modoSimplificado && razonSocial.isEmpty) return false;
     if (!_modoSimplificado && rnc.isEmpty) return false;
     if (rnc.isNotEmpty && (rnc.length < 9 || rnc.length > 13)) return false;
-    if (itbis == null || itbis < 0 || itbis > 100) return false;
+    if (_planManejaImpuestos && itbis == null) return false;
+    if (itbis != null && (itbis < 0 || itbis > 100)) return false;
     if (correo.isNotEmpty &&
         !RegExp(r'^[\w\.-]+@[\w\.-]+\.\w+$').hasMatch(correo)) {
       return false;
@@ -244,9 +274,9 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
         'PR' => 'America/Puerto_Rico',
         _ => 'America/Santo_Domingo',
       },
-      formatoImpresion: 'Ticket 80mm',
+      formatoImpresion: _formatoTicket,
       formatoFecha: 'DD/MM/YYYY',
-      impuestoPorcentaje: double.tryParse(_itbisController.text.trim()) ?? 18.0,
+      impuestoPorcentaje: double.tryParse(_itbisController.text.trim()) ?? 0.0,
       idioma: _idiomaSeleccionado,
       docMostrarLogo: _docLogo,
       docMostrarRnc: _docRnc,
@@ -259,6 +289,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
       docPiePagina: _pieController.text.trim().isEmpty
           ? 'Gracias por su preferencia'
           : _pieController.text.trim(),
+      docAlineacionPie: _docAlineacionPie,
       prefijoContado: _prefijoContadoController.text.trim().isEmpty
           ? 'C'
           : _prefijoContadoController.text.trim(),
@@ -329,6 +360,8 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
   @override
   Widget build(BuildContext context) {
     final asyncCfg = ref.watch(configuracionControllerProvider);
+    // Rebuild labels/validación al cargar o actualizar el plan de licencia.
+    ref.watch(licenciaActualProvider);
     // Carga única sin listen (evita freeze al hacer pop)
     if (!_datosCargados && asyncCfg.hasValue && asyncCfg.value != null) {
       final cfg = asyncCfg.value!;
@@ -342,16 +375,27 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
 
     final isMobile = AppBreakpoints.isMobile(context);
 
-    return AppScaffold(
-      showAppBar: isMobile,
-      title: isMobile ? 'Configuración Global' : null,
-      subtitle: isMobile
-          ? 'Mantenimiento de parámetros del sistema y documentos'
-          : null,
-      body: asyncCfg.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
-        data: (_) => isMobile ? _buildMobile() : _buildDesktop(),
+    final tecladoVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return PopScope<void>(
+      canPop: !tecladoVisible,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !tecladoVisible) return;
+        FocusManager.instance.primaryFocus?.unfocus();
+        unawaited(
+          SystemChannels.textInput.invokeMethod<void>('TextInput.hide'),
+        );
+      },
+      child: AppScaffold(
+        showAppBar: isMobile,
+        title: isMobile ? 'Configuración Global' : null,
+        subtitle: isMobile
+            ? 'Mantenimiento de parámetros del sistema y documentos'
+            : null,
+        body: asyncCfg.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('Error: $e')),
+          data: (_) => isMobile ? _buildMobile() : _buildDesktop(),
+        ),
       ),
     );
   }
@@ -956,7 +1000,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                             SizedBox(height: gapH),
                             pairOrStack(
                               field(
-                                '$_etiquetaImpuestoSeleccionada (%) *',
+                                '$_etiquetaImpuestoSeleccionada (%)${_planManejaImpuestos ? ' *' : ' (opcional)'}',
                                 TextFormField(
                                   controller: _itbisController,
                                   onChanged: (_) => setState(() {}),
@@ -1291,13 +1335,14 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                       style: AppTypography.labelMedium,
                     ),
                     const SizedBox(height: 8),
-                    Center(
+                    Align(
+                      alignment: _alineacionPieFlutter,
                       child: Text(
                         _pieController.text,
                         style: AppTypography.bodySmall.copyWith(
                           color: AppColors.textSecondary,
                         ),
-                        textAlign: TextAlign.center,
+                        textAlign: _alineacionPieTexto,
                       ),
                     ),
                   ],
@@ -1312,6 +1357,32 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                       ServicioIdioma.t(context, 'Campos del comprobante'),
                       style: AppTypography.h4,
                     ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      initialValue: _formatoTicket,
+                      decoration: const InputDecoration(
+                        labelText: 'Formato de factura / ticket',
+                        helperText:
+                            'El tamaño elegido se aplica a la factura PDF y a la impresión térmica.',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'Ticket 58mm',
+                          child: Text('Ticket 58 mm'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'Ticket 80mm',
+                          child: Text('Ticket 80 mm'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _formatoTicket = value);
+                        }
+                      },
+                    ),
+                    AppLayout.vM,
                     switchCampo(
                       'Logo',
                       _docLogo,
@@ -1373,6 +1444,68 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                       label: 'Pie de factura y mensaje del recibo digital',
                       controller: _pieController,
                       onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.format_align_center,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              const Text(
+                                'Alineación del pie',
+                                style: AppTypography.labelLarge,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final (value, label, icon)
+                                  in <(String, String, IconData)>[
+                                    (
+                                      'left',
+                                      'Izquierda',
+                                      Icons.format_align_left,
+                                    ),
+                                    (
+                                      'center',
+                                      'Centrado',
+                                      Icons.format_align_center,
+                                    ),
+                                    (
+                                      'right',
+                                      'Derecha',
+                                      Icons.format_align_right,
+                                    ),
+                                  ])
+                                ChoiceChip(
+                                  avatar: Icon(icon, size: 18),
+                                  label: Text(label),
+                                  selected: _docAlineacionPie == value,
+                                  onSelected: (_) => setState(() {
+                                    _docAlineacionPie = value;
+                                  }),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                     AppLayout.vM,
                     Text(

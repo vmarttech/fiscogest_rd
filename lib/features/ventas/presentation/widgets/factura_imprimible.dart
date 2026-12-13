@@ -24,8 +24,7 @@ class FacturaImprimible extends StatelessWidget {
 
   String _m(double valor) => formatRd(valor);
 
-  String _fecha(DateTime fecha) =>
-      DateFormat('dd/MM/yyyy HH:mm').format(fecha);
+  String _fecha(DateTime fecha) => DateFormat('dd/MM/yyyy HH:mm').format(fecha);
 
   double get _descuentoTotal =>
       venta.detalles.fold<double>(0.0, (s, e) => s + e.montoDescuento);
@@ -62,8 +61,13 @@ class FacturaImprimible extends StatelessWidget {
     return p.isNotEmpty ? p : '¡GRACIAS POR SU COMPRA!';
   }
 
-  TextStyle get _mono =>
-      const TextStyle(fontFamily: 'Courier', fontSize: 12);
+  TextAlign get _alineacionPie => switch (empresa?.docAlineacionPie) {
+    'left' => TextAlign.left,
+    'right' => TextAlign.right,
+    _ => TextAlign.center,
+  };
+
+  TextStyle get _mono => const TextStyle(fontFamily: 'Courier', fontSize: 12);
 
   @override
   Widget build(BuildContext context) {
@@ -81,9 +85,11 @@ class FacturaImprimible extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Text('========================================',
-                style: TextStyle(fontFamily: 'Courier', fontSize: 12),
-                textAlign: TextAlign.center),
+            const Text(
+              '========================================',
+              style: TextStyle(fontFamily: 'Courier', fontSize: 12),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 4),
             Text(
               _nombreNegocio.toUpperCase(),
@@ -95,21 +101,34 @@ class FacturaImprimible extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             if (_showRnc)
-              Text('RNC: ${empresa!.rnc.trim()}',
-                  style: _mono, textAlign: TextAlign.center),
+              Text(
+                'RNC: ${empresa!.rnc.trim()}',
+                style: _mono,
+                textAlign: TextAlign.center,
+              ),
             if (_showDir)
-              Text(empresa!.direccion.trim(),
-                  style: _mono, textAlign: TextAlign.center),
+              Text(
+                empresa!.direccion.trim(),
+                style: _mono,
+                textAlign: TextAlign.center,
+              ),
             if (_showTel)
-              Text('Tel: ${empresa!.telefono.trim()}',
-                  style: _mono, textAlign: TextAlign.center),
-            const Text('         FACTURA DE VENTA',
-                style: TextStyle(fontFamily: 'Courier', fontSize: 13),
-                textAlign: TextAlign.center),
+              Text(
+                'Tel: ${empresa!.telefono.trim()}',
+                style: _mono,
+                textAlign: TextAlign.center,
+              ),
+            const Text(
+              '         FACTURA DE VENTA',
+              style: TextStyle(fontFamily: 'Courier', fontSize: 13),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 4),
-            const Text('========================================',
-                style: TextStyle(fontFamily: 'Courier', fontSize: 12),
-                textAlign: TextAlign.center),
+            const Text(
+              '========================================',
+              style: TextStyle(fontFamily: 'Courier', fontSize: 12),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             if (tieneNumeroFactura) ...[
               Text('N° Factura: ${venta.numeroFactura}', style: _mono),
@@ -122,21 +141,30 @@ class FacturaImprimible extends StatelessWidget {
               if (venta.nombreCliente != null)
                 Text('Cliente: ${venta.nombreCliente}', style: _mono),
             ],
-            Text('Forma de Pago: ${venta.tipoPago.toUpperCase()}',
-                style: _mono),
+            Text(
+              'Forma de Pago: ${venta.tipoPago.toUpperCase()}',
+              style: _mono,
+            ),
             Text('Crédito: ${esCredito ? "SÍ" : "NO"}', style: _mono),
             const SizedBox(height: 8),
-            const Text('----------------------------------------',
-                style: TextStyle(fontFamily: 'Courier', fontSize: 12)),
+            const Text(
+              '----------------------------------------',
+              style: TextStyle(fontFamily: 'Courier', fontSize: 12),
+            ),
             const SizedBox(height: 8),
-            const Text('DETALLE DE PRODUCTOS',
-                style: TextStyle(
-                    fontFamily: 'Courier',
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold)),
+            const Text(
+              'DETALLE DE PRODUCTOS',
+              style: TextStyle(
+                fontFamily: 'Courier',
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 8),
-            const Text('----------------------------------------',
-                style: TextStyle(fontFamily: 'Courier', fontSize: 12)),
+            const Text(
+              '----------------------------------------',
+              style: TextStyle(fontFamily: 'Courier', fontSize: 12),
+            ),
             const SizedBox(height: 8),
             ...venta.detalles.asMap().entries.map((entry) {
               final i = entry.key;
@@ -169,17 +197,21 @@ class FacturaImprimible extends StatelessWidget {
               );
             }),
             const SizedBox(height: 8),
-            const Text('----------------------------------------',
-                style: TextStyle(fontFamily: 'Courier', fontSize: 12)),
+            const Text(
+              '----------------------------------------',
+              style: TextStyle(fontFamily: 'Courier', fontSize: 12),
+            ),
             const SizedBox(height: 4),
             Text('Subtotal:          ${_m(venta.subtotal)}', style: _mono),
             if (descuentoTotal != 0.0) ...[
-              Text('Descuento:         -${_m(descuentoTotal)}',
-                  style: const TextStyle(
-                    fontFamily: 'Courier',
-                    fontSize: 12,
-                    color: Colors.green,
-                  )),
+              Text(
+                'Descuento:         -${_m(descuentoTotal)}',
+                style: const TextStyle(
+                  fontFamily: 'Courier',
+                  fontSize: 12,
+                  color: Colors.green,
+                ),
+              ),
               Text('Base Gravable:     ${_m(baseGravable)}', style: _mono),
             ],
             if (_showItbis)
@@ -188,8 +220,10 @@ class FacturaImprimible extends StatelessWidget {
                 style: _mono,
               ),
             const SizedBox(height: 4),
-            const Text('========================================',
-                style: TextStyle(fontFamily: 'Courier', fontSize: 12)),
+            const Text(
+              '========================================',
+              style: TextStyle(fontFamily: 'Courier', fontSize: 12),
+            ),
             Text(
               'TOTAL A PAGAR:     ${_m(venta.total)}',
               style: const TextStyle(
@@ -198,14 +232,12 @@ class FacturaImprimible extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const Text('========================================',
-                style: TextStyle(fontFamily: 'Courier', fontSize: 12)),
-            const SizedBox(height: 16),
-            Text(
-              '       $_pie',
-              style: _mono,
-              textAlign: TextAlign.center,
+            const Text(
+              '========================================',
+              style: TextStyle(fontFamily: 'Courier', fontSize: 12),
             ),
+            const SizedBox(height: 16),
+            Text(_pie, style: _mono, textAlign: _alineacionPie),
             const SizedBox(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -214,10 +246,7 @@ class FacturaImprimible extends StatelessWidget {
                   onPressed: () {
                     Clipboard.setData(
                       ClipboardData(
-                        text: _generarTexto(
-                          descuentoTotal,
-                          baseGravable,
-                        ),
+                        text: _generarTexto(descuentoTotal, baseGravable),
                       ),
                     );
                     FiscoGestNotifications.show(
@@ -275,9 +304,7 @@ class FacturaImprimible extends StatelessWidget {
       final nombre = linea.nombreProducto ?? 'Producto';
       final sub = linea.subtotalLinea ?? linea.subtotal;
       b.writeln('${i + 1}. $nombre');
-      b.writeln(
-        '   Cant: ${linea.cantidad}  x  ${_m(linea.precioUnitario)}',
-      );
+      b.writeln('   Cant: ${linea.cantidad}  x  ${_m(linea.precioUnitario)}');
       b.writeln(
         '   Subtotal: ${_m(sub)}${sufijoTasaLinea(linea.tasaImpuesto, ceroEsExento: false)}',
       );

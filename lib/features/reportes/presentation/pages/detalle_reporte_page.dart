@@ -15,6 +15,8 @@ import 'package:fiscogest_rd/core/ui/app_scaffold.dart';
 import 'package:fiscogest_rd/core/ui/app_typography.dart';
 import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 import 'package:fiscogest_rd/features/reportes/presentation/providers/dashboard_providers.dart';
+import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
+import 'package:fiscogest_rd/features/licencias/presentation/providers/licencia_providers.dart';
 
 /// Detalle de un reporte operativo o DGII por rango de fechas.
 class DetalleReportePage extends ConsumerStatefulWidget {
@@ -33,6 +35,7 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
   late DateTime _desde;
   late DateTime _hasta;
   bool _cargando = false;
+  int? _diasMaximos;
   String? _error;
   Map<String, dynamic>? _data;
   String _busqueda = '';
@@ -68,6 +71,7 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
       'productos' => 'Productos más vendidos',
       'clientes' => 'Ventas por cliente',
       'proveedores' => 'Compras por proveedor',
+      'cobrosCredito' => 'Cobros de crédito (CXC)',
       '606' => '606 · Compras DGII',
       '607' => '607 · Ventas DGII',
       _ => 'Reporte',
@@ -75,11 +79,23 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
   }
 
   Future<void> _pickDesde() async {
+    final hoy = DateTime.now();
+    final primerDia = _diasMaximos == null
+        ? DateTime(2020)
+        : DateTime(
+            hoy.year,
+            hoy.month,
+            hoy.day,
+          ).subtract(Duration(days: _diasMaximos! - 1));
+    final ultimoDia = DateTime(hoy.year, hoy.month, hoy.day);
+    final fechaInicial = _desde.isBefore(primerDia)
+        ? primerDia
+        : (_desde.isAfter(ultimoDia) ? ultimoDia : _desde);
     final d = await showDatePicker(
       context: context,
-      initialDate: _desde,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 1)),
+      initialDate: fechaInicial,
+      firstDate: primerDia,
+      lastDate: DateTime(hoy.year, hoy.month, hoy.day),
       builder: (ctx, child) => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 400, maxHeight: 520),
@@ -101,11 +117,17 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
 
   Future<void> _pickHasta() async {
     final base = _hasta.subtract(const Duration(days: 1));
+    final hoy = DateTime.now();
+    final maxHasta = _diasMaximos == null
+        ? DateTime(hoy.year, hoy.month, hoy.day)
+        : _desde.add(Duration(days: _diasMaximos! - 1));
     final d = await showDatePicker(
       context: context,
       initialDate: base.isBefore(_desde) ? _desde : base,
       firstDate: _desde,
-      lastDate: DateTime.now().add(const Duration(days: 1)),
+      lastDate: maxHasta.isBefore(DateTime(hoy.year, hoy.month, hoy.day))
+          ? maxHasta
+          : DateTime(hoy.year, hoy.month, hoy.day),
       builder: (ctx, child) => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 400, maxHeight: 520),
@@ -135,8 +157,34 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
       _error = null;
     });
     try {
+      final licencia = await ref.read(licenciaActualProvider.future);
+      final diasMaximos = LicenciaGates(licencia).diasHistoricoReportes;
+      final hoy = DateTime.now();
+      final hoyInicio = DateTime(hoy.year, hoy.month, hoy.day);
+      var desde = _desde;
+      var hasta = _hasta;
+      if (diasMaximos != null) {
+        final minimo = hoyInicio.subtract(Duration(days: diasMaximos - 1));
+        if (desde.isBefore(minimo)) desde = minimo;
+        if (hasta.isAfter(hoyInicio.add(const Duration(days: 1)))) {
+          hasta = hoyInicio.add(const Duration(days: 1));
+        }
+        if (hasta.difference(desde).inDays > diasMaximos) {
+          desde = hasta.subtract(Duration(days: diasMaximos));
+        }
+        if (!hasta.isAfter(desde)) {
+          desde = minimo;
+          hasta = hoyInicio.add(const Duration(days: 1));
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _diasMaximos = diasMaximos;
+        _desde = desde;
+        _hasta = hasta;
+      });
       final repo = ref.read(reportesRepositoryProvider);
-      final data = await repo.generarPorTipo(widget.tipo, _desde, _hasta);
+      final data = await repo.generarPorTipo(widget.tipo, desde, hasta);
       if (!mounted) return;
       setState(() {
         _data = data;
@@ -226,6 +274,13 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
       'proveedores' => [
         row['proveedor']?.toString() ?? '',
         '${row['compras'] ?? 0}',
+        formatRd((row['total'] as num?)?.toDouble() ?? 0),
+      ],
+      'cobrosCredito' => [
+        _fmtCell(row['fecha']),
+        row['cuenta']?.toString() ?? '',
+        row['cliente']?.toString() ?? '',
+        row['documento']?.toString() ?? '',
         formatRd((row['total'] as num?)?.toDouble() ?? 0),
       ],
       _ => row.values.map(_fmtCell).toList(),
@@ -452,6 +507,19 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
                         ),
                       ),
                       const SizedBox(height: 10),
+                    ],
+                    if (_diasMaximos != null) ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Tu plan permite consultar los últimos $_diasMaximos días.',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                     ],
 
                     // Barra de control (mockup): 1 fila desktop / apilada móvil
@@ -745,6 +813,91 @@ class _DetalleReportePageState extends ConsumerState<DetalleReportePage> {
   }
 }
 
+class _AdvertenciaCalidad extends StatelessWidget {
+  const _AdvertenciaCalidad({
+    required this.ventasSinInformacion,
+    required this.montoSinInformacion,
+    required this.ventasCostoRealCero,
+    required this.montoCostoRealCero,
+    required this.ncSinMadreCantidad,
+    required this.ncSinMadreMonto,
+    required this.productosSoloDetalle,
+  });
+
+  final int ventasSinInformacion;
+  final double montoSinInformacion;
+  final int ventasCostoRealCero;
+  final double montoCostoRealCero;
+  final int ncSinMadreCantidad;
+  final double ncSinMadreMonto;
+  final bool productosSoloDetalle;
+
+  @override
+  Widget build(BuildContext context) {
+    final lineas = <String>[
+      if (productosSoloDetalle)
+        '• Listado parcial: solo incluye productos con línea de detalle; '
+            'las facturas sin detalle y las notas de crédito sin línea de '
+            'producto no se reparten por producto.',
+      if (ventasSinInformacion > 0)
+        '• $ventasSinInformacion venta(s) sin información de costo: '
+            '${formatRd(montoSinInformacion)}. No tiene línea de producto '
+            'ni salida en kardex; no se estimó un costo.',
+      if (ventasCostoRealCero > 0)
+        '• $ventasCostoRealCero venta(s) con costo registrado en cero: '
+            '${formatRd(montoCostoRealCero)}. Revisar compra, precio de '
+            'producto o movimiento de inventario.',
+      if (ncSinMadreCantidad > 0)
+        '• $ncSinMadreCantidad nota(s) de crédito sin factura madre '
+            'válida: ${formatRd(ncSinMadreMonto)}. No se deduce de las '
+            'ventas ni de la ganancia operativa.',
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.warning.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: AppColors.warning,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Advertencia de consistencia',
+                style: AppTypography.labelLarge.copyWith(
+                  color: AppColors.warning,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final linea in lineas)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                linea,
+                style: AppTypography.bodySmall.copyWith(
+                  color: const Color(0xFF92400E),
+                  height: 1.35,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ResumenCards extends StatelessWidget {
   const _ResumenCards({required this.data, required this.tipo});
   final Map<String, dynamic> data;
@@ -754,13 +907,32 @@ class _ResumenCards extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = (data['total'] as num?)?.toDouble() ?? 0;
     final cant = (data['cantidad'] as num?)?.toInt() ?? 0;
+    final costo = (data['costo'] as num?)?.toDouble();
     final ganancia = (data['ganancia'] as num?)?.toDouble();
     final gastos = (data['gastos'] as num?)?.toDouble();
     final gananciaNeta = (data['gananciaNeta'] as num?)?.toDouble();
     final itbis = (data['itbis'] as num?)?.toDouble();
+    final sinInformacion = (data['ventasSinInformacion'] as num?)?.toInt() ?? 0;
+    final montoSinInformacion =
+        (data['montoSinInformacion'] as num?)?.toDouble() ?? 0.0;
+    final costoRealCero = (data['ventasCostoRealCero'] as num?)?.toInt() ?? 0;
+    final montoCostoRealCero =
+        (data['montoCostoRealCero'] as num?)?.toDouble() ?? 0.0;
+    final ncCantidad =
+        (data['notasCreditoSinValidarCantidad'] as num?)?.toInt() ?? 0;
+    final ncMonto = (data['notasCreditoSinValidar'] as num?)?.toDouble() ?? 0.0;
+    final soloDetalle = data['productosSoloDetalle'] == true;
+    final mostrarAdvertencia =
+        (tipo == 'ventas' || tipo == 'utilidades' || tipo == 'productos') &&
+        (sinInformacion > 0 ||
+            costoRealCero > 0 ||
+            ncCantidad > 0 ||
+            soloDetalle);
     final items = <(String, String, Color)>[
       ('Registros', '$cant', Theme.of(context).colorScheme.primary),
       ('Total', formatRd(total), AppColors.success),
+      if (costo != null)
+        ('Costo productos', formatRd(costo), AppColors.textSecondary),
       if (ganancia != null) ('G. bruta', formatRd(ganancia), AppColors.warning),
       if (gastos != null) ('Gastos', formatRd(gastos), AppColors.error),
       if (gananciaNeta != null)
@@ -769,55 +941,75 @@ class _ResumenCards extends StatelessWidget {
         (FiscalUiLabels.impuesto, formatRd(itbis), AppColors.info),
     ];
 
-    return LayoutBuilder(
-      builder: (context, c) {
-        const gap = 10.0;
-        final narrow = c.maxWidth < 600;
-        final cols = narrow ? 2 : (items.length <= 4 ? items.length : 3);
-        final w = (c.maxWidth - gap * (cols - 1)) / cols;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (mostrarAdvertencia) ...[
+          _AdvertenciaCalidad(
+            ventasSinInformacion: sinInformacion,
+            montoSinInformacion: montoSinInformacion,
+            ventasCostoRealCero: costoRealCero,
+            montoCostoRealCero: montoCostoRealCero,
+            ncSinMadreCantidad: ncCantidad,
+            ncSinMadreMonto: ncMonto,
+            productosSoloDetalle: soloDetalle,
+          ),
+          const SizedBox(height: 10),
+        ],
+        LayoutBuilder(
+          builder: (context, c) {
+            const gap = 10.0;
+            final narrow = c.maxWidth < 600;
+            final cols = narrow ? 2 : (items.length <= 4 ? items.length : 3);
+            final w = (c.maxWidth - gap * (cols - 1)) / cols;
 
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final it in items)
-              SizedBox(
-                width: w,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  decoration: BoxDecoration(
-                    color: it.$3.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: it.$3.withValues(alpha: 0.22)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        it.$1,
-                        style: AppTypography.labelSmall.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w700,
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final it in items)
+                  SizedBox(
+                    width: w,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      decoration: BoxDecoration(
+                        color: it.$3.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: it.$3.withValues(alpha: 0.22),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        it.$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.bodyLarge.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: it.$3,
-                          fontSize: narrow ? 16 : 18,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            it.$1,
+                            style: AppTypography.labelSmall.copyWith(
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            it.$2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodyLarge.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: it.$3,
+                              fontSize: narrow ? 16 : 18,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-          ],
-        );
-      },
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/ui/app_scaffold.dart';
 import 'package:fiscogest_rd/features/inventario/domain/entities/atributo_producto_dinamico.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/providers/inventario_dinamico_providers.dart';
+import 'package:fiscogest_rd/features/inventario/presentation/widgets/dialogo_con_retroceso_de_teclado.dart';
 
 class AtributosProductoDinamicosPage extends ConsumerStatefulWidget {
   const AtributosProductoDinamicosPage({super.key, required this.tipoId});
@@ -240,8 +241,9 @@ class _AtributosProductoDinamicosPageState
   Future<void> _editar([AtributoProductoDinamico? existente]) async {
     await showDialog<void>(
       context: context,
-      builder: (_) =>
-          _AtributoDialog(tipoId: widget.tipoId, existente: existente),
+      builder: (_) => DialogoConRetrocesoDeTeclado(
+        child: _AtributoDialog(tipoId: widget.tipoId, existente: existente),
+      ),
     );
   }
 

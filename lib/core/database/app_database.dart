@@ -165,7 +165,7 @@ class AppDatabase extends _$AppDatabase {
   static final AppDatabase _instance = AppDatabase._internal();
   CuentasCobrarDao get cuentasCobrarDao => CuentasCobrarDao(this);
   @override
-  int get schemaVersion => 97;
+  int get schemaVersion => 100;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (Migrator m) async {
@@ -847,6 +847,56 @@ CREATE TABLE IF NOT EXISTS pronto_pago_acuerdos (
           FROM almacenes a CROSS JOIN configuracion_table c
         ''');
       }
+      if (from < 100) {
+        try {
+          await m.database.customStatement(
+            "ALTER TABLE cola_sincronizacion ADD COLUMN negocio_id TEXT NOT NULL DEFAULT ''",
+          );
+        } catch (_) {}
+        try {
+          await m.database.customStatement(
+            'CREATE INDEX IF NOT EXISTS idx_cola_sync_negocio_entidad '
+            'ON cola_sincronizacion(negocio_id, entidad, estado, entidad_id)',
+          );
+        } catch (_) {}
+      }
+      if (from < 98) {
+        await m.database.customStatement(
+          "ALTER TABLE configuracion_table ADD COLUMN doc_alineacion_pie TEXT NOT NULL DEFAULT 'center'",
+        );
+      }
+      if (from < 99) {
+        // Normaliza compras rápidas antiguas, incluso las de versiones que
+        // guardaron únicamente el nombre del proveedor genérico.
+        await m.database.customStatement('''
+          UPDATE compras_table
+          SET forma_pago = 'contado', condicion_pago = 'contado', dias_credito = 0
+          WHERE lower(trim(coalesce(observaciones, ''))) LIKE 'compra rápida (modo simplificado)%'
+             OR lower(trim(coalesce(observaciones, ''))) LIKE 'compra rapida (modo simplificado)%'
+             OR lower(trim(coalesce(nombre_proveedor, ''))) IN ('compra rápida', 'compra rapida')
+        ''');
+        // Retira obligaciones falsas no abonadas que coincidan exactamente
+        // con una Compra rápida; conserva las que ya tienen movimientos.
+        await m.database.customStatement('''
+          DELETE FROM cuentas_pagar_table
+          WHERE lower(trim(concepto)) IN ('compra compra rápida', 'compra compra rapida')
+            AND NOT EXISTS (
+              SELECT 1 FROM pagos_proveedor_table p
+              WHERE p.cuenta_pagar_id = cuentas_pagar_table.id
+            )
+            AND EXISTS (
+              SELECT 1 FROM compras_table c
+              WHERE c.proveedor_id = cuentas_pagar_table.proveedor_id
+                AND c.total_compra = cuentas_pagar_table.monto
+                AND c.fecha_emision = cuentas_pagar_table.fecha_emision
+                AND (
+                  lower(trim(coalesce(c.observaciones, ''))) LIKE 'compra rápida (modo simplificado)%'
+                  OR lower(trim(coalesce(c.observaciones, ''))) LIKE 'compra rapida (modo simplificado)%'
+                  OR lower(trim(coalesce(c.nombre_proveedor, ''))) IN ('compra rápida', 'compra rapida')
+                )
+            )
+        ''');
+      }
       if (from < 56) {
         await m.createTable(dispositivosLicenciaTable);
       }
@@ -1487,6 +1537,7 @@ const _crearColaSincronizacion = '''
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     fecha_creacion TEXT NOT NULL,
     entidad TEXT NOT NULL,
+    negocio_id TEXT NOT NULL DEFAULT '',
     entidad_id INTEGER NOT NULL DEFAULT 0,
     accion TEXT NOT NULL,
     payload TEXT NOT NULL,

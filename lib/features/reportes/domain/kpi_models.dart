@@ -7,8 +7,18 @@ class KpiPeriodo {
     required this.gananciaAnterior,
     this.gastos = 0,
     this.gastosAnterior = 0,
+    this.baseVenta = 0,
+    this.baseVentaAnterior = 0,
   });
+
+  /// Total cobrado facturado (incluye ITBIS; para caja y ticket promedio).
   final double ventas;
+
+  /// Base de venta sin ITBIS (subtotal − descuento global): denominador real
+  /// de margen y de la ganancia bruta.
+  final double baseVenta;
+  final double baseVentaAnterior;
+
   final int numFacturas;
   final double ganancia;
   final double ventasAnterior;
@@ -16,11 +26,18 @@ class KpiPeriodo {
   final double gastos;
   final double gastosAnterior;
 
+  double get _baseActual => baseVenta > 0 ? baseVenta : ventas;
+
   double get gananciaNeta => ganancia - gastos;
   double get ticketPromedio => numFacturas == 0 ? 0.0 : ventas / numFacturas;
-  double get margenPct => ventas <= 0 ? 0.0 : (ganancia / ventas) * 100.0;
+
+  /// Margen bruta sobre la base gravada (sin ITBIS).
+  double get margenPct =>
+      _baseActual <= 0 ? 0.0 : (ganancia / _baseActual) * 100.0;
+
   double get margenNetoPct =>
-      ventas <= 0 ? 0.0 : (gananciaNeta / ventas) * 100.0;
+      _baseActual <= 0 ? 0.0 : (gananciaNeta / _baseActual) * 100.0;
+
   double get deltaVentasPct {
     if (ventasAnterior <= 0) return ventas > 0 ? 100.0 : 0.0;
     return ((ventas - ventasAnterior) / ventasAnterior) * 100.0;
@@ -50,6 +67,8 @@ class KpiPeriodo {
     gananciaAnterior: 0,
     gastos: 0,
     gastosAnterior: 0,
+    baseVenta: 0,
+    baseVentaAnterior: 0,
   );
 }
 
@@ -65,10 +84,14 @@ class TopProducto {
     required this.nombre,
     required this.cantidad,
     required this.monto,
+    this.costo = 0,
   });
   final String nombre;
   final double cantidad;
   final double monto;
+  final double costo;
+
+  double get ganancia => monto - costo;
 }
 
 class DashboardSnapshot {

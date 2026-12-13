@@ -48,6 +48,7 @@ class _RegistrarCompraPageState extends ConsumerState<RegistrarCompraPage> {
   final _fechaVencimientoController = TextEditingController();
   EstadoCompra _estadoGuardado = EstadoCompra.borrador;
   int? _almacenDestinoId;
+  bool _guardando = false;
 
   final List<DetalleLinea> _lineas = [];
   final List<ControladoresLinea> _controladores = [];
@@ -280,6 +281,7 @@ class _RegistrarCompraPageState extends ConsumerState<RegistrarCompraPage> {
   }
 
   Future<void> _guardarCompra() async {
+    if (_guardando) return;
     for (var i = 0; i < _lineas.length; i++) {
       final ctrl = _controladores[i];
       _lineas[i].productoId = int.tryParse(ctrl.productoId.text.trim());
@@ -409,6 +411,7 @@ class _RegistrarCompraPageState extends ConsumerState<RegistrarCompraPage> {
       );
     }).toList();
 
+    setState(() => _guardando = true);
     try {
       await ref
           .read(registrarCompraUseCaseProvider)
@@ -424,15 +427,19 @@ class _RegistrarCompraPageState extends ConsumerState<RegistrarCompraPage> {
       if (mounted) {
         FiscoGestNotifications.show(SnackBar(content: Text('Error: $e')));
       }
+    } finally {
+      if (mounted) setState(() => _guardando = false);
     }
   }
 
   Future<void> _guardarComoBorrador() async {
+    if (_guardando) return;
     _estadoGuardado = EstadoCompra.borrador;
     await _guardarCompra();
   }
 
   Future<void> _registrarCompraDirecta() async {
+    if (_guardando) return;
     _estadoGuardado = EstadoCompra.registrada;
     await _guardarCompra();
   }
@@ -621,7 +628,7 @@ class _RegistrarCompraPageState extends ConsumerState<RegistrarCompraPage> {
                       ),
                     ),
                     FilledButton(
-                      onPressed: _registrarCompraDirecta,
+                      onPressed: _guardando ? null : _registrarCompraDirecta,
                       style: FilledButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         padding: const EdgeInsets.symmetric(
@@ -639,7 +646,7 @@ class _RegistrarCompraPageState extends ConsumerState<RegistrarCompraPage> {
                     ),
                     const SizedBox(width: 12),
                     OutlinedButton(
-                      onPressed: _guardarComoBorrador,
+                      onPressed: _guardando ? null : _guardarComoBorrador,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Theme.of(context).colorScheme.primary,
                         side: BorderSide(
@@ -729,7 +736,9 @@ class _RegistrarCompraPageState extends ConsumerState<RegistrarCompraPage> {
                                   width: double.infinity,
                                   height: 44,
                                   child: FilledButton(
-                                    onPressed: _registrarCompraDirecta,
+                                    onPressed: _guardando
+                                        ? null
+                                        : _registrarCompraDirecta,
                                     style: FilledButton.styleFrom(
                                       backgroundColor: Theme.of(
                                         context,
@@ -754,7 +763,9 @@ class _RegistrarCompraPageState extends ConsumerState<RegistrarCompraPage> {
                                   width: double.infinity,
                                   height: 44,
                                   child: OutlinedButton(
-                                    onPressed: _guardarComoBorrador,
+                                    onPressed: _guardando
+                                        ? null
+                                        : _guardarComoBorrador,
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: Theme.of(
                                         context,
