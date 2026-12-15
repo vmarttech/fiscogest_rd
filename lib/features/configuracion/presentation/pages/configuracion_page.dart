@@ -28,7 +28,10 @@ import 'package:fiscogest_rd/core/ui/app_theme.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
 import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
 import 'package:fiscogest_rd/features/licencias/presentation/providers/licencia_providers.dart';
-
+import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
+import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
+import 'package:fiscogest_rd/core/auth/dueno_plataforma.dart';
+import 'package:fiscogest_rd/features/licencias/presentation/providers/pedidos_pendientes_provider.dart';
 enum _SeccionConfig {
   empresa,
   documentos,
@@ -473,7 +476,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
   Widget _buildMobile() {
     final secciones = _SeccionConfig.values.where((s) {
       if (!_modoSimplificado) return true;
-      return s != _SeccionConfig.ncf && s != _SeccionConfig.impuestos;
+      return s != _SeccionConfig.ncf;
     }).toList();
 
     return Column(
@@ -1775,7 +1778,16 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
   Widget _seccionSistema() {
     final temaActual = ref.watch(appThemeProvider);
     final idiomaActual = ref.watch(idiomaProvider);
-    Widget tile({
+    final sesionMenuCfg = ref.watch(sesionProvider);
+    final rolMenuCfg = sesionMenuCfg?.rol ?? '';
+    bool puedeMenuCfg(String permiso) => rolTienePermiso(rolMenuCfg, permiso);
+    final esAdminMenuCfg = sesionMenuCfg?.esAdmin ?? false;
+    final esDuenoMenuCfg = esDuenoPlataforma(sesionMenuCfg?.username);
+    final gatesMenuCfg =
+        LicenciaGates(ref.watch(licenciaActualProvider).valueOrNull);
+    final modoSimpleMenuCfg = ref.watch(modoSimplificadoProvider);
+    final pedidosMenuCfg =
+        ref.watch(pedidosPendientesCountProvider).valueOrNull ?? 0;    Widget tile({
       required IconData icon,
       required String title,
       required String subtitle,
@@ -1926,10 +1938,75 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
               onTap: () => context.push('/licencia'),
             ),
           ),
+          const SizedBox(height: 18),
+          Text(
+            'Administración y plataforma',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (!modoSimpleMenuCfg &&
+              gatesMenuCfg.permiteUsuariosExtra &&
+              puedeMenuCfg(Permiso.usuariosGestionar))
+            tile(
+              icon: Icons.manage_accounts_outlined,
+              title: 'Usuarios',
+              subtitle: 'Accesos y permisos del equipo',
+              onTap: () => context.push('/usuarios'),
+            ),
+          if (esAdminMenuCfg || esDuenoMenuCfg)
+            tile(
+              icon: Icons.workspace_premium_outlined,
+              title: 'Planes y pago',
+              subtitle: 'Cambiar plan o completar el pago',
+              onTap: () => context.push('/licencia/comprar'),
+            ),
+          if (esDuenoMenuCfg) ...[
+            tile(
+              icon: Icons.receipt_long_outlined,
+              title: 'Pedidos de licencia',
+              subtitle: pedidosMenuCfg > 0
+                  ? '$pedidosMenuCfg pedido(s) pendiente(s)'
+                  : 'Pedidos y activaciones',
+              onTap: () => context.push('/licencia/admin'),
+            ),
+            tile(
+              icon: Icons.business_outlined,
+              title: 'Negocios registrados',
+              subtitle: 'Panel de clientes de la plataforma',
+              onTap: () => context.push('/admin/negocios'),
+            ),
+            tile(
+              icon: Icons.campaign_outlined,
+              title: 'Enviar aviso',
+              subtitle: 'Comunicación para negocios activos',
+              onTap: () => context.push('/admin/avisos/nuevo'),
+            ),
+            tile(
+              icon: Icons.card_giftcard_outlined,
+              title: 'Campañas y ofertas',
+              subtitle: 'Promociones disponibles por plan',
+              onTap: () => context.push('/admin/campanas'),
+            ),
+          ],
+          if (esAdminMenuCfg && gatesMenuCfg.permiteFiscal) ...[
+            tile(
+              icon: Icons.cloud_sync_outlined,
+              title: 'e-CF · DGII',
+              subtitle: 'Emisión y estado de comprobantes fiscales',
+              onTap: () => context.push('/ecfe'),
+            ),
+            tile(
+              icon: Icons.import_export,
+              title: 'Importar / exportar',
+              subtitle: 'Respaldos, migración y datos locales',
+              onTap: () => context.push('/import-export'),
+            ),
+          ],
           const SizedBox(height: 8),
           tile(
-            icon: Icons.privacy_tip_outlined,
-            title: 'Privacidad',
+            icon: Icons.privacy_tip_outlined,            title: 'Privacidad',
             subtitle: 'Datos locales y politica del software',
             onTap: () => context.push('/legal/privacidad'),
           ),

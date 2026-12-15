@@ -21,7 +21,6 @@ import 'package:fiscogest_rd/features/licencias/presentation/providers/licencia_
 import 'package:fiscogest_rd/features/licencias/presentation/providers/pedidos_pendientes_provider.dart';
 import 'package:fiscogest_rd/features/campanas/presentation/providers/campanas_providers.dart';
 import 'package:fiscogest_rd/features/campanas/domain/campana_promocional.dart';
-import 'package:fiscogest_rd/core/auth/dueno_plataforma.dart';
 import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
 import 'package:fiscogest_rd/core/sync/supabase/sesion_nube.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
@@ -86,13 +85,11 @@ class AppShell extends ConsumerWidget {
           data: (lic) => LicenciaGates(lic),
           orElse: () => const LicenciaGates(null),
         );
-    final permiteFiscalLicencia = gatesLic.permiteFiscal;
     final permiteFiaoLicencia = gatesLic.permiteFiao;
     final permiteCreditoFormalLicencia = gatesLic.permiteCreditoFormal;
     final permiteAlmacenesLicencia = gatesLic.permiteAlmacenes;
     final permiteCajaSeparadaLicencia = gatesLic.permiteCajaSeparada;
     final permiteReportesLicencia = gatesLic.permiteReportes;
-    final permiteUsuariosExtraLicencia = gatesLic.permiteUsuariosExtra;
 
     final currentPath = GoRouterState.of(context).uri.path;
     // Tablet horizontal y ≥900: mismo chrome que escritorio (evita desbordes del layout móvil).
@@ -130,13 +127,13 @@ class AppShell extends ConsumerWidget {
                 SesionNube.clear();
                 context.go('/login');
               },
-              permiteFiscalLicencia: permiteFiscalLicencia,
+              permiteFiscalLicencia: false,
               permiteFiaoLicencia: permiteFiaoLicencia,
               permiteCreditoFormalLicencia: permiteCreditoFormalLicencia,
               permiteAlmacenesLicencia: permiteAlmacenesLicencia,
               permiteCajaSeparadaLicencia: permiteCajaSeparadaLicencia,
               permiteReportesLicencia: permiteReportesLicencia,
-              permiteUsuariosExtraLicencia: permiteUsuariosExtraLicencia,
+              permiteUsuariosExtraLicencia: false,
               pedidosPendientes: pedidosPendientes,
               isPermanent: true,
               hideBrandHeader: false,
@@ -206,13 +203,13 @@ class AppShell extends ConsumerWidget {
                   SesionNube.clear();
                   context.go('/login');
                 },
-                permiteFiscalLicencia: permiteFiscalLicencia,
+                permiteFiscalLicencia: false,
                 permiteFiaoLicencia: permiteFiaoLicencia,
                 permiteCreditoFormalLicencia: permiteCreditoFormalLicencia,
                 permiteAlmacenesLicencia: permiteAlmacenesLicencia,
                 permiteCajaSeparadaLicencia: permiteCajaSeparadaLicencia,
                 permiteReportesLicencia: permiteReportesLicencia,
-                permiteUsuariosExtraLicencia: permiteUsuariosExtraLicencia,
+                permiteUsuariosExtraLicencia: false,
                 pedidosPendientes: pedidosPendientes,
                 isPermanent: false,
               ),
@@ -815,83 +812,6 @@ class AppShell extends ConsumerWidget {
                         currentPath,
                         isPermanent,
                       ),
-                    if (!modoColmadoFlag &&
-                        esAdmin &&
-                        permiteFiscalLicencia) ...[
-                      _buildNavItem(
-                        context,
-                        '/ecfe',
-                        'e-CF · DGII',
-                        Icons.cloud_sync_outlined,
-                        currentPath,
-                        isPermanent,
-                      ),
-                      _buildNavItem(
-                        context,
-                        '/impuestos',
-                        'Impuestos',
-                        Icons.calculate_outlined,
-                        currentPath,
-                        isPermanent,
-                      ),
-                      _buildNavItem(
-                        context,
-                        '/import-export',
-                        'Importar / Exportar',
-                        Icons.import_export,
-                        currentPath,
-                        isPermanent,
-                      ),
-                    ],
-                    if (!modoSimplificado &&
-                        permiteUsuariosExtraLicencia &&
-                        puede(Permiso.usuariosGestionar))
-                      _buildNavItem(
-                        context,
-                        '/usuarios',
-                        'Usuarios',
-                        Icons.manage_accounts_outlined,
-                        currentPath,
-                        isPermanent,
-                      ),
-                    if (esDuenoPlataforma(usernameSesion))
-                      _buildNavItem(
-                        context,
-                        '/licencia/admin',
-                        'Pedidos licencia',
-                        Icons.receipt_long_outlined,
-                        currentPath,
-                        isPermanent,
-                        badgeCount: pedidosPendientes,
-                      ),
-                    // [ADMIN_FASE2]
-                    if (esDuenoPlataforma(usernameSesion))
-                      _buildNavItem(
-                        context,
-                        '/admin/negocios',
-                        'Negocios registrados',
-                        Icons.business_outlined,
-                        currentPath,
-                        isPermanent,
-                      ),
-                    if (esDuenoPlataforma(usernameSesion))
-                      _buildNavItem(
-                        context,
-                        '/admin/avisos/nuevo',
-                        'Enviar aviso',
-                        Icons.campaign_outlined,
-                        currentPath,
-                        isPermanent,
-                      ),
-                    if (esDuenoPlataforma(usernameSesion))
-                      _buildNavItem(
-                        context,
-                        '/admin/campanas',
-                        'Campañas y ofertas',
-                        Icons.card_giftcard_outlined,
-                        currentPath,
-                        isPermanent,
-                      ),
                     Consumer(
                       builder: (contextO, refO, _) {
                         final vig =
@@ -936,24 +856,6 @@ class AppShell extends ConsumerWidget {
                         );
                       },
                     ),
-                    if (esAdmin || esDuenoPlataforma(usernameSesion))
-                      _buildNavItem(
-                        context,
-                        '/licencia/comprar',
-                        'Planes y pago',
-                        Icons.workspace_premium_outlined,
-                        currentPath,
-                        isPermanent,
-                      ),
-                    if (esAdmin || esDuenoPlataforma(usernameSesion))
-                      _buildNavItem(
-                        context,
-                        '/licencia',
-                        'Mi licencia',
-                        Icons.verified_outlined,
-                        currentPath,
-                        isPermanent,
-                      ),
                     if (puede(Permiso.configAdmin))
                       _buildNavItem(
                         context,
@@ -1006,30 +908,6 @@ class AppShell extends ConsumerWidget {
                           }
                         }
                       },
-                    ),
-                    _buildNavItem(
-                      context,
-                      '/legal/terminos',
-                      'Términos y\ncondiciones',
-                      Icons.description_outlined,
-                      currentPath,
-                      isPermanent,
-                    ),
-                    _buildNavItem(
-                      context,
-                      '/legal/privacidad',
-                      'Privacidad',
-                      Icons.privacy_tip_outlined,
-                      currentPath,
-                      isPermanent,
-                    ),
-                    _buildNavItem(
-                      context,
-                      '/legal/eliminar-cuenta',
-                      'Eliminar cuenta',
-                      Icons.person_remove_outlined,
-                      currentPath,
-                      isPermanent,
                     ),
                     _buildNavAction(
                       context,

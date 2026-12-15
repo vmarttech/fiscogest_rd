@@ -47,23 +47,28 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
     if (limpio == _ultimoTexto) return;
     _ultimoTexto = limpio;
     final todos = ref.read(productoControllerProvider);
+    final resultados = todos.maybeWhen(
+      data: (lista) {
+        if (limpio.isEmpty) return <Producto>[];
+        return lista.where((p) {
+          if (!p.activo) return false;
+          final nombre = p.nombre.toLowerCase();
+          final codigo = p.codigo.toLowerCase();
+          final barras = (p.codigoBarras ?? '').toLowerCase();
+          return nombre.contains(limpio) ||
+              codigo.contains(limpio) ||
+              (barras.isNotEmpty && barras.contains(limpio));
+        }).toList();
+      },
+      orElse: () => <Producto>[],
+    );
     setState(() {
-      _resultados = todos.maybeWhen(
-        data: (lista) {
-          if (limpio.isEmpty) return <Producto>[];
-          return lista.where((p) {
-            if (!p.activo) return false;
-            final nombre = p.nombre.toLowerCase();
-            final codigo = p.codigo.toLowerCase();
-            final barras = (p.codigoBarras ?? '').toLowerCase();
-            return nombre.contains(limpio) ||
-                codigo.contains(limpio) ||
-                (barras.isNotEmpty && barras.contains(limpio));
-          }).toList();
-        },
-        orElse: () => <Producto>[],
-      );
+      _resultados = resultados;
     });
+    // Al mostrar coincidencias quitamos el teclado para dejar visibles los
+    // productos y sus acciones. El botón Buscar del teclado también lo oculta
+    // en onSubmitted cuando no aparece una coincidencia durante la escritura.
+    if (resultados.isNotEmpty) _ocultarTecladoBusqueda();
   }
 
   Future<void> _pedirCantidadYAgregar(Producto prod) async {
