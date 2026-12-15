@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
+import 'package:fiscogest_rd/core/sync/cola_movimientos_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 import 'package:fiscogest_rd/features/inventario/domain/entities/atributo_producto_dinamico.dart';
 import 'package:fiscogest_rd/features/inventario/domain/repositories/atributo_producto_dinamico_repository.dart';
 
@@ -129,7 +131,7 @@ class AtributoProductoDinamicoRepositoryImpl
     final opciones = entidad.tipoDato == AtributoProductoDinamico.opcionesTipo
         ? _normalizarOpciones(entidad.opcionesJson)
         : null;
-    return _db
+    final id = await _db
         .into(_db.atributosProductoDinamicos)
         .insert(
           AtributosProductoDinamicosCompanion.insert(
@@ -143,6 +145,8 @@ class AtributoProductoDinamicoRepositoryImpl
             activo: Value(entidad.activo),
           ),
         );
+    await _encolarAtributo(id);
+    return id;
   }
 
   @override
@@ -187,6 +191,7 @@ class AtributoProductoDinamicoRepositoryImpl
         activo: Value(entidad.activo),
       ),
     );
+    await _encolarAtributo(id);
   }
 
   @override
@@ -198,5 +203,21 @@ class AtributoProductoDinamicoRepositoryImpl
     await (_db.update(_db.atributosProductoDinamicos)
           ..where((t) => t.id.equals(id)))
         .write(AtributosProductoDinamicosCompanion(activo: Value(activo)));
+    await _encolarAtributo(id);
+  }
+
+  Future<void> _encolarAtributo(int id) async {
+    if (id <= 0) return;
+    try {
+      final negocioId = (await NegocioLocal.getId())?.trim();
+      if (negocioId == null || negocioId.isEmpty) return;
+      await ColaMovimientosSync(_db).encolar(
+        negocioId: negocioId,
+        entidad: 'atributo_producto_dinamico',
+        entidadId: id,
+        accion: 'upsert',
+        payload: {'atributoId': id},
+      );
+    } catch (_) {}
   }
 }

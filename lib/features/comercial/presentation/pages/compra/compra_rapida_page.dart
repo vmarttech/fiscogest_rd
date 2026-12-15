@@ -331,6 +331,8 @@ class _CompraRapidaPageState extends ConsumerState<CompraRapidaPage> {
             // También alinear precioCompra al costo de esta compra si es la referencia
             precioCompra: costos[i],
           ),
+          encolar: false,
+          empujarAhora: false,
         );
       }
 

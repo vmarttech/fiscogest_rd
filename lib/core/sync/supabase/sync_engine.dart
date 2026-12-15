@@ -55,25 +55,25 @@ class SyncEngine {
 
     await step('licencia', () => LicenciaSync(_db).pushAlNegocio());
     await step('dispositivos', () => DispositivoSync(_db).pushEsteEquipo());
-    await step('usuarios', () => UsuarioSync(_db).pushTodos());
 if (!await LicenciaSyncPolicy.puedeSincronizarDatosOperativos(_db)) {
       debugPrint('SyncEngine.pushAll: plan local sin sync operativo');
       return;
     }
-    await step('productos', () => ProductoSync(_db).pushTodos());
-    await step('pedidos', () => PedidoSync(_db).pushTodos());
+    await step('productos', () => ProductoSync(_db).pushPendientes());
+    await step('usuarios', () => UsuarioSync(_db).pushPendientes());
+    await step('pedidos', () => PedidoSync(_db).pushPendientes());
     // Inventario dinámico depende de los productos y de su catálogo local.
-    await step('tipos_dinamicos', () => TipoDinamicoSync(_db).pushTodos());
+    await step('tipos_dinamicos', () => TipoDinamicoSync(_db).pushPendientes());
     await step(
       'atributos_dinamicos',
-      () => AtributoDinamicoSync(_db).pushTodos(),
+      () => AtributoDinamicoSync(_db).pushPendientes(),
     );
-    await step('valores_dinamicos', () => ValoresDinamicoSync(_db).pushTodos());
-    await step('clientes', () => ClienteSync(_db).pushTodos());
+    await step('valores_dinamicos', () => ValoresDinamicoSync(_db).pushPendientes());
+    await step('clientes', () => ClienteSync(_db).pushPendientes());
     await step('ventas', () => VentaSync(_db).pushPendientes());
-    await step('compras', () => CompraSync(_db).pushTodos());
-    await step('caja', () => CajaSync(_db).pushTodos());
-    await step('fios', () => FioSync(_db).pushTodos());
+    await step('compras', () => CompraSync(_db).pushPendientes());
+    await step('caja', () => CajaSync(_db).pushPendientes());
+    await step('fios', () => FioSync(_db).pushPendientes());
     debugPrint('SyncEngine.pushAll: fin');
   }
 

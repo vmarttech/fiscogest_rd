@@ -17,6 +17,49 @@ class ProductoRepositoryImpl implements IProductoRepository {
   final AppDatabase _db;
   final IKardexRepository _kardexRepo;
 
+  /// Encola ficha de producto. No toca kardex. Nunca bloquea lo local.
+    Future<void> _encolarProducto(
+    int productoId,
+    String accion, {
+    String origen = 'manual',
+  }) async {
+    try {
+      await ProductoSync(_db).encolarProducto(
+        productoId,
+        accion: accion,
+        origen: origen,
+      );
+    } catch (e, st) {
+      debugPrint('Cola movimientos producto #$productoId: $e');
+      debugPrint('$st');
+    }
+  }
+
+  @override
+  Future<void> encolarFichaProducto(
+    int productoId, {
+    String origen = 'manual',
+  }) async {
+    await _encolarProducto(productoId, 'upsert', origen: origen);
+  }
+
+  @override
+  Future<void> empujarProductosPendientes() async {
+    await _pushProductoPendientesSiHayRed();
+  }
+
+
+
+  Future<void> _pushProductoPendientesSiHayRed() async {
+    try {
+      if (SupabaseConfig.isConfigured && await SupabaseConfig.hayRed()) {
+        await ProductoSync(_db).pushPendientes();
+      }
+    } catch (e) {
+      debugPrint('ProductoSync pushPendientes: $e');
+    }
+  }
+
   @override
   Future<List<Producto>> obtenerProductos() async {
     return _db.transaction(() async {
@@ -26,6 +69,7 @@ class ProductoRepositoryImpl implements IProductoRepository {
       if (results.isEmpty) return <Producto>[];
 
       final ids = results.map((p) => p.id).toList();
+      final idsReconciliados = <int>{};
       final movimientos = await (_db.select(_db.kardexTable)
             ..where((k) => k.productoId.isIn(ids))
             ..orderBy([
@@ -49,6 +93,7 @@ class ProductoRepositoryImpl implements IProductoRepository {
         await (_db.update(_db.productosTable)
               ..where((p) => p.id.equals(producto.id)))
             .write(ProductosTableCompanion(stock: Value(saldoKardex)));
+        idsReconciliados.add(producto.id);
         if (almacenPrincipalId != null) {
           await stockAlmacenDao.setCantidad(
             producto.id,
@@ -56,6 +101,14 @@ class ProductoRepositoryImpl implements IProductoRepository {
             saldoKardex,
           );
         }
+      }
+
+      for (final productoId in idsReconciliados) {
+        await _encolarProducto(
+            productoId,
+            'upsert',
+            origen: 'reconciliacion_stock',
+          );
       }
 
       final reconciliados = await (_db.select(
@@ -83,7 +136,12 @@ class ProductoRepositoryImpl implements IProductoRepository {
   }
 
   @override
-  Future<int> guardarProducto(Producto producto, int idUsuario) async {
+  Future<int> guardarProducto(
+    Producto producto,
+    int idUsuario, {
+    bool encolar = true,
+    bool empujarAhora = true,
+  }) async {
     final id = await _db.transaction(() async {
       final companion = ProductoDataMapper.toCompanion(producto);
 
@@ -117,32 +175,42 @@ class ProductoRepositoryImpl implements IProductoRepository {
         return producto.id!;
       }
     });
-    try {
-      if (SupabaseConfig.isConfigured && await SupabaseConfig.hayRed()) {
-        await ProductoSync(_db).pushTodos();
+        if (id > 0) {
+      if (encolar) {
+        await _encolarProducto(id, 'upsert', origen: 'producto_guardado');
+        if (empujarAhora) {
+          await _pushProductoPendientesSiHayRed();
+        }
       }
-    } catch (e) {
-      debugPrint('ProductoSync tras guardar: $e');
     }
+
     return id;
   }
 
   @override
-  Future<bool> actualizarProducto(Producto producto) async {
+  Future<bool> actualizarProducto(
+    Producto producto, {
+    bool encolar = true,
+    bool empujarAhora = true,
+  }) async {
     if (producto.id == null) return false;
     final rowsAffected =
         await (_db.update(_db.productosTable)
               ..where((t) => t.id.equals(producto.id!)))
             .write(ProductoDataMapper.toCompanion(producto));
-    if (rowsAffected > 0) {
-      try {
-        if (SupabaseConfig.isConfigured && await SupabaseConfig.hayRed()) {
-          await ProductoSync(_db).pushTodos();
+        if (rowsAffected > 0) {
+      if (encolar) {
+        await _encolarProducto(
+          producto.id!,
+          'upsert',
+          origen: 'producto_actualizado',
+        );
+        if (empujarAhora) {
+          await _pushProductoPendientesSiHayRed();
         }
-      } catch (e) {
-        debugPrint('ProductoSync tras actualizar: $e');
       }
     }
+
     return rowsAffected > 0;
   }
 
@@ -152,13 +220,9 @@ class ProductoRepositoryImpl implements IProductoRepository {
         await (_db.update(_db.productosTable)..where((t) => t.id.equals(id)))
             .write(const ProductosTableCompanion(activo: Value(0)));
     if (rowsAffected > 0) {
-      try {
-        if (SupabaseConfig.isConfigured && await SupabaseConfig.hayRed()) {
-          await ProductoSync(_db).pushTodos();
-        }
-      } catch (e) {
-        debugPrint('ProductoSync tras eliminar: $e');
-      }
+      // Soft-delete local (activo=0): sincroniza ficha con upsert.
+      await _encolarProducto(id, 'upsert', origen: 'producto_eliminado');
+      await _pushProductoPendientesSiHayRed();
     }
     return rowsAffected > 0;
   }

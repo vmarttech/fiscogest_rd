@@ -1,7 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/core/database/database_provider.dart';
+import 'package:fiscogest_rd/core/sync/cola_movimientos_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/fio_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 
 /// Fiaos pendientes (saldo > 0 y estado pendiente).
 final fiosPendientesProvider = StreamProvider.autoDispose<List<FioData>>((ref) {
@@ -53,6 +57,23 @@ class FiosRepository {
           .into(_db.abonosFiaoTable)
           .insert(AbonosFiaoTableCompanion.insert(fioId: id, monto: monto));
     });
+
+    final negocioId = (await NegocioLocal.getId())?.trim();
+    if (negocioId != null && negocioId.isNotEmpty) {
+      await ColaMovimientosSync(_db).encolar(
+        negocioId: negocioId,
+        entidad: 'fio',
+        entidadId: id,
+        accion: 'upsert',
+        payload: {'fioId': id},
+      );
+      try {
+        await FioSync(_db).pushPendientes();
+      } catch (e, st) {
+        debugPrint('Push abono fio: $e');
+        debugPrint('$st');
+      }
+    }
   }
 
   /// Fios con saldo pendiente > 0 (cuentan para tope del plan).

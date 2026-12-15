@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
+import 'package:fiscogest_rd/core/sync/cola_movimientos_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 import 'package:fiscogest_rd/features/inventario/domain/entities/tipo_producto_dinamico.dart';
 import 'package:fiscogest_rd/features/inventario/domain/repositories/tipo_producto_dinamico_repository.dart';
 
@@ -74,7 +76,7 @@ class TipoProductoDinamicoRepositoryImpl
     final nombre = _nombreValido(entidad.nombre);
     final clave = _claveValida(entidad.clave);
     await _assertClaveDisponible(clave);
-    return _db
+    final id = await _db
         .into(_db.tiposProductoDinamicos)
         .insert(
           TiposProductoDinamicosCompanion.insert(
@@ -89,6 +91,8 @@ class TipoProductoDinamicoRepositoryImpl
             ),
           ),
         );
+    await _encolarTipo(id);
+    return id;
   }
 
   String? _limpiarDescripcion(String? value) {
@@ -124,6 +128,7 @@ class TipoProductoDinamicoRepositoryImpl
         activo: Value(entidad.activo),
       ),
     );
+    await _encolarTipo(id);
   }
 
   @override
@@ -138,5 +143,21 @@ class TipoProductoDinamicoRepositoryImpl
     await (_db.update(_db.tiposProductoDinamicos)
           ..where((t) => t.id.equals(id)))
         .write(TiposProductoDinamicosCompanion(activo: Value(activo)));
+    await _encolarTipo(id);
+  }
+
+  Future<void> _encolarTipo(int id) async {
+    if (id <= 0) return;
+    try {
+      final negocioId = (await NegocioLocal.getId())?.trim();
+      if (negocioId == null || negocioId.isEmpty) return;
+      await ColaMovimientosSync(_db).encolar(
+        negocioId: negocioId,
+        entidad: 'tipo_producto_dinamico',
+        entidadId: id,
+        accion: 'upsert',
+        payload: {'tipoId': id},
+      );
+    } catch (_) {}
   }
 }

@@ -47,7 +47,7 @@ class VentasRepositoryImpl implements IVentasRepository {
       }
       await VentaSync(_ventasDao.db).pushPendientes();
       // Stock ya cambió en local → alinear inventario en la nube
-      await ProductoSync(_ventasDao.db).pushTodos();
+      await ProductoSync(_ventasDao.db).pushPendientes();
     } catch (e, st) {
       debugPrint('VentaSync inmediato: $e');
       debugPrint('$st');

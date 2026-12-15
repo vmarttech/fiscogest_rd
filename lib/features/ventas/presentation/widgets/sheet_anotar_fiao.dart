@@ -12,6 +12,9 @@ import 'package:fiscogest_rd/features/licencias/presentation/providers/licencia_
 import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/providers/fios_provider.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/sync/cola_movimientos_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/fio_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 
 class SheetAnotarFiao extends ConsumerStatefulWidget {
   const SheetAnotarFiao({
@@ -144,7 +147,7 @@ class _SheetAnotarFiaoState extends ConsumerState<SheetAnotarFiao> {
     setState(() => _guardando = true);
     try {
       final db = ref.read(databaseProvider);
-      await db
+      final nuevoId = await db
           .into(db.fiosTable)
           .insert(
             FiosTableCompanion.insert(
@@ -160,6 +163,24 @@ class _SheetAnotarFiaoState extends ConsumerState<SheetAnotarFiao> {
               telefono: Value(tel.isEmpty ? null : tel),
             ),
           );
+
+      final negocioId = (await NegocioLocal.getId())?.trim();
+      if (negocioId != null && negocioId.isNotEmpty) {
+        await ColaMovimientosSync(db).encolar(
+          negocioId: negocioId,
+          entidad: 'fio',
+          entidadId: nuevoId,
+          accion: 'upsert',
+          payload: {'fioId': nuevoId},
+        );
+        try {
+          await FioSync(db).pushPendientes();
+        } catch (e, st) {
+          debugPrint('Push fio creado: $e');
+          debugPrint('$st');
+        }
+      }
+
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (e) {

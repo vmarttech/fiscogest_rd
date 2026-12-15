@@ -304,7 +304,7 @@ class _LicenciaAdminPedidosPageState
                                       try {
                                         await PedidoSync(
                                           ref.read(databaseProvider),
-                                        ).pushTodos();
+                                        ).pushPedidoPorReferencia(p.referencia);
                                       } catch (e) {
                                         debugPrint(
                                           'Push pedido tras emitir: $e',

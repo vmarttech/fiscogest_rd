@@ -6,6 +6,10 @@ import 'package:fiscogest_rd/features/licencias/domain/licencia_service.dart';
 import 'package:fiscogest_rd/features/comercial/data/dao/caja_movimientos_dao.dart';
 import 'package:fiscogest_rd/features/comercial/data/dao/caja_sesiones_dao.dart';
 import 'package:fiscogest_rd/features/comercial/data/enums/comercial_enums.dart';
+import 'package:flutter/foundation.dart';
+import 'package:fiscogest_rd/core/sync/cola_movimientos_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/caja_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 
 class CajaRepositoryImpl implements ICajaRepository {
   CajaRepositoryImpl({
@@ -19,6 +23,61 @@ class CajaRepositoryImpl implements ICajaRepository {
   final CajaSesionesDao cajaSesionesDao;
 
   static const marcaSesionAutomatica = '[AUTO_DIA_PLAN]';
+
+
+  ColaMovimientosSync get _cola => ColaMovimientosSync(db);
+
+  Future<void> _pushCajaAhora() async {
+    try {
+      await CajaSync(db).pushPendientes();
+    } catch (e, st) {
+      debugPrint('Push inmediato caja: $e');
+      debugPrint('$st');
+    }
+  }
+
+  /// Nunca bloquea la operación local. Omite sesiones AUTO_DIA_PLAN.
+  Future<void> _encolarSesion(int sesionId, String accion) async {
+    try {
+      final negocioId = await NegocioLocal.getId();
+      if (negocioId == null || negocioId.trim().isEmpty) return;
+      final s = await cajaSesionesDao.obtenerPorId(sesionId);
+      if (s == null) return;
+      if (s.observacion?.startsWith(marcaSesionAutomatica) ?? false) return;
+      await _cola.encolar(
+        negocioId: negocioId.trim(),
+        entidad: 'sesion_caja',
+        entidadId: sesionId,
+        accion: accion,
+        payload: {
+          'estado': s.estado,
+          'fondoInicial': s.fondoInicial,
+          'fechaApertura': s.fechaApertura.toIso8601String(),
+        },
+      );
+    } catch (e, st) {
+      debugPrint('Cola caja_sesion #$sesionId: $e');
+      debugPrint('$st');
+    }
+  }
+
+  Future<void> _encolarMovimiento(int movimientoId, String accion) async {
+    try {
+      final negocioId = await NegocioLocal.getId();
+      if (negocioId == null || negocioId.trim().isEmpty) return;
+      if (movimientoId <= 0) return;
+      await _cola.encolar(
+        negocioId: negocioId.trim(),
+        entidad: 'caja_movimiento',
+        entidadId: movimientoId,
+        accion: accion,
+        payload: {'movimientoId': movimientoId},
+      );
+    } catch (e, st) {
+      debugPrint('Cola caja_movimiento #$movimientoId: $e');
+      debugPrint('$st');
+    }
+  }
 
   Future<bool> _permiteCajaSeparada() async {
     final licencia = await LicenciaService(db).obtenerActual();
@@ -266,7 +325,7 @@ class CajaRepositoryImpl implements ICajaRepository {
       }
     }
 
-    await cajaMovimientosDao.registrarMovimiento(
+    final movId = await cajaMovimientosDao.registrarMovimiento(
       CajaMovimientosTableCompanion(
         sesionId: Value(sesion.id),
         tipo: Value(esIngreso ? MovimientoCaja.ingreso : MovimientoCaja.egreso),
@@ -278,6 +337,20 @@ class CajaRepositoryImpl implements ICajaRepository {
         saldoNuevo: Value(saldoNuevo),
       ),
     );
+    if (movId > 0) {
+      await _encolarMovimiento(movId, 'upsert');
+      await _pushCajaAhora();
+    } else if (refId > 0) {
+      final existente = await cajaMovimientosDao.obtenerPorReferenciaEnSesion(
+        sesionId: sesion.id,
+        referenciaId: refId,
+        referenciaTipoName: refTipo.name,
+      );
+      if (existente != null) {
+        await _encolarMovimiento(existente.id, 'upsert');
+        await _pushCajaAhora();
+      }
+    }
   }
 
   @override
@@ -322,6 +395,8 @@ class CajaRepositoryImpl implements ICajaRepository {
       usuarioId: usuarioId,
       almacenId: almacenId,
     );
+    await _encolarSesion(id, 'upsert');
+    await _pushCajaAhora();
     return id;
   }
 
@@ -374,12 +449,17 @@ class CajaRepositoryImpl implements ICajaRepository {
     // Siempre recalcular efectivo de la sesión (no confiar en saldo global).
     final resumen = await obtenerResumenSesion(sesionId);
     final teorico = resumen.efectivoEsperado;
-    return cajaSesionesDao.cerrarSesion(
+    final ok = await cajaSesionesDao.cerrarSesion(
       sesionId: sesionId,
       saldoTeorico: teorico,
       montoContado: montoContado,
       observacion: observacion,
     );
+    if (ok) {
+      await _encolarSesion(sesionId, 'upsert');
+    await _pushCajaAhora();
+    }
+    return ok;
   }
 
   @override

@@ -1,13 +1,36 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
+import 'package:fiscogest_rd/core/sync/supabase/producto_sync.dart';
 import 'package:fiscogest_rd/features/comercial/domain/repositories/i_producto_repository.dart';
 import 'package:fiscogest_rd/features/inventario/domain/entities/producto.dart';
 import 'package:fiscogest_rd/features/licencias/domain/licencia_limites_guard.dart';
 
+/// Escrituras de ficha de producto (módulo comercial).
+/// Solo encola entidad `producto` (§4.2). No toca kardex.
 class ProductoRepositoryImpl extends IProductoRepository {
   ProductoRepositoryImpl(this.db);
 
   final AppDatabase db;
+
+    Future<void> _encolarProducto(
+    int productoId,
+    String accion, {
+    String origen = 'manual',
+  }) async {
+    try {
+      await ProductoSync(db).encolarProducto(
+        productoId,
+        accion: accion,
+        origen: origen,
+      );
+    } catch (e, st) {
+      debugPrint('Cola comercial #$productoId: $e');
+      debugPrint('$st');
+    }
+  }
+
+
 
   @override
   Future<void> actualizarCostoProducto({
@@ -54,11 +77,9 @@ class ProductoRepositoryImpl extends IProductoRepository {
 
   @override
   Future<int> guardarProducto(Producto producto, int idUsuario) async {
-    return db.transaction(() async {
+    final id = await db.transaction(() async {
       await LicenciaLimitesGuard(db).registrarProductoNuevo();
-      return db
-          .into(db.productosTable)
-          .insert(
+      return db.into(db.productosTable).insert(
             ProductosTableCompanion.insert(
               codigo: producto.codigo,
               codigoBarras: Value(producto.codigoBarras),
@@ -82,15 +103,17 @@ class ProductoRepositoryImpl extends IProductoRepository {
             ),
           );
     });
+    if (id > 0) {
+      await _encolarProducto(id, 'upsert', origen: 'producto_guardado_legacy');
+    }
+    return id;
   }
 
   @override
   Future<void> actualizarProducto(Producto producto) async {
     final pid = producto.id;
     if (pid == null) return;
-    await (db.update(
-      db.productosTable,
-    )..where((p) => p.id.equals(pid))).replace(
+    await (db.update(db.productosTable)..where((p) => p.id.equals(pid))).replace(
       ProductosTableCompanion(
         id: Value(pid),
         codigo: Value(producto.codigo),
@@ -114,6 +137,7 @@ class ProductoRepositoryImpl extends IProductoRepository {
         activo: Value(producto.activo ? 1 : 0),
       ),
     );
+    await _encolarProducto(pid, 'upsert', origen: 'producto_actualizado_legacy');
   }
 
   @override
@@ -121,5 +145,7 @@ class ProductoRepositoryImpl extends IProductoRepository {
     await (db.update(db.productosTable)..where((t) => t.id.equals(id))).write(
       const ProductosTableCompanion(activo: Value(0)),
     );
+    // Soft-delete: sincroniza ficha con upsert (activo=false).
+    await _encolarProducto(id, 'upsert', origen: 'producto_eliminado_legacy');
   }
 }

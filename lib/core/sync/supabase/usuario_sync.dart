@@ -1,104 +1,141 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
+import 'package:fiscogest_rd/core/sync/cola_movimientos_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
+import 'package:fiscogest_rd/core/sync/supabase/sesion_nube.dart';
 import 'package:fiscogest_rd/core/sync/supabase/supabase_config.dart';
 import 'package:fiscogest_rd/core/sync/supabase/supabase_rest_client.dart';
 
-/// Sube usuarios locales a public.usuarios (incluye password_hash si existe).
+/// Sube usuarios locales nuevos/editados por cola.
 class UsuarioSync {
   UsuarioSync(this._db);
+
   final AppDatabase _db;
 
+  @Deprecated('No usar pushTodos; use pushPendientes().')
   Future<void> pushTodos() async {
-    if (!SupabaseConfig.isConfigured) {
-      debugPrint('UsuarioSync: Supabase no configurado');
-      return;
-    }
-    final negocioId = await NegocioLocal.getId();
+    throw UnsupportedError(
+      'UsuarioSync.pushTodos legacy está desactivado; use pushPendientes().',
+    );
+  }
+
+  /// Compatibilidad con call sites existentes: encola y empuja pendientes.
+  Future<void> pushUsuario(UsuarioData u) => pushUsuarioPorId(u.id);
+
+  Future<void> pushUsuarioPorId(int usuarioId) async {
+    if (!SupabaseConfig.isConfigured) return;
+
+    final negocioId = (await NegocioLocal.getId())?.trim();
+    if (negocioId == null || negocioId.isEmpty) return;
+
+    final row = await (_db.select(_db.usuariosTable)
+          ..where((t) => t.id.equals(usuarioId)))
+        .getSingleOrNull();
+    if (row == null) return;
+
+    await ColaMovimientosSync(_db).encolar(
+      negocioId: negocioId,
+      entidad: 'usuario',
+      entidadId: row.id,
+      accion: 'upsert',
+      payload: {'usuarioId': row.id},
+    );
+    await pushPendientes();
+  }
+
+  Future<void> pushPendientes() async {
+    if (!SupabaseConfig.isConfigured) return;
+
+    final jwt = await SesionNube.tokenVigente();
+    if (jwt == null || jwt.isEmpty) return;
+
+    final negocioId = (await NegocioLocal.getId())?.trim();
     if (negocioId == null || negocioId.isEmpty) {
       debugPrint('UsuarioSync: sin negocio_id');
       return;
     }
-    final rows = await _db.select(_db.usuariosTable).get();
-    if (rows.isEmpty) {
-      debugPrint('UsuarioSync: no hay usuarios locales');
-      return;
-    }
 
-    final conHash = <Map<String, dynamic>>[];
-    final sinHash = <Map<String, dynamic>>[];
-    for (final u in rows) {
-      final nombreCompleto = [
-        u.nombre.trim(),
-        if (u.apellido != null && u.apellido!.trim().isNotEmpty)
-          u.apellido!.trim(),
-      ].join(' ').trim();
-      final base = <String, dynamic>{
-        'negocio_id': negocioId,
-        'id_local': u.id,
-        'username': u.username,
-        'nombre': nombreCompleto.isEmpty ? u.username : nombreCompleto,
-        'rol': u.rol,
-        'activo': u.estado.toLowerCase() == 'activo',
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      };
-      final hash = u.passwordHash.trim();
-      if (hash.isNotEmpty) {
-        conHash.add({...base, 'password_hash': hash});
-      } else {
-        sinHash.add(base);
+    final cola = ColaMovimientosSync(_db);
+    const entidad = 'usuario';
+    final eventos = await cola.pendientes(
+      negocioId: negocioId,
+      entidad: entidad,
+      limite: 100,
+    );
+    if (eventos.isEmpty) return;
+
+    final client = SupabaseRestClient();
+    for (final evento in eventos) {
+      final eventoId = (evento['id'] as num).toInt();
+      try {
+        final datos = _datos(evento);
+        final rawId = datos['usuarioId'];
+        if (rawId is! num) {
+          throw Exception('Falta usuarioId en evento $eventoId');
+        }
+
+        final row = await (_db.select(_db.usuariosTable)
+              ..where((t) => t.id.equals(rawId.toInt())))
+            .getSingleOrNull();
+        if (row == null) {
+          throw Exception('Usuario local ${rawId.toInt()} no existe');
+        }
+
+        await client.upsert(
+          table: 'usuarios',
+          rows: [_payload(row, negocioId)],
+          onConflict: 'negocio_id,username',
+        );
+        await cola.marcarCompleto(eventoId);
+        debugPrint('UsuarioSync cola: usuario ${row.username} sincronizado');
+      } catch (e) {
+        await cola.registrarFallo(eventoId, e.toString());
+        debugPrint('UsuarioSync fallo evento $eventoId: $e');
       }
     }
-
-    final client = SupabaseRestClient();
-    if (conHash.isNotEmpty) {
-      await client.upsert(
-        table: 'usuarios',
-        rows: conHash,
-        onConflict: 'negocio_id,username',
-      );
-    }
-    if (sinHash.isNotEmpty) {
-      await client.upsert(
-        table: 'usuarios',
-        rows: sinHash,
-        onConflict: 'negocio_id,username',
-      );
-    }
-    debugPrint(
-      'UsuarioSync: OK → ${conHash.length} con hash, ${sinHash.length} sin hash',
-    );
   }
 
-  /// Sube un solo usuario (p. ej. tras activar/desactivar).
-  Future<void> pushUsuario(UsuarioData u) async {
-    if (!SupabaseConfig.isConfigured) return;
-    final negocioId = await NegocioLocal.getId();
-    if (negocioId == null || negocioId.isEmpty) return;
+  Map<String, dynamic> _payload(UsuarioData u, String negocioId) {
+    final nombreCompleto = [
+      u.nombre.trim(),
+      if (u.apellido != null && u.apellido!.trim().isNotEmpty)
+        u.apellido!.trim(),
+    ].join(' ').trim();
+    final hash = u.passwordHash.trim();
 
-    final body = <String, dynamic>{
+    return <String, dynamic>{
       'negocio_id': negocioId,
+      'id_local': u.id,
       'username': u.username,
-      'nombre': u.nombre,
-      if (u.apellido != null && u.apellido!.isNotEmpty) 'apellido': u.apellido,
+      'nombre': nombreCompleto.isEmpty ? u.username : nombreCompleto,
       'rol': u.rol,
       'activo': u.estado.toLowerCase() == 'activo',
-      if (u.passwordHash.isNotEmpty) 'password_hash': u.passwordHash,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+      if (hash.isNotEmpty) 'password_hash': hash,
     };
-    final client = SupabaseRestClient();
-    await client.upsert(
-      table: 'usuarios',
-      rows: [body],
-      onConflict: 'negocio_id,username',
-    );
-    debugPrint(
-      'UsuarioSync: pushUsuario ${u.username} activo=${body['activo']}',
-    );
+  }
+
+  Map<String, dynamic> _datos(Map<dynamic, dynamic> evento) {
+    final raw = evento['payload'];
+    final Map<String, dynamic> cuerpo = raw is String
+        ? jsonDecode(raw) as Map<String, dynamic>
+        : raw is Map
+        ? Map<String, dynamic>.from(raw)
+        : <String, dynamic>{};
+    final rawDatos = cuerpo['datos'];
+    return rawDatos is Map
+        ? Map<String, dynamic>.from(rawDatos)
+        : cuerpo;
   }
 
   /// Autoridad en nube: ¿este username está activo en el negocio actual?
   /// null = no se pudo consultar (sin red / sin config) → el caller decide política.
   static Future<bool?> verificarActivoEnNube(String username) async {
+    final jwt = await SesionNube.tokenVigente();
+    if (jwt == null || jwt.isEmpty) return null;
+
     if (!SupabaseConfig.isConfigured) return null;
     final negocioId = await NegocioLocal.getId();
     if (negocioId == null || negocioId.isEmpty) return null;

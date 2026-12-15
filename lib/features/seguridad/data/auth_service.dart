@@ -175,6 +175,7 @@ class AuthService {
             ),
           );
     });
+    await _encolarUsuario(id);
     return AuthResult(
       usuarioId: id,
       username: user,
@@ -226,6 +227,7 @@ class AuthService {
         requiereSetupInicial: const Value(false),
       ),
     );
+    await _encolarUsuario(usuarioId);
     return null;
   }
 
@@ -256,6 +258,13 @@ class AuthService {
     )..where((t) => t.id.equals(row.id))).write(
       UsuariosTableCompanion(passwordHash: Value(hashPassword(nuevaPassword))),
     );
+    await _encolarUsuario(row.id);
     return null;
+  }
+
+  Future<void> _encolarUsuario(int usuarioId) async {
+    try {
+      await UsuarioSync(_db).pushUsuarioPorId(usuarioId);
+    } catch (_) {}
   }
 }

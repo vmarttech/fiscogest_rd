@@ -28,8 +28,13 @@ class ConfirmarCompraServices {
   // CONFIRMACIÓN
   // ---------------------------------------------------------------------------
 
-  Future<void> calcularCostoAdquisicion(Compra compra) async {
+    Future<void> calcularCostoAdquisicion(Compra compra) async {
     final detalles = await _obtenerDetalles(compra.id);
+    final afectados = <int>{};
+    final origen = compra.esCompraRapida
+        ? 'compra_rapida_movil'
+        : 'compra_normal_escritorio';
+
     for (final detalle in detalles) {
       final producto = await productoRepo.obtenerProductoPorId(
         detalle.productoId,
@@ -50,7 +55,8 @@ class ConfirmarCompraServices {
           : (costoLimpio + gastosUnit);
       final nuevoCostoPromedio = stockAnterior <= 0
           ? costoAdq
-          : ((stockAnterior * costoPromAnterior) + (cantidadNueva * costoAdq)) /
+          : ((stockAnterior * costoPromAnterior) +
+                    (cantidadNueva * costoAdq)) /
                 (stockAnterior + cantidadNueva);
       await productoRepo.actualizarProducto(
         producto.copyWith(
@@ -59,9 +65,18 @@ class ConfirmarCompraServices {
           costoPromedio: nuevoCostoPromedio,
           stock: stockAnterior + cantidadNueva,
         ),
+        encolar: false,
+        empujarAhora: false,
       );
+      afectados.add(detalle.productoId);
     }
+
+    for (final productoId in afectados) {
+      await productoRepo.encolarFichaProducto(productoId, origen: origen);
+    }
+    await productoRepo.empujarProductosPendientes();
   }
+
 
   Future<void> registrarMovimientoKardex(Compra compra) async {
     final detalles = await _obtenerDetalles(compra.id);
@@ -138,8 +153,14 @@ class ConfirmarCompraServices {
     await _revertirSaldoProveedor(compra);
   }
 
-  Future<void> _revertirStockYCosto(Compra compra) async {
+    Future<void> _revertirStockYCosto(Compra compra) async {
+    if (compra.estado != EstadoCompra.confirmada &&
+        compra.estado != EstadoCompra.recibida) {
+      return;
+    }
+
     final detalles = await _obtenerDetalles(compra.id);
+    final afectados = <int>{};
 
     for (final detalle in detalles) {
       final producto = await productoRepo.obtenerProductoPorId(
@@ -150,7 +171,6 @@ class ConfirmarCompraServices {
       final stockActual = producto.stock ?? 0.0;
       final cantidad = detalle.cantidad;
 
-      // No permitir stock negativo
       if (stockActual < cantidad) {
         throw StateError(
           'No se puede anular la compra #${compra.id}: '
@@ -160,9 +180,6 @@ class ConfirmarCompraServices {
       }
 
       final nuevoStock = stockActual - cantidad;
-
-      // Recalcular costo promedio ponderado inverso (aproximación segura)
-      // Si el stock queda en 0, se deja el costo anterior.
       double nuevoCostoPromedio = producto.costoPromedio;
       if (nuevoStock > 0 && stockActual > 0) {
         final valorTotalAnterior = stockActual * producto.costoPromedio;
@@ -174,9 +191,18 @@ class ConfirmarCompraServices {
 
       await productoRepo.actualizarProducto(
         producto.copyWith(stock: nuevoStock, costoPromedio: nuevoCostoPromedio),
+        encolar: false,
+        empujarAhora: false,
       );
+      afectados.add(detalle.productoId);
     }
+
+    for (final productoId in afectados) {
+      await productoRepo.encolarFichaProducto(productoId, origen: 'compra_anulada');
+    }
+    await productoRepo.empujarProductosPendientes();
   }
+
 
   Future<void> _revertirMovimientoKardex(Compra compra) async {
     final detalles = await _obtenerDetalles(compra.id);

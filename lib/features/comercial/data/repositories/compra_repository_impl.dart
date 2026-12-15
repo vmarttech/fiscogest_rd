@@ -8,6 +8,8 @@ import 'package:fiscogest_rd/features/comercial/domain/repositories/i_compra_rep
 import 'package:fiscogest_rd/core/sync/supabase/supabase_config.dart';
 import 'package:fiscogest_rd/core/sync/supabase/compra_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/producto_sync.dart';
+import 'package:fiscogest_rd/core/sync/cola_movimientos_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 import 'package:fiscogest_rd/features/almacenes/data/dao/stock_almacen_dao.dart';
 import 'package:fiscogest_rd/features/inventario/data/datasources/drift_kardex_datasource.dart';
 
@@ -216,7 +218,31 @@ class CompraRepositoryImpl implements ICompraRepository {
     return filas.map((DetalleCompraTableData f) => _filaToDetalle(f)).toList();
   }
 
-  /// Sube compras (+ productos) a Supabase si hay red. No rompe el flujo local.
+  /// Encola movimiento de compra. Nunca bloquea la operación local.
+  Future<void> _encolarCompra(int compraId, String accion) async {
+    try {
+      final negocioId = await NegocioLocal.getId();
+      if (negocioId == null || negocioId.trim().isEmpty) return;
+      final compra = await obtenerCompraPorId(compraId);
+      await ColaMovimientosSync(db).encolar(
+        negocioId: negocioId.trim(),
+        entidad: 'compra',
+        entidadId: compraId,
+        accion: accion,
+        payload: {
+          'numeroComprobante': compra?.numeroComprobante,
+          'estado': compra?.estado.name,
+          'totalCompra': compra?.totalCompra,
+          'proveedorId': compra?.proveedorId,
+        },
+      );
+    } catch (e, st) {
+      debugPrint('Cola movimientos compra #$compraId: $e');
+      debugPrint('$st');
+    }
+  }
+
+  /// Sube solo pendientes de cola (+ productos si aplica). No rompe el flujo local.
   Future<void> _pushCompraAhora({bool incluirProductos = true}) async {
     if (!SupabaseConfig.isConfigured) return;
     try {
@@ -224,9 +250,9 @@ class CompraRepositoryImpl implements ICompraRepository {
         debugPrint('CompraSync: sin red — queda para el scheduler');
         return;
       }
-      await CompraSync(db).pushTodos();
+      await CompraSync(db).pushPendientes();
       if (incluirProductos) {
-        await ProductoSync(db).pushTodos();
+        await ProductoSync(db).pushPendientes();
       }
     } catch (e, st) {
       debugPrint('CompraSync inmediato: $e');
@@ -274,6 +300,7 @@ class CompraRepositoryImpl implements ICompraRepository {
       });
     });
     final registrada = compra.copyWith(id: idCabecera);
+    await _encolarCompra(idCabecera, 'upsert');
     await _pushCompraAhora(incluirProductos: false);
     return registrada;
   }
@@ -299,13 +326,15 @@ class CompraRepositoryImpl implements ICompraRepository {
           .write(_compraToCompanion(confirmada));
       return confirmada;
     });
+    await _encolarCompra(compraId, 'upsert');
     await _pushCompraAhora(incluirProductos: true);
     return compraConfirmada;
   }
 
   @override
   Future<Compra> marcarComoRecibida(int compraId) async {
-    return await db.transaction(() async {
+    final productosAfectados = <int>{};
+    final resultado = await db.transaction(() async {
       final compra = await obtenerCompraPorId(compraId);
       if (compra == null) throw StateError('Compra no encontrada: $compraId');
       if (compra.estado != EstadoCompra.confirmada) {
@@ -354,6 +383,7 @@ class CompraRepositoryImpl implements ICompraRepository {
             await (db.update(db.productosTable)
                   ..where((t) => t.id.equals(linea.productoId)))
                 .write(ProductosTableCompanion(stock: Value(nuevoStockGlobal)));
+            productosAfectados.add(linea.productoId);
           }
         }
 
@@ -387,11 +417,21 @@ class CompraRepositoryImpl implements ICompraRepository {
           .write(_compraToCompanion(compraRecibida));
       return compraRecibida;
     });
+    for (final productoId in productosAfectados) {
+      await ProductoSync(db).encolarProducto(
+              productoId,
+              accion: 'upsert',
+              origen: 'compra_recibida',
+            );
+    }
+    await _encolarCompra(compraId, 'upsert');
+    await _pushCompraAhora(incluirProductos: true);
+    return resultado;
   }
 
   @override
   Future<Compra> marcarComoPagada(int compraId) async {
-    return await db.transaction(() async {
+    final resultado = await db.transaction(() async {
       final compra = await obtenerCompraPorId(compraId);
       if (compra == null) throw StateError('Compra no encontrada: $compraId');
       if (compra.estado != EstadoCompra.recibida &&
@@ -409,11 +449,14 @@ class CompraRepositoryImpl implements ICompraRepository {
           .write(_compraToCompanion(compraPagada));
       return compraPagada;
     });
+    await _encolarCompra(compraId, 'upsert');
+    await _pushCompraAhora(incluirProductos: false);
+    return resultado;
   }
 
   @override
   Future<Compra> anularCompra(int compraId) async {
-    return await db.transaction(() async {
+    final resultado = await db.transaction(() async {
       final compra = await obtenerCompraPorId(compraId);
       if (compra == null) throw StateError('Compra no encontrada: $compraId');
       if (compra.estado == EstadoCompra.anulada) {
@@ -430,5 +473,8 @@ class CompraRepositoryImpl implements ICompraRepository {
           .write(_compraToCompanion(compraAnulada));
       return compraAnulada;
     });
+    await _encolarCompra(compraId, 'upsert');
+    await _pushCompraAhora(incluirProductos: false);
+    return resultado;
   }
 }

@@ -122,12 +122,24 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
     return cantidades;
   }
 
-  Future<void> _empujarStockActualizado() async {
+  Future<void> _empujarStockActualizado(
+    Iterable<int> productoIds,
+  ) async {
+    final sync = ProductoSync(productosDao.attachedDatabase);
+
+    for (final productoId in productoIds) {
+      try {
+        await sync.encolarProducto(productoId, accion: 'upsert', origen: 'venta');
+      } catch (e) {
+        debugPrint('VentaInventario: no encoló producto #$productoId: $e');
+      }
+    }
+
     if (!SupabaseConfig.isConfigured) return;
     try {
       final jwt = await SesionNube.tokenVigente();
       if (jwt == null || jwt.isEmpty || !await SupabaseConfig.hayRed()) return;
-      await ProductoSync(productosDao.attachedDatabase).pushTodos();
+      await sync.pushPendientes();
     } catch (e) {
       // La venta ya quedó aplicada localmente. El scheduler reintentará el push.
       debugPrint('VentaInventario: no se pudo sincronizar stock: $e');
@@ -227,7 +239,7 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
         debugPrint('[Venta] actualizarEnCascada sin implementar: $e');
       }
     }
-    await _empujarStockActualizado();
+    await _empujarStockActualizado(cantidades.keys);
 
     return ResultadoVentaInventario(
       venta: ventaRegistrada,
@@ -252,6 +264,7 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
         ? 'Factura ${venta.numeroFactura}'
         : 'Venta #${venta.numeroCotizacion}';
     var cambioAplicado = false;
+    final productosAfectados = <int>{};
     await productosDao.attachedDatabase.transaction(() async {
       for (final entry in cantidades.entries) {
         final historial = await kardexRepository.obtenerHistorialPorProducto(
@@ -299,10 +312,13 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
         );
         await _descontarEnAlmacen(entry.key, almacenId, cantidad);
         await kardexRepository.registrarMovimiento(movimientoKardex);
+        productosAfectados.add(entry.key);
         cambioAplicado = true;
       }
     });
-    if (cambioAplicado) await _empujarStockActualizado();
+    if (cambioAplicado) {
+      await _empujarStockActualizado(productosAfectados);
+    }
   }
 
   @override
@@ -321,6 +337,7 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
     }
     final ncfFact = (venta.numeroFactura ?? venta.numeroCotizacion).trim();
     final refDoc = 'NC $ncfNc / Factura $ncfFact';
+    final productosAfectados = <int>{};
     for (final detalle in venta.detalles) {
       final producto = await productosDao.obtenerPorId(detalle.productoId);
       final nombre =
@@ -353,6 +370,10 @@ class VentaInventarioServiceImpl implements IVentaInventarioService {
       );
       await _sumarEnAlmacen(detalle.productoId, almacenId, cant);
       await kardexRepository.registrarMovimiento(movimientoKardex);
+      productosAfectados.add(detalle.productoId);
+    }
+    if (productosAfectados.isNotEmpty) {
+      await _empujarStockActualizado(productosAfectados);
     }
   }
 }

@@ -183,8 +183,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             debugPrint('Login: vitalicio post-nube $e');
           }
         }
-        if (mounted) ref.invalidate(licenciaActualProvider);
-      ref.invalidate(dispositivosListaProvider);
+        if (mounted) {
+          ref.invalidate(licenciaActualProvider);
+          ref.invalidate(dispositivosListaProvider);
+        }
       } catch (e, st) {
         debugPrint('Pull post-login: $e');
         debugPrint('$st');
@@ -198,13 +200,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
     if (!requiereSetup) {
       try {
-        await ProductoSync(db).pushTodos();
+        await ProductoSync(db).pushPendientes();
       } catch (e, st) {
         debugPrint('Push productos post-login: $e');
         debugPrint('$st');
       }
     }
-    if (!mounted) return;
     if (!mounted) return;
     await _postLoginPlataforma(db, usernameSesion);
   }

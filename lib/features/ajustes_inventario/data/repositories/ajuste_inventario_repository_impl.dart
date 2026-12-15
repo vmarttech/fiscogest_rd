@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/features/ajustes_inventario/domain/entities/ajuste_inventario.dart';
 import 'package:fiscogest_rd/features/ajustes_inventario/domain/repositories/ajuste_inventario_repository.dart';
@@ -41,7 +42,7 @@ class AjusteInventarioRepositoryImpl implements AjusteInventarioRepository {
         motivo: ajuste.motivo,
       );
     });
-    await _empujarProductosSiHaySesion();
+    await _encolarYEmpujarProducto(ajuste.productoId);
   }
 
   @override
@@ -81,7 +82,7 @@ class AjusteInventarioRepositoryImpl implements AjusteInventarioRepository {
         motivo: 'Ajuste de inventario',
       ),
     );
-    await _empujarProductosSiHaySesion();
+    await _encolarYEmpujarProducto(productoId);
   }
 
   Future<void> _actualizarExistenciasEnTransaccion(
@@ -162,15 +163,25 @@ class AjusteInventarioRepositoryImpl implements AjusteInventarioRepository {
     );
   }
 
-  Future<void> _empujarProductosSiHaySesion() async {
+  Future<void> _encolarYEmpujarProducto(int productoId) async {
+    try {
+      await ProductoSync(_db).encolarProducto(
+        productoId,
+        accion: 'upsert',
+        origen: 'ajuste_inventario',
+      );
+    } catch (e, st) {
+      debugPrint('AjusteInventario: no se encoló producto #$productoId: $e');
+      debugPrint('$st');
+    }
+
     if (!SupabaseConfig.isConfigured) return;
     try {
       final jwt = await SesionNube.tokenVigente();
       if (jwt == null || jwt.isEmpty || !await SupabaseConfig.hayRed()) return;
-      await ProductoSync(_db).pushTodos();
+      await ProductoSync(_db).pushPendientes();
     } catch (_) {
-      // El ajuste local queda confirmado; una sincronización posterior subirá
-      // el saldo corregido.
+      // El ajuste local quedó aplicado; el scheduler drenará la cola luego.
     }
   }
 

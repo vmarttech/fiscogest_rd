@@ -379,7 +379,7 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
           });
           return;
         }
-        await dao.insertar(
+        final nuevoId = await dao.insertar(
           UsuariosTableCompanion.insert(
             nombre: nombre,
             username: user,
@@ -389,6 +389,9 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
             requiereSetupInicial: const Value(false),
           ),
         );
+        try {
+          await UsuarioSync(db).pushUsuarioPorId(nuevoId);
+        } catch (_) {}
       } else {
         final e = widget.existente!;
         // No permitir dejar el sistema sin ningún Admin activo
@@ -421,6 +424,12 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
                 : Value(AuthService.hashPassword(pass)),
           ),
         );
+        try {
+          final actualizado = await dao.obtenerPorId(e.id);
+          if (actualizado != null) {
+            await UsuarioSync(db).pushUsuario(actualizado);
+          }
+        } catch (_) {}
       }
 
       if (!mounted) return;

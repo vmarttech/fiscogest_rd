@@ -4,6 +4,9 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/core/database/database_provider.dart';
+import 'package:flutter/foundation.dart';
+import 'package:fiscogest_rd/core/sync/supabase/caja_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 
 final bitacoraOperacionesServiceProvider = Provider<BitacoraOperacionesService>(
   (ref) => BitacoraOperacionesService(ref.watch(databaseProvider)),
@@ -23,6 +26,7 @@ class BitacoraOperacionesService {
     Map<String, Object?> datos = const {},
   }) async {
     final fecha = DateTime.now().toIso8601String();
+final negocioId = (await NegocioLocal.getId())?.trim() ?? '';
     final payload = jsonEncode({
       'fecha': fecha,
       'usuarioId': usuarioId,
@@ -52,12 +56,21 @@ class BitacoraOperacionesService {
       await _db.customStatement(
         '''
         INSERT INTO cola_sincronizacion
-          (fecha_creacion, entidad, entidad_id, accion, payload)
-        VALUES (?, ?, ?, ?, ?)
+          (fecha_creacion, negocio_id, entidad, entidad_id, accion, payload)
+        VALUES (?, ?, ?, ?, ?, ?)
         ''',
-        [fecha, entidad, entidadId ?? 0, accion, payload],
+        [fecha, negocioId, entidad, entidadId ?? 0, accion, payload],
       );
     });
+
+    if (entidad == 'sesion_caja') {
+      try {
+        await CajaSync(_db).pushPendientes();
+      } catch (e, st) {
+        debugPrint('Push bitácora caja: $e');
+        debugPrint('$st');
+      }
+    }
   }
 
   Future<List<Map<String, Object?>>> listarRecientes({int limite = 100}) async {

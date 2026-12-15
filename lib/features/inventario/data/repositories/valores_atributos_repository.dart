@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
+import 'package:fiscogest_rd/core/sync/cola_movimientos_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 import 'package:fiscogest_rd/features/inventario/domain/entities/atributo_producto_dinamico.dart';
 
 /// Asignación de tipo y valores de atributos dinámicos para productos.
@@ -111,6 +113,7 @@ class ValoresAtributosRepository {
           );
       await _guardarValoresEnTransaccion(productoId, valores);
     });
+    await _encolarProductoDinamico(productoId);
   }
 
   Future<Map<int, String>> leerValores(int productoId) async {
@@ -128,6 +131,22 @@ class ValoresAtributosRepository {
     await _db.transaction(
       () => _guardarValoresEnTransaccion(productoId, valores),
     );
+    await _encolarProductoDinamico(productoId);
+  }
+
+  Future<void> _encolarProductoDinamico(int productoId) async {
+    if (productoId <= 0) return;
+    try {
+      final negocioId = (await NegocioLocal.getId())?.trim();
+      if (negocioId == null || negocioId.isEmpty) return;
+      await ColaMovimientosSync(_db).encolar(
+        negocioId: negocioId,
+        entidad: 'producto_dinamico',
+        entidadId: productoId,
+        accion: 'upsert',
+        payload: {'productoId': productoId},
+      );
+    } catch (_) {}
   }
 
   Future<void> _guardarValoresEnTransaccion(

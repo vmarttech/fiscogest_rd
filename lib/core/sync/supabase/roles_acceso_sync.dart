@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fiscogest_rd/core/sync/supabase/supabase_config.dart';
 import 'package:fiscogest_rd/core/sync/supabase/supabase_rest_client.dart';
 import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
+import 'package:fiscogest_rd/core/sync/supabase/sesion_nube.dart';
 
 /// Descarga public.roles_acceso y la deja en memoria + SharedPreferences.
 /// Offline: usa caché; si no hay caché, fallback a permisosPorRol del APK.
@@ -20,6 +21,11 @@ class RolesAccesoSync {
   static Future<void> pullYCachear() async {
     if (!SupabaseConfig.isConfigured) {
       _cargarFallbackLocal();
+      return;
+    }
+    final jwt = await SesionNube.tokenVigente();
+    if (jwt == null || jwt.isEmpty) {
+      await cargarDesdePrefsOFallback();
       return;
     }
     try {

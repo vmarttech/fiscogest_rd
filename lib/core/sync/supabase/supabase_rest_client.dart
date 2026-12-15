@@ -180,8 +180,11 @@ class SupabaseRestClient {
     if (filters != null) query.addAll(filters);
     if (order != null) query['order'] = order;
     final uri = _uri(table, query.isEmpty ? null : query);
+    final tablaProtegida =
+        _tablasConNegocio.contains(table.toLowerCase()) ||
+        table.toLowerCase() == 'roles_acceso';
     var res = await _get(uri, usarJwt: true);
-    if (res.statusCode == 401 || res.statusCode == 403) {
+    if ((res.statusCode == 401 || res.statusCode == 403) && !tablaProtegida) {
       res = await _get(uri, usarJwt: false);
     }
     if (res.statusCode >= 300) {

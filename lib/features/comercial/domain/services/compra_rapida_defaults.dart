@@ -84,7 +84,12 @@ class CompraRapidaDefaults {
       activo: true,
     );
 
-    final id = await productoRepo.guardarProducto(nuevo, usuarioId);
+    final id = await productoRepo.guardarProducto(
+      nuevo,
+      usuarioId,
+      encolar: false,
+      empujarAhora: false,
+    );
     return nuevo.copyWith(id: id);
   }
 }

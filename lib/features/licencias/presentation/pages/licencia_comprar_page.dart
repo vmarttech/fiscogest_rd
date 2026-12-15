@@ -441,7 +441,7 @@ class _LicenciaComprarPageState extends ConsumerState<LicenciaComprarPage> {
       // Subir pedido a la nube para que el admin lo vea
       try {
         final db = ref.read(databaseProvider);
-        await PedidoSync(db).pushTodos();
+        await PedidoSync(db).pushPedidoPorReferencia(refCode);
       } catch (_) {}
 
       if (!mounted) return;
