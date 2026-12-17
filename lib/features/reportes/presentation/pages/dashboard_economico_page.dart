@@ -1,4 +1,4 @@
-import 'dart:math' show cos, sin;
+import 'dart:math' show cos, sin, log, ln10, pow;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:fiscogest_rd/core/presentation/widgets/shell_drawer_scope.dart';
@@ -166,7 +166,7 @@ class DashboardEconomicoPage extends ConsumerWidget {
                       const SizedBox(height: 16),
                       _KpiGrid(kpi: kpi, mobile: mobile),
                       const SizedBox(height: 20),
-                      _ChartCard(serie: snap.serie30Dias, kpi: kpi),
+                      _ChartCard(serie: snap.serie30Dias),
                       const SizedBox(height: 16),
                       if (mobile) ...[
                         _MixPagoCard(data: snap.porFormaPago),
@@ -209,9 +209,33 @@ const _kMuted = Color(0xFF334155);
 const _kMuted2 = Color(0xFF64748B);
 const _kBorder = Color(0xFFCBD5E1);
 const _kCardBg = Color(0xFFFFFFFF);
-const _kKhaki = Color(0xFFBFA15F);
 const _kBlueBar = Color(0xFF2563EB);
 const _kNavy = Color(0xFF0D1E34);
+const _kChartNight = Color(0xFF0B1728);
+const _kChartNightLight = Color(0xFF142941);
+
+double _intervaloEjeBonito(double valorDeseado) {
+  if (!valorDeseado.isFinite || valorDeseado <= 0) return 1;
+  final magnitud = pow(10.0, (log(valorDeseado) / ln10).floor()).toDouble();
+  final fraccion = valorDeseado / magnitud;
+  final paso = [
+    1.0,
+    2.0,
+    2.5,
+    5.0,
+    10.0,
+  ].firstWhere((candidato) => candidato >= fraccion, orElse: () => 10.0);
+  return paso * magnitud;
+}
+
+String _etiquetaMontoEje(double valor) {
+  if (valor.abs() >= 1000) {
+    final miles = valor / 1000;
+    final decimales = (miles - miles.roundToDouble()).abs() < 0.05 ? 0 : 1;
+    return '${miles.toStringAsFixed(decimales)}k';
+  }
+  return valor.toStringAsFixed(0);
+}
 
 // ─── Barra de control: tabs + fechas + comparar (una sola franja) ───
 
@@ -221,39 +245,54 @@ class _PeriodoChips extends ConsumerWidget {
   final ValueChanged<PeriodoDash> onChanged;
 
   static String _fmt(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')} de ${d.month.toString().padLeft(2, '0')} de ${d.year}';
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
   Future<void> _pickRango(BuildContext context, WidgetRef ref) async {
     final actual = ref.read(rangoDashProvider);
     final now = DateTime.now();
-    final picked = await showDateRangePicker(
+    final firstDate = DateTime(now.year - 5);
+    final lastDate = DateTime(now.year + 1, 12, 31);
+    DateTime limitar(DateTime date, DateTime min, DateTime max) {
+      if (date.isBefore(min)) return min;
+      if (date.isAfter(max)) return max;
+      return date;
+    }
+
+    final inicio = await showDatePicker(
       context: context,
-      firstDate: DateTime(now.year - 5),
-      lastDate: DateTime(now.year + 1, 12, 31),
-      initialDateRange: DateTimeRange(start: actual.$1, end: actual.$2),
-      helpText: 'Rango del reporte',
+      firstDate: firstDate,
+      lastDate: lastDate,
+      initialDate: limitar(actual.$1, firstDate, lastDate),
+      initialEntryMode: DatePickerEntryMode.input,
+      helpText: 'Fecha de inicio',
+      fieldLabelText: 'Fecha de inicio',
+      fieldHintText: 'dd/mm/aaaa',
       cancelText: 'Cancelar',
-      confirmText: 'Aplicar',
-      builder: (ctx, child) {
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420, maxHeight: 520),
-            child: Material(
-              elevation: 12,
-              borderRadius: BorderRadius.circular(12),
-              clipBehavior: Clip.antiAlias,
-              child: child,
-            ),
-          ),
-        );
-      },
+      confirmText: 'Continuar',
     );
-    if (picked == null) return;
-    final a = DateTime(picked.start.year, picked.start.month, picked.start.day);
-    final b = DateTime(picked.end.year, picked.end.month, picked.end.day);
+    if (inicio == null || !context.mounted) return;
+
+    final inicioDia = DateTime(inicio.year, inicio.month, inicio.day);
+    final finInicial = limitar(actual.$2, inicioDia, lastDate);
+    final fin = await showDatePicker(
+      context: context,
+      firstDate: inicioDia,
+      lastDate: lastDate,
+      initialDate: finInicial,
+      initialEntryMode: DatePickerEntryMode.input,
+      helpText: 'Fecha final',
+      fieldLabelText: 'Fecha final',
+      fieldHintText: 'dd/mm/aaaa',
+      cancelText: 'Cancelar',
+      confirmText: 'Aplicar rango',
+    );
+    if (fin == null || !context.mounted) return;
+
+    final a = inicioDia;
+    final b = DateTime(fin.year, fin.month, fin.day);
     ref.read(rangoDashProvider.notifier).state = (a, b);
-    final days = b.difference(a).inDays;
-    if (days <= 0) {
+    final days = b.difference(a).inDays + 1;
+    if (days == 1) {
       onChanged(PeriodoDash.hoy);
     } else if (days <= 7) {
       onChanged(PeriodoDash.semana);
@@ -795,12 +834,35 @@ class _SparklinePainter extends CustomPainter {
 
 // ─── Chart + Previsión ──────────────────────────────────
 class _ChartCard extends StatelessWidget {
-  const _ChartCard({required this.serie, required this.kpi});
+  const _ChartCard({required this.serie});
   final List<SeriePunto> serie;
-  final KpiPeriodo kpi;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final salesColor = colors.primary;
+    final marginColor = colors.tertiary;
+    final axisColor = colors.onSurfaceVariant;
+    final salesGradient = LinearGradient(
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+      colors: [
+        salesColor.withValues(alpha: 0.68),
+        salesColor,
+        salesColor.withValues(alpha: 0.95),
+      ],
+    );
+    final marginGradient = LinearGradient(
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+      colors: [
+        marginColor.withValues(alpha: 0.62),
+        marginColor,
+        marginColor.withValues(alpha: 0.92),
+      ],
+    );
     final maxY = serie.isEmpty
         ? 1.0
         : serie.map((e) => e.valor).fold<double>(0, (a, b) => a > b ? a : b);
@@ -808,37 +870,45 @@ class _ChartCard extends StatelessWidget {
       for (var i = 0; i < serie.length; i++)
         FlSpot(i.toDouble(), serie[i].valor),
     ];
-    // Margen como 2ª serie en eje derecho (escala 0–40% mapeada a maxY visual vía right axis)
-    final margenBase = kpi.margenPct.clamp(0, 40);
+    final maxGrafico = maxY * 1.15 + 1;
+    final intervaloEje = _intervaloEjeBonito(maxGrafico / 5);
+    final margenMax = serie
+        .map((e) => e.margenPct)
+        .whereType<double>()
+        .fold<double>(100, (a, b) => a > b ? a : b);
     final spotsM = <FlSpot>[
       for (var i = 0; i < serie.length; i++)
-        FlSpot(
-          i.toDouble(),
-          // onda suave alrededor del margen del periodo (solo visual del mock)
-          (margenBase + (i % 5 - 2) * 1.2).clamp(0, 40),
-        ),
+        if (serie[i].margenPct != null)
+          FlSpot(i.toDouble(), serie[i].margenPct!),
     ];
 
     final mobile = MediaQuery.sizeOf(context).width < 700;
+    final compactMobile = MediaQuery.sizeOf(context).width < 390;
+    final chartHeight = mobile ? (compactMobile ? 228.0 : 252.0) : 288.0;
 
     final chart = SizedBox(
-      height: 260,
+      height: chartHeight,
       child: serie.isEmpty || serie.every((e) => e.valor == 0)
-          ? const Center(
+          ? Center(
               child: Text(
                 'Sin ventas en el período',
-                style: TextStyle(color: _kMuted),
+                style: TextStyle(color: axisColor),
               ),
             )
           : LineChart(
               LineChartData(
                 minY: 0,
-                maxY: maxY * 1.15 + 1,
+                maxY: maxGrafico,
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
-                  getDrawingHorizontalLine: (v) =>
-                      const FlLine(color: Color(0xFFF1F5F9), strokeWidth: 1),
+                  horizontalInterval: intervaloEje,
+                  getDrawingHorizontalLine: (v) => FlLine(
+                    color: colors.onSurface.withValues(
+                      alpha: dark ? 0.1 : 0.09,
+                    ),
+                    strokeWidth: 1,
+                  ),
                 ),
                 borderData: FlBorderData(show: false),
                 titlesData: FlTitlesData(
@@ -848,14 +918,24 @@ class _ChartCard extends StatelessWidget {
                   rightTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 36,
+                      interval: intervaloEje,
+                      maxIncluded: false,
+                      reservedSize: mobile ? 38 : 46,
                       getTitlesWidget: (v, _) {
-                        // etiquetas % margen aprox
-                        final pct = maxY <= 0 ? 0.0 : (v / (maxY * 1.15)) * 40;
+                        final pct = maxGrafico <= 0
+                            ? 0.0
+                            : (v / maxGrafico) * margenMax;
                         if (v <= 0) return const SizedBox.shrink();
-                        return Text(
-                          '${pct.toStringAsFixed(0)}%',
-                          style: const TextStyle(color: _kMuted2, fontSize: 10),
+                        return Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Text(
+                            '${pct.toStringAsFixed(0)}%',
+                            style: TextStyle(
+                              color: axisColor,
+                              fontSize: mobile ? 9 : 10,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         );
                       },
                     ),
@@ -863,19 +943,32 @@ class _ChartCard extends StatelessWidget {
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 42,
-                      getTitlesWidget: (v, _) => Text(
-                        v >= 1000
-                            ? '${(v / 1000).toStringAsFixed(0)}k'
-                            : v.toStringAsFixed(0),
-                        style: const TextStyle(color: _kMuted2, fontSize: 11),
+                      interval: intervaloEje,
+                      maxIncluded: false,
+                      reservedSize: mobile ? 42 : 52,
+                      getTitlesWidget: (v, _) => Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Text(
+                            _etiquetaMontoEje(v),
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: axisColor,
+                              fontSize: mobile ? 9 : 10,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      interval: (serie.length / 5).clamp(1, 10).toDouble(),
+                      interval: (serie.length / (mobile ? 4 : 5))
+                          .clamp(1, 10)
+                          .toDouble(),
                       getTitlesWidget: (v, _) {
                         final i = v.toInt();
                         if (i < 0 || i >= serie.length) {
@@ -885,9 +978,9 @@ class _ChartCard extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                             serie[i].label,
-                            style: const TextStyle(
-                              color: _kMuted2,
-                              fontSize: 11,
+                            style: TextStyle(
+                              color: axisColor,
+                              fontSize: mobile ? 9 : 11,
                             ),
                           ),
                         );
@@ -897,13 +990,14 @@ class _ChartCard extends StatelessWidget {
                 ),
                 lineTouchData: LineTouchData(
                   touchTooltipData: LineTouchTooltipData(
-                    getTooltipColor: (_) => const Color(0xFF0D1E34),
+                    getTooltipColor: (_) => colors.inverseSurface,
                     getTooltipItems: (touched) => touched.map((s) {
                       if (s.barIndex == 1) {
+                        final margenReal = (s.y / maxGrafico) * margenMax;
                         return LineTooltipItem(
-                          'Margen: ${s.y.toStringAsFixed(0)}%',
-                          const TextStyle(
-                            color: Colors.white,
+                          'Margen: ${margenReal.toStringAsFixed(1)}%',
+                          TextStyle(
+                            color: colors.onInverseSurface,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),
@@ -911,8 +1005,8 @@ class _ChartCard extends StatelessWidget {
                       }
                       return LineTooltipItem(
                         'Ventas: ${formatRd(s.y)}',
-                        const TextStyle(
-                          color: Colors.white,
+                        TextStyle(
+                          color: colors.onInverseSurface,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -924,44 +1018,42 @@ class _ChartCard extends StatelessWidget {
                   LineChartBarData(
                     spots: spotsV,
                     isCurved: true,
-                    color: Theme.of(context).colorScheme.tertiary,
-                    barWidth: 5.0,
+                    preventCurveOverShooting: true,
+                    gradient: salesGradient,
+                    barWidth: mobile ? 3.1 : 3.8,
                     isStrokeCapRound: true,
                     dotData: const FlDotData(show: false),
                     belowBarData: BarAreaData(
                       show: true,
                       gradient: LinearGradient(
                         colors: [
-                          Theme.of(
-                            context,
-                          ).colorScheme.tertiary.withValues(alpha: 0.3),
-                          Theme.of(
-                            context,
-                          ).colorScheme.tertiary.withValues(alpha: 0.02),
+                          salesColor.withValues(alpha: dark ? 0.2 : 0.17),
+                          salesColor.withValues(alpha: 0.01),
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                       ),
                     ),
                   ),
-                  // Margen (khaki) — escala visual secundaria: mapeo a altura del chart
+                  // Margen bruto diario, convertido al eje visual secundario.
                   LineChartBarData(
                     spots: [
                       for (final s in spotsM)
-                        FlSpot(s.x, (s.y / 40) * (maxY * 1.15 + 1)),
+                        FlSpot(s.x, (s.y / margenMax) * maxGrafico),
                     ],
                     isCurved: true,
-                    color: _kKhaki,
-                    barWidth: 4.0,
+                    preventCurveOverShooting: true,
+                    gradient: marginGradient,
+                    barWidth: mobile ? 2.1 : 2.5,
                     isStrokeCapRound: true,
                     dotData: const FlDotData(show: false),
                     belowBarData: BarAreaData(
                       show: true,
                       gradient: LinearGradient(
                         colors: [
-                          _kKhaki.withValues(alpha: 0.45),
-                          _kKhaki.withValues(alpha: 0.18),
-                          _kKhaki.withValues(alpha: 0.0),
+                          marginColor.withValues(alpha: dark ? 0.15 : 0.13),
+                          marginColor.withValues(alpha: 0.04),
+                          marginColor.withValues(alpha: 0.0),
                         ],
                         stops: const [0.0, 0.45, 1.0],
                         begin: Alignment.topCenter,
@@ -975,18 +1067,54 @@ class _ChartCard extends StatelessWidget {
     );
 
     final prevision = _PrevisionPanel(serie: serie);
-
-    return Container(
-      padding: const EdgeInsets.all(24),
+    final chartPanel = Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       decoration: BoxDecoration(
-        color: _kCardBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _kBorder),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? const [_kChartNightLight, _kChartNight, Color(0xFF091321)]
+              : [
+                  colors.surface,
+                  colors.surfaceContainerHighest.withValues(alpha: 0.72),
+                  colors.surface,
+                ],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outlineVariant),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+            color: colors.shadow.withValues(alpha: dark ? 0.26 : 0.09),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+          BoxShadow(
+            color: salesColor.withValues(alpha: dark ? 0.12 : 0.07),
+            blurRadius: 28,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: chart,
+    );
+
+    return Container(
+      padding: EdgeInsets.all(mobile ? 16 : 22),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outlineVariant),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: dark ? 0.20 : 0.065),
+            blurRadius: 26,
+            offset: const Offset(0, 12),
+          ),
+          BoxShadow(
+            color: salesColor.withValues(alpha: dark ? 0.10 : 0.055),
+            blurRadius: 30,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -997,86 +1125,95 @@ class _ChartCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  ServicioIdioma.t(
-                    context,
-                    'Ventas vs. Margen - Tendencia de 30 Días',
-                  ),
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: _kInk,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _LegendDot(
-                      color: Theme.of(context).colorScheme.tertiary,
-                      label: 'Ventas',
-                    ),
-                    const SizedBox(width: 14),
-                    const _LegendDot(color: _kKhaki, label: 'Margen Bruto'),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  ServicioIdioma.t(context, 'Análisis dinámico comparativo'),
-                  style: const TextStyle(fontSize: 12, color: _kMuted),
-                ),
+                const _ChartTitle(),
+                const SizedBox(height: 12),
+                _ChartLegend(ventasColor: salesColor, margenColor: marginColor),
               ],
             )
           else
             Row(
               children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Ventas vs. Margen - Tendencia de 30 Días',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: _kInk,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Análisis dinámico comparativo',
-                        style: TextStyle(fontSize: 12, color: _kMuted),
-                      ),
-                    ],
-                  ),
-                ),
-                Row(
-                  children: [
-                    _LegendDot(
-                      color: Theme.of(context).colorScheme.tertiary,
-                      label: 'Ventas',
-                    ),
-                    const SizedBox(width: 14),
-                    const _LegendDot(color: _kKhaki, label: 'Margen Bruto'),
-                  ],
-                ),
+                const Expanded(child: _ChartTitle()),
+                _ChartLegend(ventasColor: salesColor, margenColor: marginColor),
               ],
             ),
           const SizedBox(height: 20),
           if (mobile) ...[
-            chart,
+            chartPanel,
             const SizedBox(height: 16),
             prevision,
           ] else
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(flex: 3, child: chart),
+                Expanded(flex: 3, child: chartPanel),
                 const SizedBox(width: 16),
                 SizedBox(width: 200, child: prevision),
               ],
             ),
         ],
       ),
+    );
+  }
+}
+
+class _ChartTitle extends StatelessWidget {
+  const _ChartTitle();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Icon(
+            Icons.query_stats_rounded,
+            color: colors.onPrimaryContainer,
+            size: 22,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                ServicioIdioma.t(context, 'TENDENCIA FINANCIERA'),
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.15,
+                  color: colors.primary,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                ServicioIdioma.t(
+                  context,
+                  'Ventas vs. Margen - Tendencia de 30 Días',
+                ),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: colors.onSurface,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                ServicioIdioma.t(context, 'Análisis dinámico comparativo'),
+                style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1099,139 +1236,233 @@ class _PrevisionPanel extends StatelessWidget {
     'Noviembre',
     'Diciembre',
   ];
-  static const _mesesCorto = [
-    'Ene.',
-    'Feb.',
-    'Mar.',
-    'Abr.',
-    'May.',
-    'Jun.',
-    'Jul.',
-    'Ago.',
-    'Sep.',
-    'Oct.',
-    'Nov.',
-    'Dic.',
-  ];
 
-  /// Siempre el mes calendario siguiente al actual.
-  String get _mesSiguiente {
-    final n = DateTime.now();
-    final next = DateTime(n.year, n.month + 1, 1);
-    return _meses[next.month - 1];
-  }
-
-  String get _mesCorto {
-    final n = DateTime.now();
-    final next = DateTime(n.year, n.month + 1, 1);
-    return _mesesCorto[next.month - 1];
+  String _mesSiguiente(DateTime ahora) {
+    final siguiente = DateTime(ahora.year, ahora.month + 1, 1);
+    return '${_meses[siguiente.month - 1]} ${siguiente.year}';
   }
 
   @override
   Widget build(BuildContext context) {
-    // Barras visuales a partir de la serie (patrón del mock)
-    final vals = serie.isEmpty
-        ? [20.0, 25.0, 28.0, 32.0, 35.0]
-        : List<double>.generate(5, (i) {
-            final idx = (serie.length * (i + 1) / 6).floor().clamp(
-              0,
-              serie.length - 1,
-            );
-            return serie[idx].valor;
-          });
-    final maxV = vals.fold<double>(0, (a, b) => a > b ? a : b) + 1;
+    final colors = Theme.of(context).colorScheme;
+    final hoy = DateTime.now();
+    final mesInicio = DateTime(hoy.year, hoy.month + 1, 1);
+    final diasMes = DateTime(mesInicio.year, mesInicio.month + 1, 0).day;
+    final mitad = serie.length ~/ 2;
+    final ventasValidas = serie
+        .map(
+          (punto) => punto.valor.isFinite
+              ? punto.valor.clamp(0, double.infinity).toDouble()
+              : 0.0,
+        )
+        .toList(growable: false);
+    final periodoAnterior = ventasValidas.take(mitad).toList();
+    final periodoReciente = ventasValidas.skip(mitad).toList();
+    double promedio(List<double> valores) => valores.isEmpty
+        ? 0.0
+        : valores.reduce((a, b) => a + b) / valores.length;
+
+    // Proyección ponderada: 40% del promedio de la primera mitad y 60% de
+    // la mitad reciente. La serie incluye los días sin ventas como ceros.
+    final promedioDiario = serie.length < 4
+        ? promedio(ventasValidas)
+        : promedio(periodoAnterior) * 0.4 + promedio(periodoReciente) * 0.6;
+    final semanas = List<double>.generate(5, (indice) {
+      final diasSemana = (diasMes - indice * 7).clamp(0, 7).toDouble();
+      return promedioDiario * diasSemana;
+    });
+    final totalProyectado = semanas.fold<double>(
+      0,
+      (suma, valor) => suma + valor,
+    );
+    final maxSemana = semanas.fold<double>(0, (a, b) => a > b ? a : b);
+    final tieneBase =
+        serie.isNotEmpty && ventasValidas.any((valor) => valor > 0);
+    final rangosSemana = List<String>.generate(5, (indice) {
+      final inicio = indice * 7 + 1;
+      final fin = (inicio + 6).clamp(1, diasMes);
+      return inicio > diasMes ? '' : '$inicio–$fin';
+    });
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Previsión para $_mesSiguiente',
-          style: const TextStyle(
+          'Previsión para ${_mesSiguiente(hoy)}',
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,
-            color: _kInk,
+            color: colors.onSurface,
           ),
         ),
         const SizedBox(height: 2),
         Text(
-          ServicioIdioma.t(context, 'Histórica vendida vs. previsión'),
-          style: const TextStyle(fontSize: 10, color: _kMuted2),
+          ServicioIdioma.t(
+            context,
+            'Proyección según ventas de los últimos 30 días',
+          ),
+          style: TextStyle(fontSize: 10, color: colors.onSurfaceVariant),
         ),
+        if (tieneBase) ...[
+          const SizedBox(height: 12),
+          Text(
+            formatRd(totalProyectado),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
+              color: colors.onSurface,
+            ),
+          ),
+          Text(
+            ServicioIdioma.t(context, 'Total proyectado'),
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
-        SizedBox(
-          height: 160,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (var i = 0; i < vals.length; i++) ...[
-                if (i > 0) const SizedBox(width: 6),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.bottomCenter,
-                          child: FractionallySizedBox(
-                            heightFactor: (vals[i] / maxV).clamp(0.08, 1.0),
-                            widthFactor: 1,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: i == vals.length - 1
-                                    ? Theme.of(context).colorScheme.tertiary
-                                    : const Color(
-                                        0xFF94A3B8,
-                                      ).withValues(alpha: 0.45),
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(4),
+        if (!tieneBase)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHighest.withValues(alpha: 0.65),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Text(
+              ServicioIdioma.t(
+                context,
+                'Aún no hay ventas recientes para calcular una previsión.',
+              ),
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.35,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          )
+        else
+          SizedBox(
+            height: 132,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < semanas.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 5),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: FractionallySizedBox(
+                              heightFactor: maxSemana <= 0
+                                  ? 0
+                                  : (semanas[i] / maxSemana).clamp(0, 1),
+                              widthFactor: 1,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: colors.tertiary.withValues(
+                                    alpha: i == semanas.length - 1 ? 1 : 0.56,
+                                  ),
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(5),
+                                  ),
+                                  boxShadow: i == semanas.length - 1
+                                      ? [
+                                          BoxShadow(
+                                            color: colors.tertiary.withValues(
+                                              alpha: 0.22,
+                                            ),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 3),
+                                          ),
+                                        ]
+                                      : null,
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _mesCorto,
-                        style: const TextStyle(fontSize: 9, color: _kMuted2),
-                      ),
-                    ],
+                        const SizedBox(height: 6),
+                        Text(
+                          rangosSemana[i],
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
       ],
     );
   }
 }
 
-class _LegendDot extends StatelessWidget {
-  const _LegendDot({required this.color, required this.label});
+class _ChartLegend extends StatelessWidget {
+  const _ChartLegend({required this.ventasColor, required this.margenColor});
+
+  final Color ventasColor;
+  final Color margenColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _LegendItem(color: ventasColor, label: 'Ventas'),
+          const SizedBox(width: 14),
+          _LegendItem(color: margenColor, label: 'Margen bruto'),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegendItem extends StatelessWidget {
+  const _LegendItem({required this.color, required this.label});
+
   final Color color;
   final String label;
 
   @override
   Widget build(BuildContext context) {
+    final textColor = Theme.of(context).colorScheme.onSurfaceVariant;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(3),
-          ),
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 7),
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: _kInk,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: textColor,
           ),
         ),
       ],

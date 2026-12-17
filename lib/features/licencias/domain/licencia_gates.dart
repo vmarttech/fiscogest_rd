@@ -51,6 +51,12 @@ class LicenciaGates {
     return limites.permiteAlmacenes;
   }
 
+  /// Funciones de manifiesto y POD reservadas para los planes multiempresa.
+  bool get permiteMultiempresa {
+    if (esDesarrollador || esDemo) return true;
+    return limites.permiteMultiempresa;
+  }
+
   bool get permiteCajaSeparada {
     if (esDesarrollador || esDemo) return true;
     return limites.permiteCajaSeparada;

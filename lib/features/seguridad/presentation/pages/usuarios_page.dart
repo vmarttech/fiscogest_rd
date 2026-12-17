@@ -16,6 +16,8 @@ import 'package:fiscogest_rd/core/ui/app_breakpoints.dart';
 import 'package:fiscogest_rd/features/seguridad/data/auth_service.dart';
 import 'package:fiscogest_rd/features/seguridad/data/dao/usuarios_dao.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
+import 'package:fiscogest_rd/features/licencias/presentation/providers/licencia_providers.dart';
 
 final _usuariosListaProvider = FutureProvider.autoDispose<List<UsuarioData>>((
   ref,
@@ -35,8 +37,9 @@ class UsuariosPage extends ConsumerWidget {
     final sesion = ref.watch(sesionProvider);
     final mobile = AppBreakpoints.isMobile(context);
     final async = ref.watch(_usuariosListaProvider);
+    final esAdmin = sesion?.esAdmin ?? false;
 
-    if (sesion == null || !sesion.esAdmin) {
+    if (sesion == null) {
       return const AppScaffold(
         title: 'USUARIOS',
         body: Center(
@@ -61,22 +64,25 @@ class UsuariosPage extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Cuentas del sistema. En modo normal cada rol limita el menú.',
+                    esAdmin
+                        ? 'Cuentas del negocio. La creación depende de tu plan.'
+                        : 'Actualiza tu nombre o cambia tu contraseña.',
                     style: AppTypography.bodySmall.copyWith(
                       color: AppColors.textSecondary,
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
-                FilledButton.icon(
-                  onPressed: () => _abrirFormulario(context, ref, null),
-                  icon: const Icon(Icons.person_add_outlined, size: 20),
-                  label: Text(mobile ? 'Nuevo' : 'Nuevo usuario'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: Colors.white,
+                if (esAdmin)
+                  FilledButton.icon(
+                    onPressed: () => _abrirFormulario(context, ref, null),
+                    icon: const Icon(Icons.person_add_outlined, size: 20),
+                    label: Text(mobile ? 'Nuevo' : 'Nuevo usuario'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -85,8 +91,15 @@ class UsuariosPage extends ConsumerWidget {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(child: Text('Error: $e')),
               data: (lista) {
-                if (lista.isEmpty) {
-                  return const Center(child: Text('No hay usuarios'));
+                final visibles = esAdmin
+                    ? lista
+                    : lista.where((u) => u.id == sesion.id).toList();
+                if (visibles.isEmpty) {
+                  return Center(
+                    child: Text(
+                      esAdmin ? 'No hay usuarios' : 'No se encontró tu cuenta',
+                    ),
+                  );
                 }
                 return GridView.builder(
                   padding: EdgeInsets.fromLTRB(
@@ -101,9 +114,9 @@ class UsuariosPage extends ConsumerWidget {
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
                   ),
-                  itemCount: lista.length,
+                  itemCount: visibles.length,
                   itemBuilder: (ctx, i) {
-                    final u = lista[i];
+                    final u = visibles[i];
                     final activo = u.estado.toLowerCase() == 'activo';
                     return Material(
                       color: AppColors.white,
@@ -178,49 +191,51 @@ class UsuariosPage extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                              IconButton(
-                                tooltip: activo ? 'Desactivar' : 'Activar',
-                                onPressed: () async {
-                                  final dao = UsuariosDao(
-                                    ref.read(databaseProvider),
-                                  );
-                                  await dao.cambiarEstado(
-                                    u.id,
-                                    activo ? 'Inactivo' : 'Activo',
-                                  );
-                                  // AUTHZ comercial: Supabase es la fuente de verdad
-                                  try {
-                                    final actualizado = await dao.obtenerPorId(
-                                      u.id,
+                              if (esAdmin)
+                                IconButton(
+                                  tooltip: activo ? 'Desactivar' : 'Activar',
+                                  onPressed: () async {
+                                    final dao = UsuariosDao(
+                                      ref.read(databaseProvider),
                                     );
-                                    if (actualizado != null) {
-                                      await UsuarioSync(
-                                        ref.read(databaseProvider),
-                                      ).pushUsuario(actualizado);
+                                    await dao.cambiarEstado(
+                                      u.id,
+                                      activo ? 'Inactivo' : 'Activo',
+                                    );
+                                    // AUTHZ comercial: Supabase es la fuente de verdad
+                                    try {
+                                      final actualizado = await dao
+                                          .obtenerPorId(u.id);
+                                      if (actualizado != null) {
+                                        await UsuarioSync(
+                                          ref.read(databaseProvider),
+                                        ).pushUsuario(actualizado);
+                                      }
+                                    } catch (_) {}
+                                    // Si desactivamos al usuario de ESTA sesión → expulsar
+                                    final ses = ref.read(sesionProvider);
+                                    if (activo &&
+                                        ses != null &&
+                                        ses.id == u.id) {
+                                      unawaited(SesionPersistente.limpiar());
+                                      ref.read(sesionProvider.notifier).state =
+                                          null;
+                                      if (context.mounted) {
+                                        context.go('/login');
+                                      }
+                                      return;
                                     }
-                                  } catch (_) {}
-                                  // Si desactivamos al usuario de ESTA sesión → expulsar
-                                  final ses = ref.read(sesionProvider);
-                                  if (activo && ses != null && ses.id == u.id) {
-                                    unawaited(SesionPersistente.limpiar());
-                                    ref.read(sesionProvider.notifier).state =
-                                        null;
-                                    if (context.mounted) {
-                                      context.go('/login');
-                                    }
-                                    return;
-                                  }
-                                  ref.invalidate(_usuariosListaProvider);
-                                },
-                                icon: Icon(
-                                  activo
-                                      ? Icons.block_outlined
-                                      : Icons.check_circle_outline,
-                                  color: activo
-                                      ? AppColors.error
-                                      : AppColors.success,
+                                    ref.invalidate(_usuariosListaProvider);
+                                  },
+                                  icon: Icon(
+                                    activo
+                                        ? Icons.block_outlined
+                                        : Icons.check_circle_outline,
+                                    color: activo
+                                        ? AppColors.error
+                                        : AppColors.success,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ),
@@ -296,7 +311,23 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
   }
 
   Future<void> _guardar() async {
-    final user = _userCtrl.text.trim();
+    final sesionActual = ref.read(sesionProvider);
+    final esAdminActual = sesionActual?.esAdmin ?? false;
+    final existente = widget.existente;
+    if (sesionActual == null ||
+        (existente == null && !esAdminActual) ||
+        (existente != null &&
+            !esAdminActual &&
+            existente.id != sesionActual.id)) {
+      setState(() {
+        _error = 'No tienes permiso para crear o modificar esta cuenta.';
+      });
+      return;
+    }
+
+    final user = !esAdminActual && existente != null
+        ? existente.username
+        : _userCtrl.text.trim();
     final nombre = _nombreCtrl.text.trim();
     final pass = _passCtrl.text;
     final esNuevo = widget.existente == null;
@@ -339,8 +370,21 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
 
     try {
       final db = ref.read(databaseProvider);
+      if (esNuevo) {
+        final licencia = await ref.read(licenciaActualProvider.future);
+        if (!mounted) return;
+        if (!LicenciaGates(licencia).permiteUsuariosExtra) {
+          setState(() {
+            _error =
+                'Tu plan actual no permite crear usuarios adicionales. '
+                'Actualiza el plan para habilitar esta función.';
+          });
+          return;
+        }
+      }
+      if (!mounted) return;
       // Freno comercial: Admin = acceso total al negocio. Confirmar siempre.
-      if (_rol == 'Admin') {
+      if (esAdminActual && _rol == 'Admin') {
         final ok =
             await showDialog<bool>(
               context: context,
@@ -417,8 +461,8 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
           UsuariosTableCompanion(
             username: Value(user),
             nombre: Value(nombre),
-            rol: Value(_rol),
-            estado: Value(_estado),
+            rol: esAdminActual ? Value(_rol) : const Value.absent(),
+            estado: esAdminActual ? Value(_estado) : const Value.absent(),
             passwordHash: pass.isEmpty
                 ? const Value.absent()
                 : Value(AuthService.hashPassword(pass)),
@@ -430,6 +474,17 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
             await UsuarioSync(db).pushUsuario(actualizado);
           }
         } catch (_) {}
+        if (sesionActual.id == e.id) {
+          final actualizada = UsuarioSesion(
+            id: e.id,
+            username: user,
+            nombre: nombre,
+            rol: esAdminActual ? _rol : sesionActual.rol,
+            requiereSetupInicial: sesionActual.requiereSetupInicial,
+          );
+          ref.read(sesionProvider.notifier).state = actualizada;
+          await SesionPersistente.guardar(actualizada);
+        }
       }
 
       if (!mounted) return;
@@ -451,6 +506,7 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     final esNuevo = widget.existente == null;
+    final esAdminActual = ref.watch(sesionProvider)?.esAdmin ?? false;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
@@ -473,6 +529,7 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
               const SizedBox(height: 14),
               TextField(
                 controller: _userCtrl,
+                readOnly: !esAdminActual && !esNuevo,
                 decoration: InputDecoration(
                   labelText: ServicioIdioma.t(context, 'Usuario *'),
                   border: const OutlineInputBorder(),
@@ -509,44 +566,49 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
                 ),
               ),
               const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: rolesPermitidos.contains(_rol)
-                    ? _rol
-                    : 'Vendedor',
-                decoration: InputDecoration(
-                  labelText: ServicioIdioma.t(context, 'Rol *'),
-                  border: const OutlineInputBorder(),
+              if (esAdminActual) ...[
+                DropdownButtonFormField<String>(
+                  initialValue: rolesPermitidos.contains(_rol)
+                      ? _rol
+                      : 'Vendedor',
+                  decoration: InputDecoration(
+                    labelText: ServicioIdioma.t(context, 'Rol *'),
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: rolesPermitidos
+                      .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) {
+                      setState(() {
+                        _rol = v;
+                      });
+                    }
+                  },
                 ),
-                items: rolesPermitidos
-                    .map((r) => DropdownMenuItem(value: r, child: Text(r)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) {
-                    setState(() {
-                      _rol = v;
-                    });
-                  }
-                },
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: _estado,
-                decoration: InputDecoration(
-                  labelText: ServicioIdioma.t(context, 'Estado'),
-                  border: const OutlineInputBorder(),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: _estado,
+                  decoration: InputDecoration(
+                    labelText: ServicioIdioma.t(context, 'Estado'),
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'Activo', child: Text('Activo')),
+                    DropdownMenuItem(
+                      value: 'Inactivo',
+                      child: Text('Inactivo'),
+                    ),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) {
+                      setState(() {
+                        _estado = v;
+                      });
+                    }
+                  },
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'Activo', child: Text('Activo')),
-                  DropdownMenuItem(value: 'Inactivo', child: Text('Inactivo')),
-                ],
-                onChanged: (v) {
-                  if (v != null) {
-                    setState(() {
-                      _estado = v;
-                    });
-                  }
-                },
-              ),
+              ],
               if (_error != null) ...[
                 const SizedBox(height: 10),
                 Text(_error!, style: const TextStyle(color: AppColors.error)),

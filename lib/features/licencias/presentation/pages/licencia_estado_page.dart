@@ -1,5 +1,4 @@
 import 'package:fiscogest_rd/core/store/store_channel.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/auth/dueno_plataforma.dart';

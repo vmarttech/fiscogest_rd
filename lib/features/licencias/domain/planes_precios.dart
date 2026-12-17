@@ -62,6 +62,7 @@ class LimitesPlan {
     required this.permiteFiscal,
     required this.permiteReportes,
     required this.permiteAlmacenes,
+    required this.permiteMultiempresa,
     required this.permiteCajaSeparada,
     required this.permiteUsuariosExtra,
     required this.permiteEcf,
@@ -80,6 +81,7 @@ class LimitesPlan {
   final bool permiteFiscal;
   final bool permiteReportes;
   final bool permiteAlmacenes;
+  final bool permiteMultiempresa;
 
   /// Caja con turnos de apertura/cierre manuales, independiente de Ventas.
   final bool permiteCajaSeparada;
@@ -104,6 +106,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: true,
     permiteReportes: true,
     permiteAlmacenes: true,
+    permiteMultiempresa: true,
     permiteCajaSeparada: true,
     permiteUsuariosExtra: true,
     permiteEcf: true,
@@ -120,6 +123,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: false,
     permiteReportes: true,
     permiteAlmacenes: false,
+    permiteMultiempresa: false,
     permiteCajaSeparada: false,
     permiteUsuariosExtra: false,
     permiteEcf: false,
@@ -136,6 +140,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: false,
     permiteReportes: true,
     permiteAlmacenes: false,
+    permiteMultiempresa: false,
     permiteCajaSeparada: false,
     permiteUsuariosExtra: false,
     permiteEcf: false,
@@ -153,6 +158,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: false,
     permiteReportes: true,
     permiteAlmacenes: false,
+    permiteMultiempresa: false,
     permiteCajaSeparada: false,
     permiteUsuariosExtra: false,
     permiteEcf: false,
@@ -170,6 +176,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: true,
     permiteReportes: true,
     permiteAlmacenes: true,
+    permiteMultiempresa: false,
     permiteCajaSeparada: true,
     permiteUsuariosExtra: true,
     permiteEcf: true,
@@ -186,6 +193,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: true,
     permiteReportes: true,
     permiteAlmacenes: true,
+    permiteMultiempresa: false,
     permiteCajaSeparada: true,
     permiteUsuariosExtra: true,
     permiteEcf: true,
@@ -201,6 +209,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: true,
     permiteReportes: true,
     permiteAlmacenes: true,
+    permiteMultiempresa: true,
     permiteCajaSeparada: true,
     permiteUsuariosExtra: true,
     permiteEcf: true,
@@ -216,6 +225,7 @@ const kLimitesPorPlan = <String, LimitesPlan>{
     permiteFiscal: true,
     permiteReportes: true,
     permiteAlmacenes: true,
+    permiteMultiempresa: true,
     permiteCajaSeparada: true,
     permiteUsuariosExtra: true,
     permiteEcf: true,
@@ -310,6 +320,10 @@ String planMinimoPara(String funcion) {
     case 'credito_formal':
     case 'contabilidad':
       return 'pro';
+    case 'multiempresa':
+    case 'manifiesto_transporte':
+    case 'pod':
+      return 'empresa';
     case 'sync_nube':
       return 'basico';
     case 'multi_equipo':

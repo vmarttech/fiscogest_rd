@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
 import 'package:fiscogest_rd/features/licencias/presentation/providers/licencia_providers.dart';
 import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:fiscogest_rd/core/database/database_provider.dart';
@@ -16,6 +17,7 @@ import 'package:fiscogest_rd/features/transferencias/domain/entities/transferenc
 import 'package:fiscogest_rd/features/transferencias/presentation/providers/transferencia_form_provider.dart';
 import 'package:fiscogest_rd/features/transferencias/presentation/widgets/selector_almacen_widget.dart';
 import 'package:fiscogest_rd/features/transferencias/presentation/pdf/manifiesto_transferencia_pdf.dart';
+import 'package:fiscogest_rd/features/transferencias/data/services/manifiesto_carga_service.dart';
 import 'package:fiscogest_rd/features/configuracion/presentation/providers/configuracion_providers.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
 
@@ -34,6 +36,16 @@ class _RegistrarTransferenciaPageState
   final _cantCtrl = TextEditingController();
   final _notaCtrl = TextEditingController();
   final _prodBusca = TextEditingController();
+  final _transportistaCtrl = TextEditingController();
+  final _rncTransportistaCtrl = TextEditingController();
+  final _conductorCtrl = TextEditingController();
+  final _documentoConductorCtrl = TextEditingController();
+  final _licenciaCtrl = TextEditingController();
+  final _telefonoConductorCtrl = TextEditingController();
+  final _vehiculoCtrl = TextEditingController();
+  final _placaCtrl = TextEditingController();
+  final _precintoCtrl = TextEditingController();
+  final _referenciaCtrl = TextEditingController();
 
   /// null = todos | 'completa' | 'pendiente' | 'error'
   String? _filtroEstado;
@@ -56,6 +68,7 @@ class _RegistrarTransferenciaPageState
     super.initState();
     Future.microtask(() {
       ref.read(productoControllerProvider.notifier).cargarProductos();
+      _cargarManifiestoGlobal();
     });
   }
 
@@ -64,6 +77,16 @@ class _RegistrarTransferenciaPageState
     _cantCtrl.dispose();
     _notaCtrl.dispose();
     _prodBusca.dispose();
+    _transportistaCtrl.dispose();
+    _rncTransportistaCtrl.dispose();
+    _conductorCtrl.dispose();
+    _documentoConductorCtrl.dispose();
+    _licenciaCtrl.dispose();
+    _telefonoConductorCtrl.dispose();
+    _vehiculoCtrl.dispose();
+    _placaCtrl.dispose();
+    _precintoCtrl.dispose();
+    _referenciaCtrl.dispose();
     super.dispose();
   }
 
@@ -163,6 +186,11 @@ class _RegistrarTransferenciaPageState
   }
 
   Future<void> _configurarManifiesto(String? almacenIdTexto) async {
+    if (!LicenciaGates(
+      ref.read(licenciaActualProvider).valueOrNull,
+    ).permiteMultiempresa) {
+      return;
+    }
     final almacenId = int.tryParse(almacenIdTexto ?? '');
     if (almacenId == null) {
       FiscoGestNotifications.show(
@@ -343,11 +371,203 @@ class _RegistrarTransferenciaPageState
     ),
   );
 
+  Future<void> _cargarManifiestoGlobal() async {
+    if (!LicenciaGates(
+      ref.read(licenciaActualProvider).valueOrNull,
+    ).permiteMultiempresa) {
+      return;
+    }
+    try {
+      final cfg = await ManifiestoCargaService(
+        ref.read(databaseProvider),
+      ).leerGlobal();
+      if (!mounted) return;
+      final valores = <String, TextEditingController>{
+        'transportista': _transportistaCtrl,
+        'rnc_transportista': _rncTransportistaCtrl,
+        'conductor': _conductorCtrl,
+        'conductor_documento': _documentoConductorCtrl,
+        'conductor_licencia': _licenciaCtrl,
+        'conductor_telefono': _telefonoConductorCtrl,
+        'vehiculo': _vehiculoCtrl,
+        'placa': _placaCtrl,
+        'precinto': _precintoCtrl,
+      };
+      valores.forEach((key, ctrl) {
+        if (ctrl.text.trim().isEmpty) ctrl.text = cfg.s(key);
+      });
+      setState(() {});
+    } catch (_) {
+      // La configuración global es opcional; no bloquea el formulario.
+    }
+  }
+
+  Map<String, Object?> _valoresManifiestoOperacion(Map<String, Object?> base) {
+    final salida = Map<String, Object?>.of(base);
+    void poner(String key, TextEditingController ctrl) {
+      final valor = ctrl.text.trim();
+      if (valor.isNotEmpty) salida[key] = valor;
+    }
+
+    poner('transportista', _transportistaCtrl);
+    poner('rnc_transportista', _rncTransportistaCtrl);
+    poner('conductor', _conductorCtrl);
+    poner('conductor_documento', _documentoConductorCtrl);
+    poner('conductor_licencia', _licenciaCtrl);
+    poner('conductor_telefono', _telefonoConductorCtrl);
+    poner('vehiculo', _vehiculoCtrl);
+    poner('placa', _placaCtrl);
+    poner('precinto', _precintoCtrl);
+    poner('documento_referencia', _referenciaCtrl);
+    return salida;
+  }
+
+  Widget _seccionTransporteManifiesto() {
+    Widget campo({
+      required TextEditingController controller,
+      required String hint,
+      required IconData icon,
+    }) {
+      return Expanded(
+        child: TextField(
+          controller: controller,
+          decoration: _fieldDec(hint: hint, prefix: icon),
+        ),
+      );
+    }
+
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 8),
+      title: const Row(
+        children: [
+          Icon(Icons.local_shipping_outlined, color: _header, size: 20),
+          SizedBox(width: 8),
+          Text('Datos del transporte y custodia', style: _bold),
+        ],
+      ),
+      subtitle: const Text(
+        'Valores tomados de Configuración Global; puede ajustarlos para esta transferencia.',
+        style: TextStyle(fontSize: 12, color: _textMuted),
+      ),
+      children: [
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            campo(
+              controller: _transportistaCtrl,
+              hint: 'Transportista / operador',
+              icon: Icons.local_shipping_outlined,
+            ),
+            const SizedBox(width: 10),
+            campo(
+              controller: _rncTransportistaCtrl,
+              hint: 'RNC transportista',
+              icon: Icons.badge_outlined,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            campo(
+              controller: _conductorCtrl,
+              hint: 'Conductor',
+              icon: Icons.person_outline_rounded,
+            ),
+            const SizedBox(width: 10),
+            campo(
+              controller: _documentoConductorCtrl,
+              hint: 'Cédula / ID',
+              icon: Icons.badge_outlined,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            campo(
+              controller: _licenciaCtrl,
+              hint: 'Licencia del conductor',
+              icon: Icons.credit_card_outlined,
+            ),
+            const SizedBox(width: 10),
+            campo(
+              controller: _telefonoConductorCtrl,
+              hint: 'Teléfono',
+              icon: Icons.phone_outlined,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            campo(
+              controller: _vehiculoCtrl,
+              hint: 'Vehículo',
+              icon: Icons.fire_truck_outlined,
+            ),
+            const SizedBox(width: 10),
+            campo(
+              controller: _placaCtrl,
+              hint: 'Placa',
+              icon: Icons.confirmation_number_outlined,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            campo(
+              controller: _precintoCtrl,
+              hint: 'Precinto / sello',
+              icon: Icons.lock_outline_rounded,
+            ),
+            const SizedBox(width: 10),
+            campo(
+              controller: _referenciaCtrl,
+              hint: 'Documento de referencia',
+              icon: Icons.receipt_long_outlined,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Future<void> _procesar() async {
     final creada = await ref.read(transferenciaFormProvider.notifier).enviar();
+    Map<String, Object?> operacionManifiesto = const {};
+    String? numeroManifiesto;
+    final permiteManifiesto = LicenciaGates(
+      ref.read(licenciaActualProvider).valueOrNull,
+    ).permiteMultiempresa;
     if (creada != null && mounted) {
+      if (permiteManifiesto) {
+        try {
+          final manGlobal = await ManifiestoCargaService(
+            ref.read(databaseProvider),
+          ).leerGlobal();
+          operacionManifiesto = _valoresManifiestoOperacion(manGlobal.valores);
+          numeroManifiesto = await ManifiestoCargaService(
+            ref.read(databaseProvider),
+          ).registrarDespacho(t: creada, operacion: operacionManifiesto);
+        } catch (_) {
+          // La persistencia del manifiesto no debe bloquear la transferencia.
+        }
+      }
       _cantCtrl.clear();
       _notaCtrl.clear();
+      _transportistaCtrl.clear();
+      _rncTransportistaCtrl.clear();
+      _conductorCtrl.clear();
+      _documentoConductorCtrl.clear();
+      _licenciaCtrl.clear();
+      _telefonoConductorCtrl.clear();
+      _vehiculoCtrl.clear();
+      _placaCtrl.clear();
+      _precintoCtrl.clear();
+      _referenciaCtrl.clear();
       FiscoGestNotifications.show(
         const SnackBar(
           content: Text('✅ Transferencia registrada'),
@@ -355,51 +575,85 @@ class _RegistrarTransferenciaPageState
         ),
       );
       // El manifiesto se controla desde el módulo de Transferencias.
-      try {
-        final cfgAsync = ref.read(configuracionControllerProvider);
-        final cfg = cfgAsync.valueOrNull;
-        if (cfg != null) {
-          final manifiesto = await _leerManifiestoAlmacen(
-            creada.almacenOrigenId,
-          );
-          final imprimir = (manifiesto?['imprimir'] as bool?) ?? true;
-          if (imprimir) {
-            final cfgAlmacen = cfg.copyWith(
-              transfImprimirManifiesto: imprimir,
-              transfTituloManifiesto:
-                  (manifiesto?['titulo'] as String?) ??
-                  'MANIFIESTO DE TRANSFERENCIA INTER-ALMACÉN',
-              transfSubtituloManifiesto:
-                  (manifiesto?['subtitulo'] as String?) ??
-                  'PACKING LIST / BATCH LIST (LISTA DE LOTES)',
-              transfTransportistaDefault:
-                  (manifiesto?['transportista'] as String?) ?? '',
-              transfObservacionesDefault:
-                  (manifiesto?['observaciones'] as String?) ??
-                  'Verificar cantidades y estado del producto al momento de la recepción en el Almacén Destino. Reportar cualquier discrepancia de inmediato.',
-              transfMostrarFirmas: (manifiesto?['firmas'] as bool?) ?? true,
+      if (permiteManifiesto) {
+        try {
+          final cfgAsync = ref.read(configuracionControllerProvider);
+          final cfg = cfgAsync.valueOrNull;
+          if (cfg != null) {
+            final manifiesto = await _leerManifiestoAlmacen(
+              creada.almacenOrigenId,
             );
-            await ManifiestoTransferenciaPdf.imprimir(
-              t: creada,
-              cfg: cfgAlmacen,
-            );
+            final imprimir = (manifiesto?['imprimir'] as bool?) ?? true;
+            if (imprimir) {
+              final cfgAlmacen = cfg.copyWith(
+                transfImprimirManifiesto: imprimir,
+                transfTituloManifiesto:
+                    (manifiesto?['titulo'] as String?) ??
+                    'MANIFIESTO DE TRANSFERENCIA INTER-ALMACÉN',
+                transfSubtituloManifiesto:
+                    (manifiesto?['subtitulo'] as String?) ??
+                    'PACKING LIST / BATCH LIST (LISTA DE LOTES)',
+                transfTransportistaDefault:
+                    (manifiesto?['transportista'] as String?) ?? '',
+                transfObservacionesDefault:
+                    (manifiesto?['observaciones'] as String?) ??
+                    'Verificar cantidades y estado del producto al momento de la recepción en el Almacén Destino. Reportar cualquier discrepancia de inmediato.',
+                transfMostrarFirmas: (manifiesto?['firmas'] as bool?) ?? true,
+              );
+              final manGlobal = await ManifiestoCargaService(
+                ref.read(databaseProvider),
+              ).leerGlobal();
+              await ManifiestoTransferenciaPdf.imprimir(
+                t: creada,
+                cfg: cfgAlmacen,
+                globalCfg: operacionManifiesto.isEmpty
+                    ? manGlobal.valores
+                    : operacionManifiesto,
+                numeroManifiesto: numeroManifiesto,
+              );
+            }
           }
+        } catch (_) {
+          // No bloquear el flujo si falla la impresión
         }
-      } catch (_) {
-        // No bloquear el flujo si falla la impresión
       }
     }
   }
 
-  void _detalleTransferencia(Transferencia t) {
+  Future<void> _detalleTransferencia(Transferencia t) async {
     final fmt = DateFormat('dd/MM/yyyy HH:mm');
-    showModalBottomSheet<void>(
+    final permiteManifiesto = LicenciaGates(
+      ref.read(licenciaActualProvider).valueOrNull,
+    ).permiteMultiempresa;
+    String? manifiestoNumero;
+    if (permiteManifiesto && t.id != null) {
+      try {
+        manifiestoNumero = await ManifiestoCargaService(
+          ref.read(databaseProvider),
+        ).leerNumero(t.id!);
+      } catch (_) {
+        // Sin manifiesto impreso, el detalle sigue funcionando.
+      }
+    }
+    Map<String, Object?> recepcion = const {};
+    if (permiteManifiesto && t.id != null) {
+      try {
+        recepcion = await ManifiestoCargaService(
+          ref.read(databaseProvider),
+        ).leerRecepcion(t.id!);
+      } catch (_) {
+        // El POD es opcional; el detalle no debe fallar.
+      }
+    }
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) => Padding(
+      builder: (ctx) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -447,6 +701,45 @@ class _RegistrarTransferenciaPageState
               ],
             ),
             const SizedBox(height: 16),
+            if ((manifiestoNumero ?? '').trim().isNotEmpty)
+              _detailRow('N.º Manifiesto', manifiestoNumero!.trim()),
+            if ((recepcion['estado'] as String? ?? '').trim().isNotEmpty) ...[
+              _detailRow(
+                'Estado recepción',
+                (recepcion['estado'] as String? ?? '').trim(),
+              ),
+              _detailRow(
+                'Recibido / Rechazado',
+                '${((recepcion['cantidad_recibida'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)} / '
+                    '${((recepcion['cantidad_rechazada'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}',
+              ),
+              if (((recepcion['recibido_por'] as String? ?? '')
+                      .trim()
+                      .isNotEmpty ||
+                  (recepcion['recibido_documento'] as String? ?? '')
+                      .trim()
+                      .isNotEmpty))
+                _detailRow(
+                  'Recibido por',
+                  '${(recepcion['recibido_por'] as String? ?? '').trim()} '
+                          '${(recepcion['recibido_documento'] as String? ?? '').trim()}'
+                      .trim(),
+                ),
+              if (((recepcion['motivo_novedad'] as String? ?? '')
+                  .trim()
+                  .isNotEmpty))
+                _detailRow(
+                  'Novedad',
+                  (recepcion['motivo_novedad'] as String? ?? '').trim(),
+                ),
+              if (((recepcion['observacion_recepcion'] as String? ?? '')
+                  .trim()
+                  .isNotEmpty))
+                _detailRow(
+                  'Observación recepción',
+                  (recepcion['observacion_recepcion'] as String? ?? '').trim(),
+                ),
+            ],
             _detailRow(
               'Producto',
               '${t.productoCodigo ?? ''} ${t.productoNombre ?? '#${t.productoId}'}',
@@ -461,8 +754,24 @@ class _RegistrarTransferenciaPageState
             ),
             _detailRow('Cantidad', t.cantidad.toStringAsFixed(2)),
             _detailRow('Fecha', fmt.format(t.fecha)),
+            if ((manifiestoNumero ?? '').trim().isNotEmpty)
+              _detailRow('N.º Manifiesto', manifiestoNumero!.trim()),
             if ((t.nota ?? '').isNotEmpty) _detailRow('Nota', t.nota!),
             const SizedBox(height: 12),
+            if ((manifiestoNumero ?? '').trim().isNotEmpty) ...[
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _mostrarRecepcionManifiesto(t);
+                  },
+                  icon: const Icon(Icons.task_alt_rounded),
+                  label: const Text('Registrar recepción / POD'),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(
@@ -488,6 +797,188 @@ class _RegistrarTransferenciaPageState
         ),
       ),
     );
+  }
+
+  Future<void> _mostrarRecepcionManifiesto(Transferencia t) async {
+    if (!LicenciaGates(
+      ref.read(licenciaActualProvider).valueOrNull,
+    ).permiteMultiempresa) {
+      return;
+    }
+    final id = t.id;
+    if (id == null) return;
+
+    final recibidaCtrl = TextEditingController(
+      text: t.cantidad.toStringAsFixed(2),
+    );
+    final rechazadaCtrl = TextEditingController(text: '0');
+    final motivoCtrl = TextEditingController();
+    final observacionCtrl = TextEditingController();
+    final receptorCtrl = TextEditingController();
+    final documentoCtrl = TextEditingController();
+    var guardando = false;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          Future<void> guardar() async {
+            final recibida = double.tryParse(
+              recibidaCtrl.text.replaceAll(',', '.'),
+            );
+            final rechazada = double.tryParse(
+              rechazadaCtrl.text.replaceAll(',', '.'),
+            );
+            if (recibida == null || rechazada == null) {
+              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                const SnackBar(
+                  content: Text('Ingrese cantidades numéricas válidas.'),
+                ),
+              );
+              return;
+            }
+            if (recibida < 0 || rechazada < 0) {
+              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                const SnackBar(
+                  content: Text('Las cantidades no pueden ser negativas.'),
+                ),
+              );
+              return;
+            }
+            if (recibida + rechazada > t.cantidad + 0.001) {
+              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Recibida más rechazada no puede superar ${t.cantidad.toStringAsFixed(2)}.',
+                  ),
+                ),
+              );
+              return;
+            }
+
+            setDialogState(() => guardando = true);
+            try {
+              final ok =
+                  await ManifiestoCargaService(
+                    ref.read(databaseProvider),
+                  ).registrarRecepcion(
+                    t: t,
+                    recibida: recibida,
+                    rechazada: rechazada,
+                    motivo: motivoCtrl.text,
+                    observacion: observacionCtrl.text,
+                    recibidoPor: receptorCtrl.text,
+                    recibidoDocumento: documentoCtrl.text,
+                  );
+              if (!dialogContext.mounted) return;
+              Navigator.pop(dialogContext);
+              if (ok && mounted) {
+                ref.invalidate(transferenciasHistorialProvider);
+                FiscoGestNotifications.show(
+                  const SnackBar(
+                    content: Text('Recepción y acta POD registradas.'),
+                    backgroundColor: Color(0xFF059669),
+                  ),
+                );
+              }
+            } catch (error) {
+              if (dialogContext.mounted) {
+                setDialogState(() => guardando = false);
+                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  SnackBar(content: Text('No se pudo registrar: $error')),
+                );
+              }
+            }
+          }
+
+          return AlertDialog(
+            title: const Text('Recepción de manifiesto / POD'),
+            content: SizedBox(
+              width: 460,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: recibidaCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Cantidad recibida',
+                      ),
+                    ),
+                    TextField(
+                      controller: rechazadaCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Cantidad rechazada',
+                      ),
+                    ),
+                    TextField(
+                      controller: motivoCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Motivo de novedad (daño, faltante, etc.)',
+                      ),
+                    ),
+                    TextField(
+                      controller: observacionCtrl,
+                      minLines: 2,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'Observación de recepción',
+                      ),
+                    ),
+                    TextField(
+                      controller: receptorCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Nombre quien recibe',
+                      ),
+                    ),
+                    TextField(
+                      controller: documentoCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Documento / cédula quien recibe',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: guardando
+                    ? null
+                    : () => Navigator.pop(dialogContext),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton.icon(
+                onPressed: guardando ? null : () async => guardar(),
+                icon: guardando
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.task_alt_rounded),
+                label: const Text('Guardar POD'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    recibidaCtrl.dispose();
+    rechazadaCtrl.dispose();
+    motivoCtrl.dispose();
+    observacionCtrl.dispose();
+    receptorCtrl.dispose();
+    documentoCtrl.dispose();
   }
 
   Widget _detailRow(String k, String v) {
@@ -560,6 +1051,9 @@ class _RegistrarTransferenciaPageState
     }
 
     final isMobile = AppBreakpoints.isMobile(context);
+    final permiteManifiesto = LicenciaGates(
+      ref.watch(licenciaActualProvider).valueOrNull,
+    ).permiteMultiempresa;
     final form = ref.watch(transferenciaFormProvider);
     final historial = ref.watch(transferenciasHistorialProvider);
     final stockOrigen = ref.watch(stockOrigenProvider);
@@ -593,9 +1087,17 @@ class _RegistrarTransferenciaPageState
                 ? ListView(
                     padding: const EdgeInsets.fromLTRB(14, 10, 14, 28),
                     children: [
-                      _botonConfigurarManifiesto(form.almacenOrigen),
-                      const SizedBox(height: 10),
-                      _formCard(form, filtrados, stockOrigen, isMobile: true),
+                      if (permiteManifiesto) ...[
+                        _botonConfigurarManifiesto(form.almacenOrigen),
+                        const SizedBox(height: 10),
+                      ],
+                      _formCard(
+                        form,
+                        filtrados,
+                        stockOrigen,
+                        isMobile: true,
+                        permiteManifiesto: permiteManifiesto,
+                      ),
                       const SizedBox(height: 16),
                       // En móvil: mini resumen conectado
                       _resumenCard(stats, historial, fmt, compact: true),
@@ -606,7 +1108,8 @@ class _RegistrarTransferenciaPageState
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                     children: [
-                      _botonConfigurarManifiesto(form.almacenOrigen),
+                      if (permiteManifiesto)
+                        _botonConfigurarManifiesto(form.almacenOrigen),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: IconButton(
@@ -634,6 +1137,7 @@ class _RegistrarTransferenciaPageState
                               filtrados,
                               stockOrigen,
                               isMobile: false,
+                              permiteManifiesto: permiteManifiesto,
                             ),
                           ),
                           const SizedBox(width: 20),
@@ -668,6 +1172,7 @@ class _RegistrarTransferenciaPageState
     List<Producto> filtrados,
     AsyncValue<double> stockOrigen, {
     required bool isMobile,
+    required bool permiteManifiesto,
   }) {
     return Container(
       padding: EdgeInsets.all(isMobile ? 14 : 20),
@@ -977,6 +1482,13 @@ class _RegistrarTransferenciaPageState
                 ref.read(transferenciaFormProvider.notifier).asignarNota(v),
           ),
 
+          if (permiteManifiesto) ...[
+            Material(
+              type: MaterialType.transparency,
+              child: _seccionTransporteManifiesto(),
+            ),
+            const SizedBox(height: 10),
+          ],
           if (form.error != null) ...[
             const SizedBox(height: 10),
             Container(

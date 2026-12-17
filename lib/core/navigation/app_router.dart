@@ -182,7 +182,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
       if (sesion == null) return '/login';
       // Solo dueño FiscoGest puede administrar pedidos de pago
-      // Modo simplificado: bloquear modulos full; permitir SOLO /compras/rapida.
+      // Modo simplificado bloquea compras completas; usuarios se puede
+      // administrar desde Configuración en cualquier modalidad.
       try {
         final cfg = await ref
             .read(configuracionControllerProvider.future)
@@ -190,8 +191,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         if (cfg?.modoSimplificado == true) {
           final p = path;
           final bloqueado =
-              (p.startsWith('/compras') && !p.startsWith('/compras/rapida')) ||
-              p.startsWith('/usuarios');
+              p.startsWith('/compras') && !p.startsWith('/compras/rapida');
           if (bloqueado) return '/';
         }
       } catch (_) {}

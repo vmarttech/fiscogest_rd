@@ -30,6 +30,10 @@ class SupabaseRestClient {
     'atributos_producto_dinamicos',
     'producto_tipo_dinamico',
     'producto_atributos_dinamicos',
+    'manifiesto_cabeceras',
+    'manifiesto_detalles',
+    'manifiesto_config_global',
+    'manifiesto_actas_custodia',
   };
 
   void _assertNegocio(String table, Map<String, String>? filters) {
@@ -110,7 +114,21 @@ class SupabaseRestClient {
     final uri = _uri(
       table,
     ).replace(queryParameters: {'on_conflict': onConflict});
-    final body = jsonEncode(rows);
+    // PostgREST exige que todos los objetos del batch tengan las mismas
+    // llaves; rellena con null las ausentes en filas antiguas/parciales.
+    final llavesFila = <String>{};
+    for (final fila in rows) {
+      llavesFila.addAll(fila.keys);
+    }
+    final filasNormalizadas = rows
+        .map(
+          (fila) => <String, dynamic>{
+            for (final llave in llavesFila) llave: fila[llave],
+          },
+        )
+        .toList(growable: false);
+    final body = jsonEncode(filasNormalizadas);
+
     // Solo JWT en tablas de negocio. Anon solo en tablas de plataforma
     // que no estén en _tablasConNegocio.
     final res = await _post(uri, body, usarJwt: true);
@@ -165,9 +183,7 @@ class SupabaseRestClient {
     headers['Prefer'] = 'return=minimal';
     final res = await _http.delete(uri, headers: headers).timeout(_timeout);
     if (res.statusCode >= 300) {
-      throw Exception(
-        'Supabase delete $table: ${res.statusCode} ${res.body}',
-      );
+      throw Exception('Supabase delete $table: ${res.statusCode} ${res.body}');
     }
   }
 

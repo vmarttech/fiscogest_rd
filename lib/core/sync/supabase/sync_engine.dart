@@ -15,6 +15,7 @@ import 'package:fiscogest_rd/core/sync/supabase/sync_pull.dart';
 import 'package:fiscogest_rd/core/sync/supabase/usuario_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/venta_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/compra_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/manifiesto_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/caja_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/fio_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/cuenta_por_cobrar_sync.dart';
@@ -56,7 +57,7 @@ class SyncEngine {
 
     await step('licencia', () => LicenciaSync(_db).pushAlNegocio());
     await step('dispositivos', () => DispositivoSync(_db).pushEsteEquipo());
-if (!await LicenciaSyncPolicy.puedeSincronizarDatosOperativos(_db)) {
+    if (!await LicenciaSyncPolicy.puedeSincronizarDatosOperativos(_db)) {
       debugPrint('SyncEngine.pushAll: plan local sin sync operativo');
       return;
     }
@@ -69,13 +70,20 @@ if (!await LicenciaSyncPolicy.puedeSincronizarDatosOperativos(_db)) {
       'atributos_dinamicos',
       () => AtributoDinamicoSync(_db).pushPendientes(),
     );
-    await step('valores_dinamicos', () => ValoresDinamicoSync(_db).pushPendientes());
+    await step(
+      'valores_dinamicos',
+      () => ValoresDinamicoSync(_db).pushPendientes(),
+    );
     await step('clientes', () => ClienteSync(_db).pushPendientes());
     await step('ventas', () => VentaSync(_db).pushPendientes());
     await step('compras', () => CompraSync(_db).pushPendientes());
+    await step('manifiestos', () => ManifiestoSync(_db).pushPendientes());
     await step('caja', () => CajaSync(_db).pushPendientes());
     await step('fios', () => FioSync(_db).pushPendientes());
-    await step('cuentas_por_cobrar', () => CuentaPorCobrarSync(_db).pushPendientes());
+    await step(
+      'cuentas_por_cobrar',
+      () => CuentaPorCobrarSync(_db).pushPendientes(),
+    );
     debugPrint('SyncEngine.pushAll: fin');
   }
 

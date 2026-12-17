@@ -65,6 +65,10 @@ flutter:
     - assets/branding/app_icon.png
     - assets/images/fondo.png
     - assets/images/imagen.png
+    - assets/images/fiao.png
+    - assets/images/historial de venta.png
+    - assets/images/historial de cotizacion.png
+    - assets/images/consultar stock.png
 
 # Iconos adaptativos (Android) + iOS/desktop/web
 flutter_launcher_icons:

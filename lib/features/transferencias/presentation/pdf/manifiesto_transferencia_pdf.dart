@@ -8,6 +8,8 @@ import 'package:fiscogest_rd/features/configuracion/domain/entities/configuracio
 import 'package:fiscogest_rd/features/transferencias/domain/entities/transferencia.dart';
 
 /// Manifiesto de transferencia inter-almacén + packing/batch list (A4).
+/// Los valores globales de manifiesto_config_global tienen prioridad sobre
+/// los campos legacy de ConfiguracionEntity; si faltan, usa los legacy.
 class ManifiestoTransferenciaPdf {
   ManifiestoTransferenciaPdf._();
 
@@ -19,10 +21,29 @@ class ManifiestoTransferenciaPdf {
     required ConfiguracionEntity cfg,
     String? transportista,
     String? observaciones,
+    Map<String, Object?>? globalCfg,
+    String? numeroManifiesto,
   }) async {
+    String g(String key, String fallback) {
+      final v = globalCfg?[key];
+      if (v is String && v.trim().isNotEmpty) return v.trim();
+      return fallback;
+    }
+
+    bool gb(String key, bool fallback) {
+      final v = globalCfg?[key];
+      if (v is bool) return v;
+      if (v is num) return v != 0;
+      return fallback;
+    }
+
+    String orDash(String v) => v.trim().isEmpty ? '—' : v.trim();
+
     final doc = pw.Document();
     final nro = 'TR-${t.fecha.year}-${(t.id ?? 0).toString().padLeft(5, '0')}';
-    final mnf = 'MNF-${(t.id ?? 0).toString().padLeft(5, '0')}';
+    final mnf = (numeroManifiesto ?? '').trim().isNotEmpty
+        ? numeroManifiesto!.trim()
+        : 'MNF-${(t.id ?? 0).toString().padLeft(6, '0')}';
     final codigo = (t.productoCodigo ?? '').trim().isEmpty
         ? 'PROD-${t.productoId}'
         : t.productoCodigo!.trim();
@@ -31,6 +52,19 @@ class ManifiestoTransferenciaPdf {
     final destino = t.destinoNombre ?? 'Almacén ${t.almacenDestinoId}';
     final cant = t.cantidad;
     final nota = (observaciones ?? t.nota ?? '').trim();
+
+    final titulo = g('titulo', cfg.transfTituloManifiesto);
+    final subtitulo = g('subtitulo', cfg.transfSubtituloManifiesto);
+    final transportistaFinal = g(
+      'transportista',
+      transportista ?? cfg.transfTransportistaDefault,
+    );
+    final observacionDefault = g(
+      'observaciones',
+      cfg.transfObservacionesDefault,
+    );
+    final mostrarFirmas = gb('mostrar_firmas', cfg.transfMostrarFirmas);
+    final precaucion = g('texto_precaucion', '');
 
     final headerStyle = pw.TextStyle(
       fontSize: 9,
@@ -45,13 +79,9 @@ class ManifiestoTransferenciaPdf {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(36, 36, 36, 40),
         build: (ctx) => [
-          // Título
           pw.Center(
             child: pw.Text(
-              (cfg.transfTituloManifiesto.trim().isEmpty
-                      ? 'MANIFIESTO DE TRANSFERENCIA INTER-ALMACÉN'
-                      : cfg.transfTituloManifiesto.trim())
-                  .toUpperCase(),
+              titulo.toUpperCase(),
               style: pw.TextStyle(
                 fontSize: 14,
                 fontWeight: pw.FontWeight.bold,
@@ -59,11 +89,11 @@ class ManifiestoTransferenciaPdf {
               ),
             ),
           ),
-          pw.SizedBox(height: 2),
-          if ((cfg.transfSubtituloManifiesto).trim().isNotEmpty)
+          if (subtitulo.trim().isNotEmpty) ...[
+            pw.SizedBox(height: 2),
             pw.Center(
               child: pw.Text(
-                cfg.transfSubtituloManifiesto.trim(),
+                subtitulo.trim(),
                 style: pw.TextStyle(
                   fontSize: 10,
                   fontWeight: pw.FontWeight.bold,
@@ -71,8 +101,8 @@ class ManifiestoTransferenciaPdf {
                 ),
               ),
             ),
-          if (cfg.docMostrarLogo ||
-              (cfg.nombreComercial).trim().isNotEmpty) ...[
+          ],
+          if (cfg.docMostrarLogo || cfg.nombreComercial.trim().isNotEmpty) ...[
             pw.SizedBox(height: 6),
             pw.Center(
               child: pw.Text(
@@ -96,7 +126,7 @@ class ManifiestoTransferenciaPdf {
           ],
           pw.SizedBox(height: 14),
 
-          // Cabecera 2 columnas
+          // Cabecera de custodia y datos del transporte
           pw.Container(
             padding: const pw.EdgeInsets.all(10),
             decoration: pw.BoxDecoration(
@@ -111,7 +141,7 @@ class ManifiestoTransferenciaPdf {
                   child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      _kv('Nº Documento', nro, headerStyle),
+                      _kv('N° Documento', nro, headerStyle),
                       _kv('Almacén Origen', origen, headerStyle),
                       _kv('Almacén Destino', destino, headerStyle),
                       _kv(
@@ -119,6 +149,7 @@ class ManifiestoTransferenciaPdf {
                         'Transferencia de Producto',
                         headerStyle,
                       ),
+                      _kv('Nº Manifiesto Ruta', mnf, headerStyle),
                     ],
                   ),
                 ),
@@ -136,13 +167,44 @@ class ManifiestoTransferenciaPdf {
                         _fmtFecha.format(t.fecha),
                         headerStyle,
                       ),
-                      _kv('Transportista / Operador', () {
-                        final v =
-                            (transportista ?? cfg.transfTransportistaDefault)
-                              .trim();
-                          return v.isEmpty ? '—' : v;
-                      }(), headerStyle),
-                      _kv('Nº Manifiesto Ruta', mnf, headerStyle),
+                      if (gb('mostrar_transporte', true))
+                        _kv(
+                          'Transportista / Operador',
+                          orDash(transportistaFinal),
+                          headerStyle,
+                        ),
+                      if (gb('mostrar_conductor', true)) ...[
+                        _kv(
+                          'Conductor',
+                          orDash(g('conductor', '')),
+                          headerStyle,
+                        ),
+                        _kv(
+                          'Cédula / ID',
+                          orDash(g('conductor_documento', '')),
+                          headerStyle,
+                        ),
+                        _kv(
+                          'Licencia',
+                          orDash(g('conductor_licencia', '')),
+                          headerStyle,
+                        ),
+                        _kv(
+                          'Teléfono',
+                          orDash(g('conductor_telefono', '')),
+                          headerStyle,
+                        ),
+                      ],
+                      if (gb('mostrar_vehiculo', true)) ...[
+                        _kv('Vehículo', orDash(g('vehiculo', '')), headerStyle),
+                        _kv('Placa', orDash(g('placa', '')), headerStyle),
+                      ],
+                      if (gb('mostrar_precinto', true))
+                        _kv(
+                          'Precinto / Sello',
+                          orDash(g('precinto', '')),
+                          headerStyle,
+                        ),
                     ],
                   ),
                 ),
@@ -161,7 +223,6 @@ class ManifiestoTransferenciaPdf {
           ),
           pw.SizedBox(height: 8),
 
-          // Tabla
           pw.Table(
             border: pw.TableBorder.all(
               color: PdfColors.blueGrey300,
@@ -172,9 +233,9 @@ class ManifiestoTransferenciaPdf {
               1: const pw.FlexColumnWidth(2.4),
               2: const pw.FlexColumnWidth(1.2),
               3: const pw.FlexColumnWidth(0.9),
-              4: const pw.FlexColumnWidth(0.8),
-              5: const pw.FlexColumnWidth(1.2),
-              6: const pw.FlexColumnWidth(0.9),
+              4: const pw.FlexColumnWidth(0.9),
+              5: const pw.FlexColumnWidth(0.8),
+              6: const pw.FlexColumnWidth(1.2),
               7: const pw.FlexColumnWidth(0.9),
             },
             children: [
@@ -188,7 +249,7 @@ class ManifiestoTransferenciaPdf {
                   _th('Nº Lote (Batch)'),
                   _th('F. Caducidad'),
                   _th('Cant. (Uds)'),
-                  _th('Bultos / Caja'),
+                  _th('Bultos'),
                   _th('P. Neto (Kg)'),
                   _th('P. Bruto (Kg)'),
                 ],
@@ -209,7 +270,6 @@ class ManifiestoTransferenciaPdf {
                   _td('—', cellStyle, align: pw.TextAlign.right),
                 ],
               ),
-              // Totales
               pw.TableRow(
                 decoration: const pw.BoxDecoration(
                   color: PdfColors.blueGrey100,
@@ -251,16 +311,23 @@ class ManifiestoTransferenciaPdf {
               borderRadius: pw.BorderRadius.circular(4),
             ),
             child: pw.Text(
-              nota.isEmpty
-                  ? (cfg.transfObservacionesDefault.trim().isEmpty
-                      ? 'Verificar cantidades y estado del producto al momento de la recepción.'
-                      : cfg.transfObservacionesDefault.trim())
-                  : nota,
+              nota.isEmpty ? observacionDefault.trim() : nota,
               style: const pw.TextStyle(fontSize: 9, lineSpacing: 1.3),
             ),
           ),
-          // Firmas
-          if (cfg.transfMostrarFirmas) ...[
+          if (precaucion.trim().isNotEmpty) ...[
+            pw.SizedBox(height: 8),
+            pw.Text(
+              precaucion.trim(),
+              style: pw.TextStyle(
+                fontSize: 7.5,
+                fontStyle: pw.FontStyle.italic,
+                color: PdfColors.grey700,
+              ),
+            ),
+          ],
+
+          if (mostrarFirmas) ...[
             pw.SizedBox(height: 36),
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -272,7 +339,7 @@ class ManifiestoTransferenciaPdf {
             ),
           ],
 
-          if ((cfg.docPiePagina).trim().isNotEmpty) ...[
+          if (cfg.docPiePagina.trim().isNotEmpty) ...[
             pw.SizedBox(height: 28),
             pw.Center(
               child: pw.Text(
@@ -296,12 +363,16 @@ class ManifiestoTransferenciaPdf {
     required ConfiguracionEntity cfg,
     String? transportista,
     String? observaciones,
+    Map<String, Object?>? globalCfg,
+    String? numeroManifiesto,
   }) async {
     final bytes = await generar(
       t: t,
       cfg: cfg,
       transportista: transportista,
       observaciones: observaciones,
+      numeroManifiesto: numeroManifiesto,
+      globalCfg: globalCfg,
     );
     final name =
         'Manifiesto_TR_${t.fecha.year}_${(t.id ?? 0).toString().padLeft(5, '0')}.pdf';
@@ -323,16 +394,16 @@ class ManifiestoTransferenciaPdf {
   }
 
   static pw.Widget _th(String t) => pw.Padding(
-        padding: const pw.EdgeInsets.all(4),
-        child: pw.Text(
-          t,
-          style: pw.TextStyle(
-            fontSize: 7,
-            fontWeight: pw.FontWeight.bold,
-            color: PdfColors.white,
-          ),
-        ),
-      );
+    padding: const pw.EdgeInsets.all(4),
+    child: pw.Text(
+      t,
+      style: pw.TextStyle(
+        fontSize: 7,
+        fontWeight: pw.FontWeight.bold,
+        color: PdfColors.white,
+      ),
+    ),
+  );
 
   static pw.Widget _td(
     String t,
@@ -340,13 +411,13 @@ class ManifiestoTransferenciaPdf {
     bool bold = false,
     pw.TextAlign align = pw.TextAlign.left,
   }) => pw.Padding(
-        padding: const pw.EdgeInsets.all(4),
-        child: pw.Text(
-          t,
-          textAlign: align,
+    padding: const pw.EdgeInsets.all(4),
+    child: pw.Text(
+      t,
+      textAlign: align,
       style: bold ? style.copyWith(fontWeight: pw.FontWeight.bold) : style,
-        ),
-      );
+    ),
+  );
 
   static pw.Widget _firma(String titulo, String sub) {
     return pw.Column(

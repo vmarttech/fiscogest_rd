@@ -770,7 +770,6 @@ class _VistaInicioVaciaState extends ConsumerState<VistaInicioVacia> {
           SizedBox(height: isMobile ? 8 : 14),
           if (isMobile)
             _MobileAccesosVentas(
-              simplificado: simplificado,
               onHistorialVentas: irHistorialVentas,
               onHistorialCotizaciones: irHistorialCotizaciones,
               onStock: consultarStock,
@@ -1316,14 +1315,12 @@ class _CashCommandCard extends StatelessWidget {
 
 class _MobileAccesosVentas extends StatelessWidget {
   const _MobileAccesosVentas({
-    required this.simplificado,
     required this.onHistorialVentas,
     required this.onHistorialCotizaciones,
     required this.onStock,
     required this.onFiao,
   });
 
-  final bool simplificado;
   final VoidCallback onHistorialVentas;
   final VoidCallback onHistorialCotizaciones;
   final VoidCallback onStock;
@@ -1331,8 +1328,6 @@ class _MobileAccesosVentas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return GridView.count(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -1343,31 +1338,23 @@ class _MobileAccesosVentas extends StatelessWidget {
       padding: EdgeInsets.zero,
       children: [
         _AtajoVentas(
-          icon: Icons.receipt_long_rounded,
+          imagePath: 'assets/images/historial de venta.png',
           title: 'Historial de ventas',
-          subtitle: simplificado ? 'Cobros del día' : 'Ventas cobradas',
-          color: scheme.primary,
           onTap: onHistorialVentas,
         ),
         _AtajoVentas(
-          icon: Icons.request_quote_outlined,
+          imagePath: 'assets/images/historial de cotizacion.png',
           title: 'Historial de cotizaciones',
-          subtitle: 'Presupuestos y estados',
-          color: scheme.primary,
           onTap: onHistorialCotizaciones,
         ),
         _AtajoVentas(
-          icon: Icons.inventory_2_outlined,
+          imagePath: 'assets/images/consultar stock.png',
           title: 'Consultar stock',
-          subtitle: 'Existencia sin salir de ventas',
-          color: scheme.secondary,
           onTap: onStock,
         ),
         _AtajoVentas(
-          icon: Icons.handshake_outlined,
+          imagePath: 'assets/images/fiao.png',
           title: 'Fiao',
-          subtitle: 'Cuentas por cobrar y abonos',
-          color: scheme.error,
           onTap: onFiao,
         ),
       ],
@@ -1377,103 +1364,30 @@ class _MobileAccesosVentas extends StatelessWidget {
 
 class _AtajoVentas extends StatelessWidget {
   const _AtajoVentas({
-    required this.icon,
+    required this.imagePath,
     required this.title,
-    required this.subtitle,
-    required this.color,
     required this.onTap,
   });
 
-  final IconData icon;
+  final String imagePath;
   final String title;
-  final String subtitle;
-  final Color color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-
     return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.black.withValues(alpha: 0.07)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: color.withValues(alpha: 0.20),
-                        ),
-                      ),
-                      child: Icon(icon, color: color, size: 22),
-                    ),
-                    const Spacer(),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      color: Colors.grey,
-                      size: 18,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 2,
-                        softWrap: true,
-                        overflow: TextOverflow.fade,
-                        style: text.bodyLarge?.copyWith(
-                          color: Colors.black87,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 14,
-                          height: 1.12,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        softWrap: true,
-                        overflow: TextOverflow.fade,
-                        style: text.bodySmall?.copyWith(
-                          color: Colors.black54,
-                          height: 1.2,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      borderRadius: BorderRadius.circular(20),
+      child: Semantics(
+        button: true,
+        label: title,
+        child: InkWell(
+          onTap: onTap,
+          child: Ink.image(
+            image: AssetImage(imagePath),
+            fit: BoxFit.cover,
+            child: const SizedBox.expand(),
           ),
         ),
       ),

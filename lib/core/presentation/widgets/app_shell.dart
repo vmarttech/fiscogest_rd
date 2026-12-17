@@ -673,6 +673,19 @@ class AppShell extends ConsumerWidget {
                         currentPath,
                         isPermanent,
                       ),
+                    if (permiteReportesLicencia &&
+                        (puede(Permiso.reportesVer) || esAdmin)) ...[
+                      const SizedBox(height: 16),
+                      _buildSectionTitle(context, 'ANÁLISIS DEL NEGOCIO'),
+                      _buildNavItem(
+                        context,
+                        '/reports',
+                        'Reportes',
+                        Icons.assessment_outlined,
+                        currentPath,
+                        isPermanent,
+                      ),
+                    ],
 
                     if (AppBreakpoints.isDesktop(context))
                       const SizedBox(height: 16),
@@ -707,6 +720,15 @@ class AppShell extends ConsumerWidget {
                         '/inventario',
                         'Productos',
                         Icons.inventory_2_outlined,
+                        currentPath,
+                        isPermanent,
+                      ),
+                    if (puede(Permiso.inventarioVer))
+                      _buildNavItem(
+                        context,
+                        '/inventario/ofertas-promociones',
+                        'Ofertas y promociones',
+                        Icons.local_offer_outlined,
                         currentPath,
                         isPermanent,
                       ),
@@ -815,16 +837,14 @@ class AppShell extends ConsumerWidget {
 
                     const SizedBox(height: 16),
                     _buildSectionTitle(context, 'SISTEMA'),
-                    if (permiteReportesLicencia &&
-                        (puede(Permiso.reportesVer) || esAdmin))
-                      _buildNavItem(
-                        context,
-                        '/reports',
-                        'Reportes',
-                        Icons.assessment_outlined,
-                        currentPath,
-                        isPermanent,
-                      ),
+                    _buildNavItem(
+                      context,
+                      '/usuarios',
+                      esAdmin ? 'Usuarios' : 'Mi usuario',
+                      Icons.manage_accounts_outlined,
+                      currentPath,
+                      isPermanent,
+                    ),
                     Consumer(
                       builder: (contextO, refO, _) {
                         final vig =

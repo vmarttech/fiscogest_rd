@@ -180,7 +180,7 @@ String? permisoParaRuta(String path) {
   if (p.startsWith('/configuracion') || p.startsWith('/import-export')) {
     return Permiso.configAdmin;
   }
-  if (p.startsWith('/usuarios')) return Permiso.usuariosGestionar;
+  if (p.startsWith('/usuarios')) return null;
   if (p.startsWith('/nomina')) return Permiso.nominaVer;
   // Desconocido: solo admin (*) pasará si se usa rolTienePermiso con check admin
   return Permiso.configAdmin;

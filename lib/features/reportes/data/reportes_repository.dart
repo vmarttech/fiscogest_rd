@@ -616,11 +616,56 @@ class ReportesRepository {
     final rows = await _db
         .customSelect(
           '''
-      SELECT date(v.fecha_registro / 1000, 'unixepoch', 'localtime') AS dia,
-             COALESCE(SUM(v.monto_total), 0.0) AS total
-      FROM ventas_table v
-      WHERE v.fecha_registro >= ? AND v.fecha_registro < ?
-        AND lower(v.estado_documento) IN $_estadosVentaRealizada
+      WITH ventas_unicas AS (
+        SELECT v.*,
+               ROW_NUMBER() OVER (
+                 PARTITION BY
+                   COALESCE(NULLIF(v.numero_factura, ''),
+                            NULLIF(v.numero_cotizacion, ''), CAST(v.id AS TEXT)),
+                   v.monto_total, v.fecha_registro
+                 ORDER BY v.id
+               ) AS fila_repetida
+        FROM ventas_table v
+        WHERE v.fecha_registro >= ? AND v.fecha_registro < ?
+          AND lower(v.estado_documento) IN $_estadosVentaRealizada
+      ), costos_detalle AS (
+        SELECT d.venta_id,
+               COALESCE(SUM(
+                 d.cantidad * COALESCE(
+                   NULLIF(p.costo_promedio, 0.0), p.precio_compra, 0.0
+                 )
+               ), 0.0) AS costo
+        FROM ventas_detalle_table d
+        LEFT JOIN productos_table p ON p.id = d.producto_id
+        GROUP BY d.venta_id
+      )
+      SELECT date(v.fecha_registro, 'unixepoch', 'localtime') AS dia,
+             COALESCE(SUM(v.monto_total), 0.0) AS total,
+             COALESCE(SUM(
+               COALESCE(v.monto_subtotal, 0.0)
+               - COALESCE(v.descuento_global, 0.0)
+             ), 0.0) AS base,
+             COALESCE(SUM(
+               CASE WHEN d.venta_id IS NOT NULL THEN d.costo
+                    ELSE COALESCE((
+                      SELECT SUM(k.total_movimiento)
+                      FROM kardex_table k
+                      WHERE k.tipo_movimiento = 'salida'
+                        AND (
+                          (v.numero_factura IS NOT NULL
+                            AND v.numero_factura <> ''
+                            AND k.documento_referencia LIKE '%' || v.numero_factura || '%')
+                          OR
+                          (v.numero_cotizacion IS NOT NULL
+                            AND v.numero_cotizacion <> ''
+                            AND k.documento_referencia LIKE '%' || v.numero_cotizacion || '%')
+                        )
+                    ), 0.0)
+               END
+             ), 0.0) AS costo
+      FROM ventas_unicas v
+      LEFT JOIN costos_detalle d ON d.venta_id = v.id
+      WHERE v.fila_repetida = 1
       GROUP BY dia
       ORDER BY dia
       ''',
@@ -628,14 +673,24 @@ class ReportesRepository {
             Variable.withDateTime(desde),
             Variable.withDateTime(hasta),
           ],
-          readsFrom: {_db.ventasTable},
+          readsFrom: {
+            _db.ventasTable,
+            _db.ventasDetalleTable,
+            _db.productosTable,
+            _db.kardexTable,
+          },
         )
         .get();
 
-    final map = <String, double>{};
+    final map = <String, ({double total, double? margenPct})>{};
     for (final r in rows) {
       final dia = r.data['dia']?.toString() ?? '';
-      map[dia] = (r.data['total'] as num?)?.toDouble() ?? 0.0;
+      final base = (r.data['base'] as num?)?.toDouble() ?? 0.0;
+      final costo = (r.data['costo'] as num?)?.toDouble() ?? 0.0;
+      map[dia] = (
+        total: (r.data['total'] as num?)?.toDouble() ?? 0.0,
+        margenPct: base > 0 ? ((base - costo) / base) * 100 : null,
+      );
     }
 
     final out = <SeriePunto>[];
@@ -649,7 +704,15 @@ class ReportesRepository {
       if (d.isAfter(hasta) || d.isAtSameMomentAs(hasta)) break;
       final key =
           '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-      out.add(SeriePunto(fmt.format(d), map[key] ?? 0.0, fecha: d));
+      final dato = map[key];
+      out.add(
+        SeriePunto(
+          fmt.format(d),
+          dato?.total ?? 0.0,
+          fecha: d,
+          margenPct: dato?.margenPct,
+        ),
+      );
     }
     return out;
   }

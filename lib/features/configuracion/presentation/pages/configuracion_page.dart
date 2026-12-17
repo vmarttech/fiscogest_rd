@@ -23,15 +23,16 @@ import 'package:fiscogest_rd/core/ui/app_card.dart';
 import 'package:fiscogest_rd/core/ui/app_breakpoints.dart';
 import 'package:fiscogest_rd/features/configuracion/domain/entities/configuracion_entity.dart';
 import 'package:fiscogest_rd/features/configuracion/presentation/providers/configuracion_providers.dart';
+import 'package:fiscogest_rd/features/configuracion/presentation/widgets/seccion_configuracion_manifiesto_global.dart';
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/core/ui/app_theme.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
 import 'package:fiscogest_rd/features/licencias/domain/licencia_gates.dart';
 import 'package:fiscogest_rd/features/licencias/presentation/providers/licencia_providers.dart';
 import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
-import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
 import 'package:fiscogest_rd/core/auth/dueno_plataforma.dart';
 import 'package:fiscogest_rd/features/licencias/presentation/providers/pedidos_pendientes_provider.dart';
+
 enum _SeccionConfig {
   empresa,
   documentos,
@@ -596,6 +597,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
             _seccionEmpresa(),
             AppLayout.vL,
             _seccionEmpresaModoSimplificadoCard(),
+            const SeccionConfiguracionManifiestoGlobal(),
           ],
         );
       case _SeccionConfig.documentos:
@@ -1779,15 +1781,14 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
     final temaActual = ref.watch(appThemeProvider);
     final idiomaActual = ref.watch(idiomaProvider);
     final sesionMenuCfg = ref.watch(sesionProvider);
-    final rolMenuCfg = sesionMenuCfg?.rol ?? '';
-    bool puedeMenuCfg(String permiso) => rolTienePermiso(rolMenuCfg, permiso);
     final esAdminMenuCfg = sesionMenuCfg?.esAdmin ?? false;
     final esDuenoMenuCfg = esDuenoPlataforma(sesionMenuCfg?.username);
-    final gatesMenuCfg =
-        LicenciaGates(ref.watch(licenciaActualProvider).valueOrNull);
-    final modoSimpleMenuCfg = ref.watch(modoSimplificadoProvider);
+    final gatesMenuCfg = LicenciaGates(
+      ref.watch(licenciaActualProvider).valueOrNull,
+    );
     final pedidosMenuCfg =
-        ref.watch(pedidosPendientesCountProvider).valueOrNull ?? 0;    Widget tile({
+        ref.watch(pedidosPendientesCountProvider).valueOrNull ?? 0;
+    Widget tile({
       required IconData icon,
       required String title,
       required String subtitle,
@@ -1941,14 +1942,12 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
           const SizedBox(height: 18),
           Text(
             'Administración y plataforma',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
-          if (!modoSimpleMenuCfg &&
-              gatesMenuCfg.permiteUsuariosExtra &&
-              puedeMenuCfg(Permiso.usuariosGestionar))
+          if (sesionMenuCfg != null)
             tile(
               icon: Icons.manage_accounts_outlined,
               title: 'Usuarios',
@@ -2006,7 +2005,8 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
           ],
           const SizedBox(height: 8),
           tile(
-            icon: Icons.privacy_tip_outlined,            title: 'Privacidad',
+            icon: Icons.privacy_tip_outlined,
+            title: 'Privacidad',
             subtitle: 'Datos locales y politica del software',
             onTap: () => context.push('/legal/privacidad'),
           ),

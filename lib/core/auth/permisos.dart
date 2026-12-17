@@ -12,6 +12,10 @@ bool rutaPermitida(String path, UsuarioSesion? sesion) {
     return true;
   }
 
+  // Cualquier usuario autenticado puede consultar y actualizar su perfil.
+  // La gestión de otras cuentas y la creación se validan dentro de UsuariosPage.
+  if (p == '/usuarios') return true;
+
   final rol = normalizarRol(sesion.rol);
 
   // Cajero: estación de caja + cobro + cuentas por cobrar

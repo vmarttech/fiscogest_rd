@@ -165,11 +165,123 @@ class AppDatabase extends _$AppDatabase {
   static final AppDatabase _instance = AppDatabase._internal();
   CuentasCobrarDao get cuentasCobrarDao => CuentasCobrarDao(this);
   @override
-  int get schemaVersion => 100;
+  int get schemaVersion => 101;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (Migrator m) async {
       await m.createAll();
+      await m.database.customStatement('''
+        CREATE TABLE IF NOT EXISTS manifiesto_config_global (
+          id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+          imprimir INTEGER NOT NULL DEFAULT 1,
+          titulo TEXT NOT NULL DEFAULT 'MANIFIESTO DE ENTREGA, TRANSPORTE Y RECEPCION DE MERCANCIAS',
+          subtitulo TEXT NOT NULL DEFAULT 'PACKING LIST / BATCH LIST (LISTA DE LOTES)',
+          prefijo_numero TEXT NOT NULL DEFAULT 'MNF',
+          longitud_secuencia INTEGER NOT NULL DEFAULT 6,
+          tipo_operacion TEXT NOT NULL DEFAULT 'TRASLADO_INTERNO',
+          tipo_transporte TEXT NOT NULL DEFAULT 'FLOTA_PROPIA',
+          transportista TEXT NOT NULL DEFAULT '',
+          rnc_transportista TEXT NOT NULL DEFAULT '',
+          conductor TEXT NOT NULL DEFAULT '',
+          conductor_documento TEXT NOT NULL DEFAULT '',
+          conductor_licencia TEXT NOT NULL DEFAULT '',
+          conductor_telefono TEXT NOT NULL DEFAULT '',
+          vehiculo TEXT NOT NULL DEFAULT '',
+          placa TEXT NOT NULL DEFAULT '',
+          precinto TEXT NOT NULL DEFAULT '',
+          mostrar_transporte INTEGER NOT NULL DEFAULT 1,
+          mostrar_vehiculo INTEGER NOT NULL DEFAULT 1,
+          mostrar_conductor INTEGER NOT NULL DEFAULT 1,
+          mostrar_precinto INTEGER NOT NULL DEFAULT 1,
+          mostrar_recepcion INTEGER NOT NULL DEFAULT 1,
+          mostrar_bultos_peso INTEGER NOT NULL DEFAULT 1,
+          mostrar_firmas INTEGER NOT NULL DEFAULT 1,
+          mostrar_retorno INTEGER NOT NULL DEFAULT 0,
+          observaciones TEXT NOT NULL DEFAULT '',
+          texto_precaucion TEXT NOT NULL DEFAULT '',
+          actualizado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+      ''');
+      await m.database.customStatement('''
+        INSERT OR IGNORE INTO manifiesto_config_global (
+          id, imprimir, titulo, subtitulo, prefijo_numero, longitud_secuencia,
+          tipo_operacion, tipo_transporte, mostrar_transporte, mostrar_vehiculo,
+          mostrar_conductor, mostrar_precinto, mostrar_recepcion,
+          mostrar_bultos_peso, mostrar_firmas, mostrar_retorno
+        ) VALUES (1,1,'MANIFIESTO DE ENTREGA, TRANSPORTE Y RECEPCION DE MERCANCIAS',
+        'PACKING LIST / BATCH LIST (LISTA DE LOTES)','MNF',6,'TRASLADO_INTERNO',
+        'FLOTA_PROPIA',1,1,1,1,1,1,1,0)
+      ''');
+      await m.database.customStatement('''
+        CREATE TABLE IF NOT EXISTS manifiesto_cabeceras (
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          transferencia_id INTEGER NOT NULL UNIQUE,
+          numero_manifiesto TEXT NOT NULL DEFAULT '',
+          tipo_operacion TEXT NOT NULL DEFAULT 'TRASLADO_INTERNO',
+          estado TEXT NOT NULL DEFAULT 'completado',
+          tipo_transporte TEXT NOT NULL DEFAULT 'FLOTA_PROPIA',
+          empresa_transporte TEXT NOT NULL DEFAULT '',
+          rnc_transporte TEXT NOT NULL DEFAULT '',
+          conductor TEXT NOT NULL DEFAULT '',
+          documento_conductor TEXT NOT NULL DEFAULT '',
+          licencia_conductor TEXT NOT NULL DEFAULT '',
+          telefono_conductor TEXT NOT NULL DEFAULT '',
+          vehiculo TEXT NOT NULL DEFAULT '',
+          placa TEXT NOT NULL DEFAULT '',
+          precinto TEXT NOT NULL DEFAULT '',
+          fecha_programada_texto TEXT NOT NULL DEFAULT '',
+          fecha_salida_texto TEXT NOT NULL DEFAULT '',
+          fecha_cierre_texto TEXT NOT NULL DEFAULT '',
+          direccion_destino TEXT NOT NULL DEFAULT '',
+          documento_referencia TEXT NOT NULL DEFAULT '',
+          estado_parada TEXT NOT NULL DEFAULT 'entregado_total',
+          hora_llegada_texto TEXT NOT NULL DEFAULT '',
+          hora_salida_texto TEXT NOT NULL DEFAULT '',
+          cantidad_recibida REAL NOT NULL DEFAULT 0,
+          cantidad_rechazada REAL NOT NULL DEFAULT 0,
+          motivo_novedad TEXT NOT NULL DEFAULT '',
+          observacion_recepcion TEXT NOT NULL DEFAULT '',
+          recibido_por TEXT NOT NULL DEFAULT '',
+          recibido_documento TEXT NOT NULL DEFAULT '',
+          creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          actualizado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+      ''');
+      await m.database.customStatement('''
+        CREATE TABLE IF NOT EXISTS manifiesto_detalles (
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          transferencia_id INTEGER NOT NULL,
+          linea_orden INTEGER NOT NULL DEFAULT 1,
+          producto_id INTEGER NOT NULL DEFAULT 0,
+          codigo TEXT NOT NULL DEFAULT '',
+          descripcion TEXT NOT NULL DEFAULT '',
+          lote_serie TEXT NOT NULL DEFAULT '',
+          unidad_medida TEXT NOT NULL DEFAULT 'UND',
+          cantidad_despachada REAL NOT NULL DEFAULT 0,
+          cantidad_recibida REAL NOT NULL DEFAULT 0,
+          cantidad_rechazada REAL NOT NULL DEFAULT 0,
+          bultos INTEGER NOT NULL DEFAULT 0,
+          peso_bruto_kg REAL NOT NULL DEFAULT 0,
+          volumen_m3 REAL NOT NULL DEFAULT 0,
+          motivo_novedad TEXT NOT NULL DEFAULT '',
+          observacion TEXT NOT NULL DEFAULT ''
+        )
+      ''');
+      await m.database.customStatement('''
+        CREATE TABLE IF NOT EXISTS manifiesto_actas_custodia (
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          transferencia_id INTEGER NOT NULL,
+          etapa TEXT NOT NULL DEFAULT '',
+          nombre TEXT NOT NULL DEFAULT '',
+          documento_identidad TEXT NOT NULL DEFAULT '',
+          cargo TEXT NOT NULL DEFAULT '',
+          firma_url TEXT NOT NULL DEFAULT '',
+          evidencias_json TEXT NOT NULL DEFAULT '[]',
+          geolocalizacion TEXT NOT NULL DEFAULT '',
+          fecha_hora TEXT NOT NULL DEFAULT '',
+          observacion TEXT NOT NULL DEFAULT ''
+        )
+      ''');
 
       await m.database.customStatement('''
         CREATE TABLE IF NOT EXISTS tipos_producto_dinamicos (
@@ -288,6 +400,120 @@ class AppDatabase extends _$AppDatabase {
       await m.database.customStatement(_crearColaSincronizacion);
     },
     onUpgrade: (Migrator m, int from, int to) async {
+      if (from < 101) {
+        await m.database.customStatement('''
+          CREATE TABLE IF NOT EXISTS manifiesto_config_global (
+            id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+            imprimir INTEGER NOT NULL DEFAULT 1,
+            titulo TEXT NOT NULL DEFAULT 'MANIFIESTO DE ENTREGA, TRANSPORTE Y RECEPCION DE MERCANCIAS',
+            subtitulo TEXT NOT NULL DEFAULT 'PACKING LIST / BATCH LIST (LISTA DE LOTES)',
+            prefijo_numero TEXT NOT NULL DEFAULT 'MNF',
+            longitud_secuencia INTEGER NOT NULL DEFAULT 6,
+            tipo_operacion TEXT NOT NULL DEFAULT 'TRASLADO_INTERNO',
+            tipo_transporte TEXT NOT NULL DEFAULT 'FLOTA_PROPIA',
+            transportista TEXT NOT NULL DEFAULT '',
+            rnc_transportista TEXT NOT NULL DEFAULT '',
+            conductor TEXT NOT NULL DEFAULT '',
+            conductor_documento TEXT NOT NULL DEFAULT '',
+            conductor_licencia TEXT NOT NULL DEFAULT '',
+            conductor_telefono TEXT NOT NULL DEFAULT '',
+            vehiculo TEXT NOT NULL DEFAULT '',
+            placa TEXT NOT NULL DEFAULT '',
+            precinto TEXT NOT NULL DEFAULT '',
+            mostrar_transporte INTEGER NOT NULL DEFAULT 1,
+            mostrar_vehiculo INTEGER NOT NULL DEFAULT 1,
+            mostrar_conductor INTEGER NOT NULL DEFAULT 1,
+            mostrar_precinto INTEGER NOT NULL DEFAULT 1,
+            mostrar_recepcion INTEGER NOT NULL DEFAULT 1,
+            mostrar_bultos_peso INTEGER NOT NULL DEFAULT 1,
+            mostrar_firmas INTEGER NOT NULL DEFAULT 1,
+            mostrar_retorno INTEGER NOT NULL DEFAULT 0,
+            observaciones TEXT NOT NULL DEFAULT '',
+            texto_precaucion TEXT NOT NULL DEFAULT '',
+            actualizado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+          )
+        ''');
+        await m.database.customStatement('''
+          INSERT OR IGNORE INTO manifiesto_config_global (
+            id, imprimir, titulo, subtitulo, prefijo_numero, longitud_secuencia,
+            tipo_operacion, tipo_transporte, mostrar_transporte, mostrar_vehiculo,
+            mostrar_conductor, mostrar_precinto, mostrar_recepcion,
+            mostrar_bultos_peso, mostrar_firmas, mostrar_retorno
+          ) VALUES (1,1,'MANIFIESTO DE ENTREGA, TRANSPORTE Y RECEPCION DE MERCANCIAS',
+          'PACKING LIST / BATCH LIST (LISTA DE LOTES)','MNF',6,'TRASLADO_INTERNO',
+          'FLOTA_PROPIA',1,1,1,1,1,1,1,0)
+        ''');
+        await m.database.customStatement('''
+          CREATE TABLE IF NOT EXISTS manifiesto_cabeceras (
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            transferencia_id INTEGER NOT NULL UNIQUE,
+            numero_manifiesto TEXT NOT NULL DEFAULT '',
+            tipo_operacion TEXT NOT NULL DEFAULT 'TRASLADO_INTERNO',
+            estado TEXT NOT NULL DEFAULT 'completado',
+            tipo_transporte TEXT NOT NULL DEFAULT 'FLOTA_PROPIA',
+            empresa_transporte TEXT NOT NULL DEFAULT '',
+            rnc_transporte TEXT NOT NULL DEFAULT '',
+            conductor TEXT NOT NULL DEFAULT '',
+            documento_conductor TEXT NOT NULL DEFAULT '',
+            licencia_conductor TEXT NOT NULL DEFAULT '',
+            telefono_conductor TEXT NOT NULL DEFAULT '',
+            vehiculo TEXT NOT NULL DEFAULT '',
+            placa TEXT NOT NULL DEFAULT '',
+            precinto TEXT NOT NULL DEFAULT '',
+            fecha_programada_texto TEXT NOT NULL DEFAULT '',
+            fecha_salida_texto TEXT NOT NULL DEFAULT '',
+            fecha_cierre_texto TEXT NOT NULL DEFAULT '',
+            direccion_destino TEXT NOT NULL DEFAULT '',
+            documento_referencia TEXT NOT NULL DEFAULT '',
+            estado_parada TEXT NOT NULL DEFAULT 'entregado_total',
+            hora_llegada_texto TEXT NOT NULL DEFAULT '',
+            hora_salida_texto TEXT NOT NULL DEFAULT '',
+            cantidad_recibida REAL NOT NULL DEFAULT 0,
+            cantidad_rechazada REAL NOT NULL DEFAULT 0,
+            motivo_novedad TEXT NOT NULL DEFAULT '',
+            observacion_recepcion TEXT NOT NULL DEFAULT '',
+            recibido_por TEXT NOT NULL DEFAULT '',
+            recibido_documento TEXT NOT NULL DEFAULT '',
+            creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            actualizado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+          )
+        ''');
+        await m.database.customStatement('''
+          CREATE TABLE IF NOT EXISTS manifiesto_detalles (
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            transferencia_id INTEGER NOT NULL,
+            linea_orden INTEGER NOT NULL DEFAULT 1,
+            producto_id INTEGER NOT NULL DEFAULT 0,
+            codigo TEXT NOT NULL DEFAULT '',
+            descripcion TEXT NOT NULL DEFAULT '',
+            lote_serie TEXT NOT NULL DEFAULT '',
+            unidad_medida TEXT NOT NULL DEFAULT 'UND',
+            cantidad_despachada REAL NOT NULL DEFAULT 0,
+            cantidad_recibida REAL NOT NULL DEFAULT 0,
+            cantidad_rechazada REAL NOT NULL DEFAULT 0,
+            bultos INTEGER NOT NULL DEFAULT 0,
+            peso_bruto_kg REAL NOT NULL DEFAULT 0,
+            volumen_m3 REAL NOT NULL DEFAULT 0,
+            motivo_novedad TEXT NOT NULL DEFAULT '',
+            observacion TEXT NOT NULL DEFAULT ''
+          )
+        ''');
+        await m.database.customStatement('''
+          CREATE TABLE IF NOT EXISTS manifiesto_actas_custodia (
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            transferencia_id INTEGER NOT NULL,
+            etapa TEXT NOT NULL DEFAULT '',
+            nombre TEXT NOT NULL DEFAULT '',
+            documento_identidad TEXT NOT NULL DEFAULT '',
+            cargo TEXT NOT NULL DEFAULT '',
+            firma_url TEXT NOT NULL DEFAULT '',
+            evidencias_json TEXT NOT NULL DEFAULT '[]',
+            geolocalizacion TEXT NOT NULL DEFAULT '',
+            fecha_hora TEXT NOT NULL DEFAULT '',
+            observacion TEXT NOT NULL DEFAULT ''
+          )
+        ''');
+      }
       if (from < 96) {
         await m.database.customStatement('''
         CREATE TABLE IF NOT EXISTS tipos_producto_dinamicos (

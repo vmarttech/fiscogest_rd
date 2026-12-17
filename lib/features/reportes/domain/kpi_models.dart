@@ -73,10 +73,11 @@ class KpiPeriodo {
 }
 
 class SeriePunto {
-  const SeriePunto(this.label, this.valor, {this.fecha});
+  const SeriePunto(this.label, this.valor, {this.fecha, this.margenPct});
   final String label;
   final double valor;
   final DateTime? fecha;
+  final double? margenPct;
 }
 
 class TopProducto {

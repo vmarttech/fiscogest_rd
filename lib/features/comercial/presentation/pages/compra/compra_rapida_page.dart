@@ -793,11 +793,11 @@ class _CompraRapidaPageState extends ConsumerState<CompraRapidaPage> {
               ),
             ),
             const SizedBox(height: 2),
-            Align(
+            const Align(
               alignment: Alignment.centerRight,
               child: Text(
                 'Precio final se refleja en inventario.',
-                style: const TextStyle(fontSize: 10, color: _C.muted),
+                style: TextStyle(fontSize: 10, color: _C.muted),
                 textAlign: TextAlign.right,
               ),
             ),
