@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:async';
 import 'package:fiscogest_rd/core/auth/sesion_persistente.dart';
 import 'package:fiscogest_rd/core/navigation/rutas_principales.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:fiscogest_rd/features/configuracion/presentation/providers/configuracion_providers.dart';
 import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
 import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
@@ -172,7 +173,17 @@ class AppShell extends ConsumerWidget {
     return PopScope<void>(
       // Las rutas principales no tienen flecha Atrás en la app; el sistema
       // Android debe respetar lo mismo y no mostrar la pantalla anterior.
-      canPop: !esRutaPrincipalApp(currentPath),
+      canPop: !esRutaPrincipalApp(currentPath) || GoRouter.of(context).canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        // Si una pantalla secundaria se abrió con router.go desde el menú,
+        // puede no existir una ruta apilada que Android pueda sacar. En ese
+        // caso usamos el mismo retorno seguro del botón de la barra.
+        if (!didPop &&
+            (!esRutaPrincipalApp(currentPath) ||
+                GoRouter.of(context).canPop())) {
+          safeBack(context);
+        }
+      },
       child: Scaffold(
         backgroundColor: AppColors.pageBackground,
         drawer: Builder(
@@ -600,7 +611,9 @@ class AppShell extends ConsumerWidget {
                     if (puede(Permiso.ventasCotizar))
                       _buildNavItem(
                         context,
-                        '/ventas/cotizaciones/nueva',
+                        AppBreakpoints.isMobile(context)
+                            ? '/ventas'
+                            : '/ventas/cotizaciones/nueva',
                         'Ventas',
                         Icons.point_of_sale,
                         currentPath,

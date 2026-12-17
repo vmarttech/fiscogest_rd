@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/core/sync/supabase/producto_sync.dart';
@@ -12,10 +14,22 @@ class InventarioRepositoryImpl implements IInventarioRepository {
   Future<void> _sincronizarStockProducto(int productoId) async {
     try {
       final sync = ProductoSync(_db);
-      await sync.encolarProducto(productoId, accion: 'upsert', origen: 'ajuste_stock_legacy');
-      if (SupabaseConfig.isConfigured && await SupabaseConfig.hayRed()) {
-        await sync.pushPendientes();
-      }
+      await sync.encolarProducto(
+        productoId,
+        accion: 'upsert',
+        origen: 'ajuste_stock_legacy',
+      );
+      // Guardado local inmediato. La subida queda en segundo plano;
+      // SyncEngine/Scheduler la drena cuando haya red.
+      Future<void>(() async {
+        try {
+          if (SupabaseConfig.isConfigured && await SupabaseConfig.hayRed()) {
+            await sync.pushPendientes();
+          }
+        } catch (_) {
+          // La cola SQLite conserva el evento para un próximo drenaje.
+        }
+      }).ignore();
     } catch (e) {
       debugPrint('InventarioRepository cola producto #$productoId: $e');
     }

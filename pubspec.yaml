@@ -64,6 +64,7 @@ flutter:
     - assets/ecf_xsd/
     - assets/branding/app_icon.png
     - assets/images/fondo.png
+    - assets/images/imagen.png
 
 # Iconos adaptativos (Android) + iOS/desktop/web
 flutter_launcher_icons:

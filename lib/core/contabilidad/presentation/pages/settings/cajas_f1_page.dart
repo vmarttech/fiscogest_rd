@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:fiscogest_rd/core/contabilidad/domain/models/caja_f1.dart';
@@ -136,7 +137,7 @@ class _CajasF1PageState extends ConsumerState<CajasF1Page> {
   Widget build(BuildContext context) {
     final provider = ref.watch(cajasF1Provider);
     return Scaffold(
-      appBar: AppBar(title: Text(_t('acct_f1_cajas_title'))),
+      appBar: AppBar(automaticallyImplyLeading: false, leading: safeBackButton(context, fallback: '/contabilidad'), title: Text(_t('acct_f1_cajas_title'))),
       floatingActionButton: FloatingActionButton(
         onPressed: _agregar,
         child: const Icon(Icons.add),

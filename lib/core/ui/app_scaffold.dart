@@ -89,8 +89,25 @@ class AppScaffold extends StatelessWidget {
         context.findAncestorWidgetOfExactType<AppShell>() != null;
 
     final isDesktop = AppBreakpoints.useWideChrome(context);
+    final canReturnToPrevious = GoRouter.of(context).canPop();
     Widget? resolvedLeading;
-    if (principal && underShell && !isDesktop) {
+    if (underShell && !isDesktop && canReturnToPrevious) {
+      // Una misma ruta puede abrirse desde el menú o desde otra pantalla.
+      // Si hay historial, conserva la vuelta a ese origen.
+      resolvedLeading = IconButton(
+        icon: const Icon(Icons.arrow_back),
+        tooltip: 'Atrás',
+        onPressed: () => safeBack(context),
+        style: IconButton.styleFrom(
+          foregroundColor: Colors.white,
+          backgroundColor: Colors.white.withValues(alpha: 0.1),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+    } else if (principal && underShell && !isDesktop) {
       // Un destino principal siempre conserva acceso al menú; no vuelve a
       // mostrar un retorno aunque la página haya definido un leading propio.
       resolvedLeading = IconButton(
@@ -108,7 +125,9 @@ class AppScaffold extends StatelessWidget {
       );
     } else {
       resolvedLeading = leading;
-      if (resolvedLeading == null && showBackButton && !principal) {
+      if (resolvedLeading == null &&
+          showBackButton &&
+          (!principal || canReturnToPrevious)) {
         resolvedLeading = IconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: 'Atrás',

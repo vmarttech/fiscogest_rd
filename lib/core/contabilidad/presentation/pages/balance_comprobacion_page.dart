@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/entities/linea_asiento.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/entities/plan_cuenta.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/services/calculador_saldos.dart';
@@ -92,7 +93,7 @@ class _BalanceComprobacionPageState extends State<BalanceComprobacionPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(AcctStrings.trialBalanceTitle)),
+      appBar: AppBar(automaticallyImplyLeading: false, leading: safeBackButton(context, fallback: '/contabilidad'), title: const Text(AcctStrings.trialBalanceTitle)),
       body: Column(
         children: [
           Padding(

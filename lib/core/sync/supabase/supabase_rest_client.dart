@@ -22,6 +22,8 @@ class SupabaseRestClient {
     'caja_sesiones',
     'caja_movimientos',
     'fios',
+    'cuentas_cobrar',
+    'cobros_cxc',
     'usuarios',
     'dispositivos_licencia',
     'tipos_producto_dinamicos',

@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:fiscogest_rd/core/legal/legal_texts.dart';
 import 'package:fiscogest_rd/core/ui/app_scaffold.dart';
-import 'package:fiscogest_rd/core/presentation/widgets/shell_drawer_scope.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
 
 enum LegalDocumento { privacidad, terminos, eliminarCuenta }
@@ -144,7 +144,7 @@ class _LegalPageState extends State<LegalPage> {
     return PopScope<void>(
       canPop: canPop,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) ShellDrawerScope.open(context);
+        if (!didPop) safeBack(context, fallback: '/configuracion');
       },
       child: AppScaffold(
         title: _titulo,

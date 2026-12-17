@@ -13,6 +13,7 @@ import 'package:fiscogest_rd/core/ui/app_breakpoints.dart';
 import 'package:fiscogest_rd/core/ui/app_button.dart';
 import 'package:fiscogest_rd/core/ui/app_colors.dart';
 import 'package:fiscogest_rd/core/ui/app_scaffold.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:fiscogest_rd/core/ui/app_textfield.dart';
 import 'package:fiscogest_rd/core/ui/app_typography.dart';
 import 'package:fiscogest_rd/features/e_cf/domain/entities/ecfe_config.dart';
@@ -111,6 +112,12 @@ class _EcfeHubPageState extends ConsumerState<EcfeHubPage>
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                     child: Row(
                       children: [
+                        IconButton(
+                          tooltip: 'Volver',
+                          onPressed: () =>
+                              safeBack(context, fallback: '/sales'),
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        ),
                         const Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

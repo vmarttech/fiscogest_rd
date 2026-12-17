@@ -193,14 +193,29 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
     }
     try {
-      await SyncEngine(db).pushAll();
+      // Entra a la app sin esperar la subida completa; drena en segundo plano.
+      final Future<void> pendingPush = SyncEngine(db).pushAll().catchError((
+        Object e,
+        StackTrace st,
+      ) {
+        debugPrint('Push post-login diferido: $e');
+        debugPrint('$st');
+      });
+      unawaited(pendingPush);
     } catch (e, st) {
       debugPrint('Push post-login: $e');
       debugPrint('$st');
     }
     if (!requiereSetup) {
       try {
-        await ProductoSync(db).pushPendientes();
+        final Future<int> pendingProductos = ProductoSync(db)
+            .pushPendientes()
+            .catchError((Object e, StackTrace st) {
+              debugPrint('Productos post-login diferido: $e');
+              debugPrint('$st');
+              return 0;
+            });
+        unawaited(pendingProductos);
       } catch (e, st) {
         debugPrint('Push productos post-login: $e');
         debugPrint('$st');
@@ -238,7 +253,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 }
               }
               ref.invalidate(licenciaActualProvider);
-      ref.invalidate(dispositivosListaProvider);
+              ref.invalidate(dispositivosListaProvider);
               res = await AuthService(db).login(user, pass);
               if (res == null) {
                 debugPrint(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/entities/asiento_contable.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/entities/linea_asiento.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/enums/estado_asiento.dart';
@@ -111,6 +112,8 @@ class _DetalleAsientoPageState extends State<DetalleAsientoPage> {
     final a = _asiento;
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: safeBackButton(context, fallback: '/contabilidad'),
         title: const Text(AcctStrings.entryDetail),
         actions: [
           if (a != null && a.estado == EstadoAsiento.contabilizado)

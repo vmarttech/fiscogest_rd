@@ -22,7 +22,24 @@ class VentasHistorialPage extends ConsumerWidget {
         icon: const Icon(Icons.arrow_back),
         onPressed: () => safeBack(context, fallback: '/ventas'),
       ),
-      body: const HistorialVentas(standalone: true),
+      body: desktop
+          ? Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: () => safeBack(context, fallback: '/ventas'),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                      label: const Text('Volver'),
+                    ),
+                  ),
+                ),
+                const Expanded(child: HistorialVentas(standalone: true)),
+              ],
+            )
+          : const HistorialVentas(standalone: true),
     );
   }
 }

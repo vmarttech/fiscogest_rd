@@ -20,7 +20,6 @@ class ProductoSync {
     );
   }
 
-
   /// Encola la ficha actual del producto para que [pushPendientes] suba el
   /// saldo y demás datos maestros. No sincroniza kardex ni stock_almacen.
   Future<void> encolarProducto(
@@ -32,9 +31,9 @@ class ProductoSync {
       final negocioId = await NegocioLocal.getId();
       if (negocioId == null || negocioId.trim().isEmpty) return;
 
-      final row = await (_db.select(_db.productosTable)
-            ..where((t) => t.id.equals(productoId)))
-          .getSingleOrNull();
+      final row = await (_db.select(
+        _db.productosTable,
+      )..where((t) => t.id.equals(productoId))).getSingleOrNull();
 
       await ColaMovimientosSync(_db).encolar(
         negocioId: negocioId.trim(),
@@ -98,10 +97,7 @@ class ProductoSync {
         try {
           await SupabaseRestClient().delete(
             table: 'productos',
-            filters: {
-              'negocio_id': 'eq.$nid',
-              'id_local': 'eq.$entidadId',
-            },
+            filters: {'negocio_id': 'eq.$nid', 'id_local': 'eq.$entidadId'},
           );
           await cola.marcarCompleto(eventoId);
           procesados++;
@@ -134,8 +130,9 @@ class ProductoSync {
     for (var i = 0; i < lista.length; i += _lote) {
       final fin = i + _lote > lista.length ? lista.length : i + _lote;
       final chunk = lista.sublist(i, fin);
-      final payload =
-          chunk.map((p) => _payloadProducto(p, nid)).toList(growable: false);
+      final payload = chunk
+          .map((p) => _payloadProducto(p, nid))
+          .toList(growable: false);
 
       try {
         await SupabaseRestClient().upsert(
@@ -169,11 +166,12 @@ class ProductoSync {
   }
 
   /// Payload de ficha (mismo contrato que pushTodos). No incluye kardex.
-  Map<String, dynamic> _payloadProducto(
-    ProductoData p,
-    String negocioId,
-  ) {
-    final payload = <String, dynamic>{
+  Map<String, dynamic> _payloadProducto(ProductoData p, String negocioId) {
+    final barcode = p.codigoBarras?.trim();
+
+    // PostgREST requiere que todas las filas de un lote tengan las mismas
+    // llaves; las opcionales van explícitamente en null cuando no aplican.
+    return <String, dynamic>{
       'negocio_id': negocioId,
       'id_local': p.id,
       'codigo': p.codigo,
@@ -184,24 +182,11 @@ class ProductoSync {
       'activo': p.activo == 1,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
       'stock_minimo': p.stockMinimo ?? 0,
+      'categoria_id_local': p.categoriaId == 0 ? null : p.categoriaId,
+      'marca_id_local': p.marcaId == 0 ? null : p.marcaId,
+      'unidad_medida_id_local': p.unidadMedidaId == 0 ? null : p.unidadMedidaId,
+      'codigo_barra': (barcode != null && barcode.isNotEmpty) ? barcode : null,
     };
-
-    if (p.categoriaId != 0) {
-      payload['categoria_id_local'] = p.categoriaId;
-    }
-    if (p.marcaId != 0) {
-      payload['marca_id_local'] = p.marcaId;
-    }
-    if (p.unidadMedidaId != 0) {
-      payload['unidad_medida_id_local'] = p.unidadMedidaId;
-    }
-
-    final barcode = p.codigoBarras?.trim();
-    if (barcode != null && barcode.isNotEmpty) {
-      payload['codigo_barra'] = barcode;
-    }
-
-    return payload;
   }
 
   int? _asInt(Object? value) {

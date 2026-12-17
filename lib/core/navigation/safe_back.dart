@@ -5,6 +5,13 @@ import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
 
 String _rutaAnterior(String path, String fallback) {
   if (path.startsWith('/admin/negocios/')) return '/admin/negocios';
+  if (path.startsWith('/inventario/atributos-dinamicos/')) {
+    return '/inventario/tipos-dinamicos';
+  }
+  if (path.startsWith('/inventario-fisico/capturar/')) {
+    return '/inventario-fisico/listar';
+  }
+  if (path.startsWith('/ventas/cobro/cxc/')) return '/creditos/cuentas';
   if (path.startsWith('/compras/detalle/')) return '/compras/lista';
   if (path.startsWith('/compras/historial-costos/')) return '/compras';
   if (path.startsWith('/inventario/entrada/') ||
@@ -22,9 +29,9 @@ String _rutaAnterior(String path, String fallback) {
   }
 
   const rutasAnteriores = <String, String>{
-    '/admin/negocios': '/',
-    '/admin/avisos/nuevo': '/',
-    '/admin/campanas': '/',
+    '/admin/negocios': '/configuracion',
+    '/admin/avisos/nuevo': '/configuracion',
+    '/admin/campanas': '/configuracion',
     '/admin/campanas/nueva': '/admin/campanas',
     '/ofertas-disponibles': '/',
     '/productos/nuevo': '/inventario',
@@ -38,6 +45,11 @@ String _rutaAnterior(String path, String fallback) {
     '/licencia/comprar': '/licencia',
     '/licencia/activar': '/licencia',
     '/licencia/admin': '/licencia',
+    '/legal/privacidad': '/configuracion',
+    '/legal/terminos': '/configuracion',
+    '/legal/eliminar-cuenta': '/configuracion',
+    '/contabilidad/asientos/nuevo': '/contabilidad',
+    '/contabilidad/asientos/detalle': '/contabilidad',
     '/nomina/planillas': '/nomina',
     '/nomina/prestaciones': '/nomina',
   };
@@ -47,6 +59,15 @@ String _rutaAnterior(String path, String fallback) {
   final slash = path.lastIndexOf('/');
   if (slash > 0) return path.substring(0, slash);
   return fallback;
+}
+
+/// Leading uniforme para páginas secundarias que usan un Scaffold propio.
+Widget safeBackButton(BuildContext context, {required String fallback}) {
+  return IconButton(
+    tooltip: 'Atrás',
+    icon: const Icon(Icons.arrow_back),
+    onPressed: () => safeBack(context, fallback: fallback),
+  );
 }
 
 void safeBack(BuildContext context, {String fallback = '/'}) {

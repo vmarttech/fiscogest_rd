@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:flutter/services.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/entities/asiento_contable.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/entities/linea_asiento.dart';
@@ -136,7 +137,7 @@ class _NuevoAsientoPageState extends State<NuevoAsientoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(AcctStrings.entryNew)),
+      appBar: AppBar(automaticallyImplyLeading: false, leading: safeBackButton(context, fallback: '/contabilidad'), title: const Text(AcctStrings.entryNew)),
       body: _cargandoCuentas
           ? const Center(child: CircularProgressIndicator())
           : ListView(

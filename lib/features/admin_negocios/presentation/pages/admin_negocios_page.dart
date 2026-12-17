@@ -164,7 +164,6 @@ class _AdminNegociosPageState extends ConsumerState<AdminNegociosPage> {
     return AppScaffold(
       title: 'Negocios registrados',
       showAppBar: !desktop,
-      showBackButton: false,
       body: RefreshIndicator(
         onRefresh: notifier.recargar,
         child: SingleChildScrollView(
@@ -185,7 +184,8 @@ class _AdminNegociosPageState extends ConsumerState<AdminNegociosPage> {
                     title: 'Negocios registrados',
                     subtitle:
                         'Consulta y administra el acceso de los negocios en VendiFlux.',
-                    showBack: false,
+                    showBack: true,
+                    backFallbackRoute: '/configuracion',
                   ),
                   _ResumenNegocios(filas: lista.filas),
                   const SizedBox(height: 16),

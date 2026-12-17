@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/entities/asiento_contable.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/entities/linea_asiento.dart';
 import 'package:fiscogest_rd/core/contabilidad/presentation/acct_strings.dart';
@@ -86,7 +87,7 @@ class _LibroDiarioPageState extends State<LibroDiarioPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(AcctStrings.journalTitle)),
+      appBar: AppBar(automaticallyImplyLeading: false, leading: safeBackButton(context, fallback: '/contabilidad'), title: const Text(AcctStrings.journalTitle)),
       body: Column(
         children: [
           Padding(

@@ -35,16 +35,23 @@ class _VentasContenedorPageState extends ConsumerState<VentasContenedorPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (MediaQuery.sizeOf(context).width < 768) {
+        ref.read(ventasNavegacionProvider.notifier).volverAlInicio();
+        return;
+      }
       ref
           .read(ventasNavegacionProvider.notifier)
           .establecerModoOperacion(widget.modoInicial);
+      ref.read(ventasNavegacionProvider.notifier).volverAlInicio();
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final sesion = ref.watch(sesionProvider);
-    if (sesion != null && normalizarRol(sesion.rol) == 'Cajero') {
+    final mobile = AppBreakpoints.isMobile(context);
+    if (!mobile && sesion != null && normalizarRol(sesion.rol) == 'Cajero') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) context.go('/ventas/cobro');
       });
@@ -57,7 +64,6 @@ class _VentasContenedorPageState extends ConsumerState<VentasContenedorPage> {
     final modoOperacion = ref.watch(
       ventasNavegacionProvider.select((e) => e.modoOperacion),
     );
-    final mobile = AppBreakpoints.isMobile(context);
 
     final String tituloApp = switch (modoOperacion) {
       ModoOperacion.venta || ModoOperacion.cobrar => 'VENTAS',
@@ -84,15 +90,17 @@ class _VentasContenedorPageState extends ConsumerState<VentasContenedorPage> {
       _ => Icons.storefront_rounded,
     };
 
-    final Widget vistaActiva = switch (vistaActual) {
-      VistaActual.inicio => const VistaInicioVacia(),
-      VistaActual.inventario => const VistaInventario(),
-      VistaActual.detalle => const VistaDetalle(),
-      VistaActual.historial => const HistorialVentas(),
-    };
+    final Widget vistaActiva = mobile
+        ? const VistaInicioVacia()
+        : switch (vistaActual) {
+            VistaActual.inicio => const VistaInicioVacia(),
+            VistaActual.inventario => const VistaInventario(),
+            VistaActual.detalle => const VistaDetalle(),
+            VistaActual.historial => const HistorialVentas(),
+          };
 
     // El encabezado de dashboard también orienta la pantalla inicial en móvil.
-    final showHero = vistaActual == VistaActual.inicio;
+    final showHero = !mobile && vistaActual == VistaActual.inicio;
 
     return AppScaffold(
       title: tituloApp,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:fiscogest_rd/core/contabilidad/domain/services/saldo_apertura_f1.dart';
@@ -41,7 +42,7 @@ class _AperturaF1PageState extends ConsumerState<AperturaF1Page> {
     final borrador = provider.borradorValido();
 
     return Scaffold(
-      appBar: AppBar(title: Text(_t('acct_f1_ap_title'))),
+      appBar: AppBar(automaticallyImplyLeading: false, leading: safeBackButton(context, fallback: '/contabilidad'), title: Text(_t('acct_f1_ap_title'))),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [

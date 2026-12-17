@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:fiscogest_rd/core/contabilidad/domain/models/periodo_f1.dart';
@@ -128,7 +129,7 @@ class _PeriodosF1PageState extends ConsumerState<PeriodosF1Page> {
     final provider = ref.watch(periodosF1Provider);
     final meses = provider.mesesDe(DateTime.now().year);
     return Scaffold(
-      appBar: AppBar(title: Text(_t('acct_f1_periods_title'))),
+      appBar: AppBar(automaticallyImplyLeading: false, leading: safeBackButton(context, fallback: '/contabilidad'), title: Text(_t('acct_f1_periods_title'))),
       body: RefreshIndicator(
         onRefresh: () => provider.cargar(),
         child: ListView(

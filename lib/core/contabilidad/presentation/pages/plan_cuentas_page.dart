@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:fiscogest_rd/core/contabilidad/presentation/pages/nueva_cuenta_page.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/entities/plan_cuenta.dart';
 import 'package:fiscogest_rd/core/contabilidad/presentation/acct_strings.dart';
@@ -92,6 +93,8 @@ class _PlanCuentasPageState extends State<PlanCuentasPage> {
         label: const Text(AcctStrings.accountNew),
       ),
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: safeBackButton(context, fallback: '/contabilidad'),
         title: const Text(AcctStrings.accountsTitle),
         actions: [
           IconButton(

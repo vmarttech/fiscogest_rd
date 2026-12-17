@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/entities/plan_cuenta.dart';
 import 'package:fiscogest_rd/core/contabilidad/domain/enums/tipo_cuenta.dart';
 import 'package:fiscogest_rd/core/contabilidad/presentation/acct_strings.dart';
@@ -153,6 +154,8 @@ class _NuevaCuentaPageState extends State<NuevaCuentaPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: safeBackButton(context, fallback: '/contabilidad/plan'),
         title: Text(
           _editando ? AcctStrings.accountEdit : AcctStrings.accountNew,
         ),

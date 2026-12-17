@@ -16,6 +16,7 @@ import 'package:fiscogest_rd/features/inventario/presentation/providers/producto
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/features/comercial/presentation/pages/cuentas_pagar/lista_cuentas_pagar_page.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 
 class _FiltrosCompras {
   const _FiltrosCompras({
@@ -468,7 +469,7 @@ class ListaComprasPage extends ConsumerWidget {
       leading: IconButton(
         icon: const Icon(Icons.arrow_back),
         tooltip: 'Atrás',
-        onPressed: () => context.go('/compras'),
+        onPressed: () => safeBack(context, fallback: '/compras'),
       ),
       actions: [
         IconButton(
@@ -1204,7 +1205,8 @@ class ListaComprasPage extends ConsumerWidget {
                     Row(
                       children: [
                         IconButton(
-                          onPressed: () => context.go('/compras'),
+                          onPressed: () =>
+                              safeBack(context, fallback: '/compras'),
                           icon: const Icon(Icons.arrow_back),
                           tooltip: 'Atrás',
                         ),

@@ -296,6 +296,7 @@ class _VistaInicioVaciaState extends ConsumerState<VistaInicioVacia> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
           child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.symmetric(
               horizontal: isMobile ? 16 : 24,
               vertical: 16,
@@ -627,13 +628,15 @@ class _VistaInicioVaciaState extends ConsumerState<VistaInicioVacia> {
     final width = MediaQuery.sizeOf(context).width;
     final wide = !isMobile && width >= 900;
     final simplificado = ref.watch(modoColmadoProvider);
+    final sesion = ref.watch(sesionProvider);
+    final nombreOperador = (sesion?.nombre.trim().isNotEmpty == true)
+        ? sesion!.nombre.trim().split(' ').first
+        : ((sesion?.username.trim().isNotEmpty == true)
+              ? sesion!.username.trim()
+              : 'Vendedor');
 
     void irNuevaCotizacion() => context.push('/ventas/cotizaciones/nueva');
-    void irHistorialVentas() {
-      ref
-          .read(ventasNavegacionProvider.notifier)
-          .cambiarVista(VistaActual.historial);
-    }
+    void irHistorialVentas() => context.push('/ventas/historial');
 
     void irHistorialCotizaciones() {
       context.push('/ventas/cotizaciones/historial');
@@ -642,6 +645,8 @@ class _VistaInicioVaciaState extends ConsumerState<VistaInicioVacia> {
     void irSimuladorCredito() {
       context.push('/ventas/simulador-credito');
     }
+
+    void irFiao() => context.push('/ventas/fios');
 
     void consultarStock() {
       showModalBottomSheet<void>(
@@ -652,11 +657,13 @@ class _VistaInicioVaciaState extends ConsumerState<VistaInicioVacia> {
       );
     }
 
-    final cta = _PosCtaCard(
-      isMobile: isMobile,
-      simplificado: simplificado,
-      onTap: irNuevaCotizacion,
-    );
+    final cta = isMobile
+        ? _CashCommandCard(nombre: nombreOperador, onTap: irNuevaCotizacion)
+        : _PosCtaCard(
+            isMobile: isMobile,
+            simplificado: simplificado,
+            onTap: irNuevaCotizacion,
+          );
 
     final atajos = AppAccessGrid(
       minTileWidth: isMobile ? 150 : 180,
@@ -761,8 +768,20 @@ class _VistaInicioVaciaState extends ConsumerState<VistaInicioVacia> {
             ),
           ],
           SizedBox(height: isMobile ? 8 : 14),
-          atajos,
-          SizedBox(height: isMobile ? 14 : 22),
+          if (isMobile)
+            _MobileAccesosVentas(
+              simplificado: simplificado,
+              onHistorialVentas: irHistorialVentas,
+              onHistorialCotizaciones: irHistorialCotizaciones,
+              onStock: consultarStock,
+              onFiao: irFiao,
+            )
+          else
+            atajos,
+          if (isMobile)
+            const SizedBox(height: 14)
+          else
+            SizedBox(height: isMobile ? 14 : 22),
           if (!simplificado) ...[
             Text(
               'Flujo del vendedor',
@@ -1120,6 +1139,343 @@ class _FilaResumen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Comando principal: entrada de efectivo, contado y fiao.
+class _CashCommandCard extends StatelessWidget {
+  const _CashCommandCard({required this.nombre, required this.onTap});
+
+  final String nombre;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(26),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(26),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  scheme.primary,
+                  scheme.primary.withValues(alpha: 0.97),
+                  scheme.tertiary.withValues(alpha: 0.96),
+                ],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: scheme.primary.withValues(alpha: 0.28),
+                  blurRadius: 24,
+                  offset: const Offset(0, 14),
+                ),
+              ],
+            ),
+            child: Stack(
+              children: [
+                const Positioned.fill(
+                  child: Image(
+                    image: AssetImage('assets/images/imagen.png'),
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                  ),
+                ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.58),
+                          Colors.black.withValues(alpha: 0.42),
+                          Colors.black.withValues(alpha: 0.32),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: -34,
+                  top: -40,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 132,
+                      height: 132,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(0x18FFFFFF),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: -46,
+                  bottom: -58,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 146,
+                      height: 146,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(0x10FFFFFF),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 54,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.24),
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.storefront_rounded,
+                              color: Colors.white,
+                              size: 29,
+                            ),
+                          ),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.all(9),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            child: const Icon(
+                              Icons.arrow_forward_rounded,
+                              color: Colors.white,
+                              size: 23,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Bienvenido, $nombre',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.headlineSmall?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.4,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        'VENTAS',
+                        style: text.titleSmall?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.82),
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.6,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Tu punto de ventas inteligente: cotiza, factura y crece.',
+                        style: text.bodyMedium?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          height: 1.42,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileAccesosVentas extends StatelessWidget {
+  const _MobileAccesosVentas({
+    required this.simplificado,
+    required this.onHistorialVentas,
+    required this.onHistorialCotizaciones,
+    required this.onStock,
+    required this.onFiao,
+  });
+
+  final bool simplificado;
+  final VoidCallback onHistorialVentas;
+  final VoidCallback onHistorialCotizaciones;
+  final VoidCallback onStock;
+  final VoidCallback onFiao;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 2,
+      crossAxisSpacing: 10,
+      mainAxisSpacing: 10,
+      childAspectRatio: 0.92,
+      padding: EdgeInsets.zero,
+      children: [
+        _AtajoVentas(
+          icon: Icons.receipt_long_rounded,
+          title: 'Historial de ventas',
+          subtitle: simplificado ? 'Cobros del día' : 'Ventas cobradas',
+          color: scheme.primary,
+          onTap: onHistorialVentas,
+        ),
+        _AtajoVentas(
+          icon: Icons.request_quote_outlined,
+          title: 'Historial de cotizaciones',
+          subtitle: 'Presupuestos y estados',
+          color: scheme.primary,
+          onTap: onHistorialCotizaciones,
+        ),
+        _AtajoVentas(
+          icon: Icons.inventory_2_outlined,
+          title: 'Consultar stock',
+          subtitle: 'Existencia sin salir de ventas',
+          color: scheme.secondary,
+          onTap: onStock,
+        ),
+        _AtajoVentas(
+          icon: Icons.handshake_outlined,
+          title: 'Fiao',
+          subtitle: 'Cuentas por cobrar y abonos',
+          color: scheme.error,
+          onTap: onFiao,
+        ),
+      ],
+    );
+  }
+}
+
+class _AtajoVentas extends StatelessWidget {
+  const _AtajoVentas({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.black.withValues(alpha: 0.07)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: color.withValues(alpha: 0.20),
+                        ),
+                      ),
+                      child: Icon(icon, color: color, size: 22),
+                    ),
+                    const Spacer(),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Colors.grey,
+                      size: 18,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 2,
+                        softWrap: true,
+                        overflow: TextOverflow.fade,
+                        style: text.bodyLarge?.copyWith(
+                          color: Colors.black87,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                          height: 1.12,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        softWrap: true,
+                        overflow: TextOverflow.fade,
+                        style: text.bodySmall?.copyWith(
+                          color: Colors.black54,
+                          height: 1.2,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

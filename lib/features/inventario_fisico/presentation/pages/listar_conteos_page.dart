@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fiscogest_rd/core/ui/app_scaffold.dart';
 import 'package:fiscogest_rd/core/ui/app_breakpoints.dart';
+import 'package:fiscogest_rd/core/navigation/safe_back.dart';
 import 'package:fiscogest_rd/features/inventario_fisico/domain/entities/conteo_fisico.dart';
 import 'package:fiscogest_rd/features/inventario_fisico/domain/entities/estado_conteo.dart';
 import 'package:fiscogest_rd/features/inventario_fisico/presentation/pages/capturar_conteo_page.dart';
@@ -162,6 +163,14 @@ class _ListarConteosPageState extends ConsumerState<ListarConteosPage> {
                     if (!isMobile) ...[
                       Row(
                         children: [
+                          IconButton(
+                            tooltip: 'Volver',
+                            onPressed: () => safeBack(
+                              context,
+                              fallback: '/inventario-fisico',
+                            ),
+                            icon: const Icon(Icons.arrow_back_rounded),
+                          ),
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
@@ -208,7 +217,9 @@ class _ListarConteosPageState extends ConsumerState<ListarConteosPage> {
                             icon: const Icon(Icons.add_rounded, size: 20),
                             label: Text(
                               ServicioIdioma.t(context, 'Nuevo conteo'),
-                              style: const TextStyle(fontWeight: FontWeight.w900),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
                             style: FilledButton.styleFrom(
                               backgroundColor: Theme.of(

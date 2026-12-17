@@ -17,6 +17,7 @@ import 'package:fiscogest_rd/core/sync/supabase/venta_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/compra_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/caja_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/fio_sync.dart';
+import 'package:fiscogest_rd/core/sync/supabase/cuenta_por_cobrar_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/licencia_sync_policy.dart';
 
 /// Único punto de entrada para sync del negocio + plataforma.
@@ -74,6 +75,7 @@ if (!await LicenciaSyncPolicy.puedeSincronizarDatosOperativos(_db)) {
     await step('compras', () => CompraSync(_db).pushPendientes());
     await step('caja', () => CajaSync(_db).pushPendientes());
     await step('fios', () => FioSync(_db).pushPendientes());
+    await step('cuentas_por_cobrar', () => CuentaPorCobrarSync(_db).pushPendientes());
     debugPrint('SyncEngine.pushAll: fin');
   }
 
