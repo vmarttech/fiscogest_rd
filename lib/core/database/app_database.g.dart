@@ -16216,6 +16216,17 @@ class $UsuariosTableTable extends UsuariosTable
     requiredDuringInsert: false,
     defaultValue: const Constant('Activo'),
   );
+  static const VerificationMeta _permisosAdicionalesMeta =
+      const VerificationMeta('permisosAdicionales');
+  @override
+  late final GeneratedColumn<String> permisosAdicionales =
+      GeneratedColumn<String>(
+        'permisos_adicionales',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _fechaCreacionMeta = const VerificationMeta(
     'fechaCreacion',
   );
@@ -16287,6 +16298,7 @@ class $UsuariosTableTable extends UsuariosTable
     passwordHash,
     rol,
     estado,
+    permisosAdicionales,
     fechaCreacion,
     fechaUltimoAcceso,
     requiereSetupInicial,
@@ -16357,6 +16369,15 @@ class $UsuariosTableTable extends UsuariosTable
       context.handle(
         _estadoMeta,
         estado.isAcceptableOrUnknown(data['estado']!, _estadoMeta),
+      );
+    }
+    if (data.containsKey('permisos_adicionales')) {
+      context.handle(
+        _permisosAdicionalesMeta,
+        permisosAdicionales.isAcceptableOrUnknown(
+          data['permisos_adicionales']!,
+          _permisosAdicionalesMeta,
+        ),
       );
     }
     if (data.containsKey('fecha_creacion')) {
@@ -16445,6 +16466,10 @@ class $UsuariosTableTable extends UsuariosTable
         DriftSqlType.string,
         data['${effectivePrefix}estado'],
       )!,
+      permisosAdicionales: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}permisos_adicionales'],
+      ),
       fechaCreacion: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}fecha_creacion'],
@@ -16483,6 +16508,9 @@ class UsuarioData extends DataClass implements Insertable<UsuarioData> {
   final String passwordHash;
   final String rol;
   final String estado;
+
+  /// Códigos de permiso adicionales al rol base (JSON array nullable).
+  final String? permisosAdicionales;
   final DateTime fechaCreacion;
   final DateTime? fechaUltimoAcceso;
 
@@ -16499,6 +16527,7 @@ class UsuarioData extends DataClass implements Insertable<UsuarioData> {
     required this.passwordHash,
     required this.rol,
     required this.estado,
+    this.permisosAdicionales,
     required this.fechaCreacion,
     this.fechaUltimoAcceso,
     required this.requiereSetupInicial,
@@ -16520,6 +16549,9 @@ class UsuarioData extends DataClass implements Insertable<UsuarioData> {
     map['password_hash'] = Variable<String>(passwordHash);
     map['rol'] = Variable<String>(rol);
     map['estado'] = Variable<String>(estado);
+    if (!nullToAbsent || permisosAdicionales != null) {
+      map['permisos_adicionales'] = Variable<String>(permisosAdicionales);
+    }
     map['fecha_creacion'] = Variable<DateTime>(fechaCreacion);
     if (!nullToAbsent || fechaUltimoAcceso != null) {
       map['fecha_ultimo_acceso'] = Variable<DateTime>(fechaUltimoAcceso);
@@ -16548,6 +16580,9 @@ class UsuarioData extends DataClass implements Insertable<UsuarioData> {
       passwordHash: Value(passwordHash),
       rol: Value(rol),
       estado: Value(estado),
+      permisosAdicionales: permisosAdicionales == null && nullToAbsent
+          ? const Value.absent()
+          : Value(permisosAdicionales),
       fechaCreacion: Value(fechaCreacion),
       fechaUltimoAcceso: fechaUltimoAcceso == null && nullToAbsent
           ? const Value.absent()
@@ -16576,6 +16611,9 @@ class UsuarioData extends DataClass implements Insertable<UsuarioData> {
       passwordHash: serializer.fromJson<String>(json['passwordHash']),
       rol: serializer.fromJson<String>(json['rol']),
       estado: serializer.fromJson<String>(json['estado']),
+      permisosAdicionales: serializer.fromJson<String?>(
+        json['permisosAdicionales'],
+      ),
       fechaCreacion: serializer.fromJson<DateTime>(json['fechaCreacion']),
       fechaUltimoAcceso: serializer.fromJson<DateTime?>(
         json['fechaUltimoAcceso'],
@@ -16601,6 +16639,7 @@ class UsuarioData extends DataClass implements Insertable<UsuarioData> {
       'passwordHash': serializer.toJson<String>(passwordHash),
       'rol': serializer.toJson<String>(rol),
       'estado': serializer.toJson<String>(estado),
+      'permisosAdicionales': serializer.toJson<String?>(permisosAdicionales),
       'fechaCreacion': serializer.toJson<DateTime>(fechaCreacion),
       'fechaUltimoAcceso': serializer.toJson<DateTime?>(fechaUltimoAcceso),
       'requiereSetupInicial': serializer.toJson<bool>(requiereSetupInicial),
@@ -16618,6 +16657,7 @@ class UsuarioData extends DataClass implements Insertable<UsuarioData> {
     String? passwordHash,
     String? rol,
     String? estado,
+    Value<String?> permisosAdicionales = const Value.absent(),
     DateTime? fechaCreacion,
     Value<DateTime?> fechaUltimoAcceso = const Value.absent(),
     bool? requiereSetupInicial,
@@ -16632,6 +16672,9 @@ class UsuarioData extends DataClass implements Insertable<UsuarioData> {
     passwordHash: passwordHash ?? this.passwordHash,
     rol: rol ?? this.rol,
     estado: estado ?? this.estado,
+    permisosAdicionales: permisosAdicionales.present
+        ? permisosAdicionales.value
+        : this.permisosAdicionales,
     fechaCreacion: fechaCreacion ?? this.fechaCreacion,
     fechaUltimoAcceso: fechaUltimoAcceso.present
         ? fechaUltimoAcceso.value
@@ -16656,6 +16699,9 @@ class UsuarioData extends DataClass implements Insertable<UsuarioData> {
           : this.passwordHash,
       rol: data.rol.present ? data.rol.value : this.rol,
       estado: data.estado.present ? data.estado.value : this.estado,
+      permisosAdicionales: data.permisosAdicionales.present
+          ? data.permisosAdicionales.value
+          : this.permisosAdicionales,
       fechaCreacion: data.fechaCreacion.present
           ? data.fechaCreacion.value
           : this.fechaCreacion,
@@ -16685,6 +16731,7 @@ class UsuarioData extends DataClass implements Insertable<UsuarioData> {
           ..write('passwordHash: $passwordHash, ')
           ..write('rol: $rol, ')
           ..write('estado: $estado, ')
+          ..write('permisosAdicionales: $permisosAdicionales, ')
           ..write('fechaCreacion: $fechaCreacion, ')
           ..write('fechaUltimoAcceso: $fechaUltimoAcceso, ')
           ..write('requiereSetupInicial: $requiereSetupInicial, ')
@@ -16704,6 +16751,7 @@ class UsuarioData extends DataClass implements Insertable<UsuarioData> {
     passwordHash,
     rol,
     estado,
+    permisosAdicionales,
     fechaCreacion,
     fechaUltimoAcceso,
     requiereSetupInicial,
@@ -16722,6 +16770,7 @@ class UsuarioData extends DataClass implements Insertable<UsuarioData> {
           other.passwordHash == this.passwordHash &&
           other.rol == this.rol &&
           other.estado == this.estado &&
+          other.permisosAdicionales == this.permisosAdicionales &&
           other.fechaCreacion == this.fechaCreacion &&
           other.fechaUltimoAcceso == this.fechaUltimoAcceso &&
           other.requiereSetupInicial == this.requiereSetupInicial &&
@@ -16738,6 +16787,7 @@ class UsuariosTableCompanion extends UpdateCompanion<UsuarioData> {
   final Value<String> passwordHash;
   final Value<String> rol;
   final Value<String> estado;
+  final Value<String?> permisosAdicionales;
   final Value<DateTime> fechaCreacion;
   final Value<DateTime?> fechaUltimoAcceso;
   final Value<bool> requiereSetupInicial;
@@ -16752,6 +16802,7 @@ class UsuariosTableCompanion extends UpdateCompanion<UsuarioData> {
     this.passwordHash = const Value.absent(),
     this.rol = const Value.absent(),
     this.estado = const Value.absent(),
+    this.permisosAdicionales = const Value.absent(),
     this.fechaCreacion = const Value.absent(),
     this.fechaUltimoAcceso = const Value.absent(),
     this.requiereSetupInicial = const Value.absent(),
@@ -16767,6 +16818,7 @@ class UsuariosTableCompanion extends UpdateCompanion<UsuarioData> {
     required String passwordHash,
     this.rol = const Value.absent(),
     this.estado = const Value.absent(),
+    this.permisosAdicionales = const Value.absent(),
     this.fechaCreacion = const Value.absent(),
     this.fechaUltimoAcceso = const Value.absent(),
     this.requiereSetupInicial = const Value.absent(),
@@ -16784,6 +16836,7 @@ class UsuariosTableCompanion extends UpdateCompanion<UsuarioData> {
     Expression<String>? passwordHash,
     Expression<String>? rol,
     Expression<String>? estado,
+    Expression<String>? permisosAdicionales,
     Expression<DateTime>? fechaCreacion,
     Expression<DateTime>? fechaUltimoAcceso,
     Expression<bool>? requiereSetupInicial,
@@ -16799,6 +16852,8 @@ class UsuariosTableCompanion extends UpdateCompanion<UsuarioData> {
       if (passwordHash != null) 'password_hash': passwordHash,
       if (rol != null) 'rol': rol,
       if (estado != null) 'estado': estado,
+      if (permisosAdicionales != null)
+        'permisos_adicionales': permisosAdicionales,
       if (fechaCreacion != null) 'fecha_creacion': fechaCreacion,
       if (fechaUltimoAcceso != null) 'fecha_ultimo_acceso': fechaUltimoAcceso,
       if (requiereSetupInicial != null)
@@ -16818,6 +16873,7 @@ class UsuariosTableCompanion extends UpdateCompanion<UsuarioData> {
     Value<String>? passwordHash,
     Value<String>? rol,
     Value<String>? estado,
+    Value<String?>? permisosAdicionales,
     Value<DateTime>? fechaCreacion,
     Value<DateTime?>? fechaUltimoAcceso,
     Value<bool>? requiereSetupInicial,
@@ -16833,6 +16889,7 @@ class UsuariosTableCompanion extends UpdateCompanion<UsuarioData> {
       passwordHash: passwordHash ?? this.passwordHash,
       rol: rol ?? this.rol,
       estado: estado ?? this.estado,
+      permisosAdicionales: permisosAdicionales ?? this.permisosAdicionales,
       fechaCreacion: fechaCreacion ?? this.fechaCreacion,
       fechaUltimoAcceso: fechaUltimoAcceso ?? this.fechaUltimoAcceso,
       requiereSetupInicial: requiereSetupInicial ?? this.requiereSetupInicial,
@@ -16868,6 +16925,9 @@ class UsuariosTableCompanion extends UpdateCompanion<UsuarioData> {
     if (estado.present) {
       map['estado'] = Variable<String>(estado.value);
     }
+    if (permisosAdicionales.present) {
+      map['permisos_adicionales'] = Variable<String>(permisosAdicionales.value);
+    }
     if (fechaCreacion.present) {
       map['fecha_creacion'] = Variable<DateTime>(fechaCreacion.value);
     }
@@ -16901,6 +16961,7 @@ class UsuariosTableCompanion extends UpdateCompanion<UsuarioData> {
           ..write('passwordHash: $passwordHash, ')
           ..write('rol: $rol, ')
           ..write('estado: $estado, ')
+          ..write('permisosAdicionales: $permisosAdicionales, ')
           ..write('fechaCreacion: $fechaCreacion, ')
           ..write('fechaUltimoAcceso: $fechaUltimoAcceso, ')
           ..write('requiereSetupInicial: $requiereSetupInicial, ')
@@ -17050,6 +17111,17 @@ class $VentasTableTable extends VentasTable
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _efectivoRecibidoMeta = const VerificationMeta(
+    'efectivoRecibido',
+  );
+  @override
+  late final GeneratedColumn<double> efectivoRecibido = GeneratedColumn<double>(
+    'efectivo_recibido',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _costoEnvioMeta = const VerificationMeta(
     'costoEnvio',
@@ -17275,6 +17347,7 @@ class $VentasTableTable extends VentasTable
     itbis,
     montoTotal,
     formaPago,
+    efectivoRecibido,
     costoEnvio,
     abonoInicial,
     numeroCuotas,
@@ -17398,6 +17471,15 @@ class $VentasTableTable extends VentasTable
       );
     } else if (isInserting) {
       context.missing(_formaPagoMeta);
+    }
+    if (data.containsKey('efectivo_recibido')) {
+      context.handle(
+        _efectivoRecibidoMeta,
+        efectivoRecibido.isAcceptableOrUnknown(
+          data['efectivo_recibido']!,
+          _efectivoRecibidoMeta,
+        ),
+      );
     }
     if (data.containsKey('costo_envio')) {
       context.handle(
@@ -17614,6 +17696,10 @@ class $VentasTableTable extends VentasTable
         DriftSqlType.string,
         data['${effectivePrefix}forma_pago'],
       )!,
+      efectivoRecibido: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}efectivo_recibido'],
+      ),
       costoEnvio: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}costo_envio'],
@@ -17708,6 +17794,7 @@ class VentasTableData extends DataClass implements Insertable<VentasTableData> {
   final double itbis;
   final double montoTotal;
   final String formaPago;
+  final double? efectivoRecibido;
   final double costoEnvio;
   final double abonoInicial;
   final int numeroCuotas;
@@ -17739,6 +17826,7 @@ class VentasTableData extends DataClass implements Insertable<VentasTableData> {
     required this.itbis,
     required this.montoTotal,
     required this.formaPago,
+    this.efectivoRecibido,
     required this.costoEnvio,
     required this.abonoInicial,
     required this.numeroCuotas,
@@ -17781,6 +17869,9 @@ class VentasTableData extends DataClass implements Insertable<VentasTableData> {
     map['itbis'] = Variable<double>(itbis);
     map['monto_total'] = Variable<double>(montoTotal);
     map['forma_pago'] = Variable<String>(formaPago);
+    if (!nullToAbsent || efectivoRecibido != null) {
+      map['efectivo_recibido'] = Variable<double>(efectivoRecibido);
+    }
     map['costo_envio'] = Variable<double>(costoEnvio);
     map['abono_inicial'] = Variable<double>(abonoInicial);
     map['numero_cuotas'] = Variable<int>(numeroCuotas);
@@ -17840,6 +17931,9 @@ class VentasTableData extends DataClass implements Insertable<VentasTableData> {
       itbis: Value(itbis),
       montoTotal: Value(montoTotal),
       formaPago: Value(formaPago),
+      efectivoRecibido: efectivoRecibido == null && nullToAbsent
+          ? const Value.absent()
+          : Value(efectivoRecibido),
       costoEnvio: Value(costoEnvio),
       abonoInicial: Value(abonoInicial),
       numeroCuotas: Value(numeroCuotas),
@@ -17891,6 +17985,7 @@ class VentasTableData extends DataClass implements Insertable<VentasTableData> {
       itbis: serializer.fromJson<double>(json['itbis']),
       montoTotal: serializer.fromJson<double>(json['montoTotal']),
       formaPago: serializer.fromJson<String>(json['formaPago']),
+      efectivoRecibido: serializer.fromJson<double?>(json['efectivoRecibido']),
       costoEnvio: serializer.fromJson<double>(json['costoEnvio']),
       abonoInicial: serializer.fromJson<double>(json['abonoInicial']),
       numeroCuotas: serializer.fromJson<int>(json['numeroCuotas']),
@@ -17931,6 +18026,7 @@ class VentasTableData extends DataClass implements Insertable<VentasTableData> {
       'itbis': serializer.toJson<double>(itbis),
       'montoTotal': serializer.toJson<double>(montoTotal),
       'formaPago': serializer.toJson<String>(formaPago),
+      'efectivoRecibido': serializer.toJson<double?>(efectivoRecibido),
       'costoEnvio': serializer.toJson<double>(costoEnvio),
       'abonoInicial': serializer.toJson<double>(abonoInicial),
       'numeroCuotas': serializer.toJson<int>(numeroCuotas),
@@ -17969,6 +18065,7 @@ class VentasTableData extends DataClass implements Insertable<VentasTableData> {
     double? itbis,
     double? montoTotal,
     String? formaPago,
+    Value<double?> efectivoRecibido = const Value.absent(),
     double? costoEnvio,
     double? abonoInicial,
     int? numeroCuotas,
@@ -18008,6 +18105,9 @@ class VentasTableData extends DataClass implements Insertable<VentasTableData> {
     itbis: itbis ?? this.itbis,
     montoTotal: montoTotal ?? this.montoTotal,
     formaPago: formaPago ?? this.formaPago,
+    efectivoRecibido: efectivoRecibido.present
+        ? efectivoRecibido.value
+        : this.efectivoRecibido,
     costoEnvio: costoEnvio ?? this.costoEnvio,
     abonoInicial: abonoInicial ?? this.abonoInicial,
     numeroCuotas: numeroCuotas ?? this.numeroCuotas,
@@ -18062,6 +18162,9 @@ class VentasTableData extends DataClass implements Insertable<VentasTableData> {
           ? data.montoTotal.value
           : this.montoTotal,
       formaPago: data.formaPago.present ? data.formaPago.value : this.formaPago,
+      efectivoRecibido: data.efectivoRecibido.present
+          ? data.efectivoRecibido.value
+          : this.efectivoRecibido,
       costoEnvio: data.costoEnvio.present
           ? data.costoEnvio.value
           : this.costoEnvio,
@@ -18128,6 +18231,7 @@ class VentasTableData extends DataClass implements Insertable<VentasTableData> {
           ..write('itbis: $itbis, ')
           ..write('montoTotal: $montoTotal, ')
           ..write('formaPago: $formaPago, ')
+          ..write('efectivoRecibido: $efectivoRecibido, ')
           ..write('costoEnvio: $costoEnvio, ')
           ..write('abonoInicial: $abonoInicial, ')
           ..write('numeroCuotas: $numeroCuotas, ')
@@ -18164,6 +18268,7 @@ class VentasTableData extends DataClass implements Insertable<VentasTableData> {
     itbis,
     montoTotal,
     formaPago,
+    efectivoRecibido,
     costoEnvio,
     abonoInicial,
     numeroCuotas,
@@ -18199,6 +18304,7 @@ class VentasTableData extends DataClass implements Insertable<VentasTableData> {
           other.itbis == this.itbis &&
           other.montoTotal == this.montoTotal &&
           other.formaPago == this.formaPago &&
+          other.efectivoRecibido == this.efectivoRecibido &&
           other.costoEnvio == this.costoEnvio &&
           other.abonoInicial == this.abonoInicial &&
           other.numeroCuotas == this.numeroCuotas &&
@@ -18232,6 +18338,7 @@ class VentasTableCompanion extends UpdateCompanion<VentasTableData> {
   final Value<double> itbis;
   final Value<double> montoTotal;
   final Value<String> formaPago;
+  final Value<double?> efectivoRecibido;
   final Value<double> costoEnvio;
   final Value<double> abonoInicial;
   final Value<int> numeroCuotas;
@@ -18263,6 +18370,7 @@ class VentasTableCompanion extends UpdateCompanion<VentasTableData> {
     this.itbis = const Value.absent(),
     this.montoTotal = const Value.absent(),
     this.formaPago = const Value.absent(),
+    this.efectivoRecibido = const Value.absent(),
     this.costoEnvio = const Value.absent(),
     this.abonoInicial = const Value.absent(),
     this.numeroCuotas = const Value.absent(),
@@ -18295,6 +18403,7 @@ class VentasTableCompanion extends UpdateCompanion<VentasTableData> {
     this.itbis = const Value.absent(),
     this.montoTotal = const Value.absent(),
     required String formaPago,
+    this.efectivoRecibido = const Value.absent(),
     this.costoEnvio = const Value.absent(),
     this.abonoInicial = const Value.absent(),
     this.numeroCuotas = const Value.absent(),
@@ -18333,6 +18442,7 @@ class VentasTableCompanion extends UpdateCompanion<VentasTableData> {
     Expression<double>? itbis,
     Expression<double>? montoTotal,
     Expression<String>? formaPago,
+    Expression<double>? efectivoRecibido,
     Expression<double>? costoEnvio,
     Expression<double>? abonoInicial,
     Expression<int>? numeroCuotas,
@@ -18365,6 +18475,7 @@ class VentasTableCompanion extends UpdateCompanion<VentasTableData> {
       if (itbis != null) 'itbis': itbis,
       if (montoTotal != null) 'monto_total': montoTotal,
       if (formaPago != null) 'forma_pago': formaPago,
+      if (efectivoRecibido != null) 'efectivo_recibido': efectivoRecibido,
       if (costoEnvio != null) 'costo_envio': costoEnvio,
       if (abonoInicial != null) 'abono_inicial': abonoInicial,
       if (numeroCuotas != null) 'numero_cuotas': numeroCuotas,
@@ -18401,6 +18512,7 @@ class VentasTableCompanion extends UpdateCompanion<VentasTableData> {
     Value<double>? itbis,
     Value<double>? montoTotal,
     Value<String>? formaPago,
+    Value<double?>? efectivoRecibido,
     Value<double>? costoEnvio,
     Value<double>? abonoInicial,
     Value<int>? numeroCuotas,
@@ -18433,6 +18545,7 @@ class VentasTableCompanion extends UpdateCompanion<VentasTableData> {
       itbis: itbis ?? this.itbis,
       montoTotal: montoTotal ?? this.montoTotal,
       formaPago: formaPago ?? this.formaPago,
+      efectivoRecibido: efectivoRecibido ?? this.efectivoRecibido,
       costoEnvio: costoEnvio ?? this.costoEnvio,
       abonoInicial: abonoInicial ?? this.abonoInicial,
       numeroCuotas: numeroCuotas ?? this.numeroCuotas,
@@ -18494,6 +18607,9 @@ class VentasTableCompanion extends UpdateCompanion<VentasTableData> {
     }
     if (formaPago.present) {
       map['forma_pago'] = Variable<String>(formaPago.value);
+    }
+    if (efectivoRecibido.present) {
+      map['efectivo_recibido'] = Variable<double>(efectivoRecibido.value);
     }
     if (costoEnvio.present) {
       map['costo_envio'] = Variable<double>(costoEnvio.value);
@@ -18571,6 +18687,7 @@ class VentasTableCompanion extends UpdateCompanion<VentasTableData> {
           ..write('itbis: $itbis, ')
           ..write('montoTotal: $montoTotal, ')
           ..write('formaPago: $formaPago, ')
+          ..write('efectivoRecibido: $efectivoRecibido, ')
           ..write('costoEnvio: $costoEnvio, ')
           ..write('abonoInicial: $abonoInicial, ')
           ..write('numeroCuotas: $numeroCuotas, ')
@@ -59029,6 +59146,7 @@ typedef $$UsuariosTableTableCreateCompanionBuilder =
       required String passwordHash,
       Value<String> rol,
       Value<String> estado,
+      Value<String?> permisosAdicionales,
       Value<DateTime> fechaCreacion,
       Value<DateTime?> fechaUltimoAcceso,
       Value<bool> requiereSetupInicial,
@@ -59045,6 +59163,7 @@ typedef $$UsuariosTableTableUpdateCompanionBuilder =
       Value<String> passwordHash,
       Value<String> rol,
       Value<String> estado,
+      Value<String?> permisosAdicionales,
       Value<DateTime> fechaCreacion,
       Value<DateTime?> fechaUltimoAcceso,
       Value<bool> requiereSetupInicial,
@@ -59098,6 +59217,11 @@ class $$UsuariosTableTableFilterComposer
 
   ColumnFilters<String> get estado => $composableBuilder(
     column: $table.estado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get permisosAdicionales => $composableBuilder(
+    column: $table.permisosAdicionales,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -59176,6 +59300,11 @@ class $$UsuariosTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get permisosAdicionales => $composableBuilder(
+    column: $table.permisosAdicionales,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get fechaCreacion => $composableBuilder(
     column: $table.fechaCreacion,
     builder: (column) => ColumnOrderings(column),
@@ -59236,6 +59365,11 @@ class $$UsuariosTableTableAnnotationComposer
 
   GeneratedColumn<String> get estado =>
       $composableBuilder(column: $table.estado, builder: (column) => column);
+
+  GeneratedColumn<String> get permisosAdicionales => $composableBuilder(
+    column: $table.permisosAdicionales,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get fechaCreacion => $composableBuilder(
     column: $table.fechaCreacion,
@@ -59302,6 +59436,7 @@ class $$UsuariosTableTableTableManager
                 Value<String> passwordHash = const Value.absent(),
                 Value<String> rol = const Value.absent(),
                 Value<String> estado = const Value.absent(),
+                Value<String?> permisosAdicionales = const Value.absent(),
                 Value<DateTime> fechaCreacion = const Value.absent(),
                 Value<DateTime?> fechaUltimoAcceso = const Value.absent(),
                 Value<bool> requiereSetupInicial = const Value.absent(),
@@ -59316,6 +59451,7 @@ class $$UsuariosTableTableTableManager
                 passwordHash: passwordHash,
                 rol: rol,
                 estado: estado,
+                permisosAdicionales: permisosAdicionales,
                 fechaCreacion: fechaCreacion,
                 fechaUltimoAcceso: fechaUltimoAcceso,
                 requiereSetupInicial: requiereSetupInicial,
@@ -59332,6 +59468,7 @@ class $$UsuariosTableTableTableManager
                 required String passwordHash,
                 Value<String> rol = const Value.absent(),
                 Value<String> estado = const Value.absent(),
+                Value<String?> permisosAdicionales = const Value.absent(),
                 Value<DateTime> fechaCreacion = const Value.absent(),
                 Value<DateTime?> fechaUltimoAcceso = const Value.absent(),
                 Value<bool> requiereSetupInicial = const Value.absent(),
@@ -59346,6 +59483,7 @@ class $$UsuariosTableTableTableManager
                 passwordHash: passwordHash,
                 rol: rol,
                 estado: estado,
+                permisosAdicionales: permisosAdicionales,
                 fechaCreacion: fechaCreacion,
                 fechaUltimoAcceso: fechaUltimoAcceso,
                 requiereSetupInicial: requiereSetupInicial,
@@ -59391,6 +59529,7 @@ typedef $$VentasTableTableCreateCompanionBuilder =
       Value<double> itbis,
       Value<double> montoTotal,
       required String formaPago,
+      Value<double?> efectivoRecibido,
       Value<double> costoEnvio,
       Value<double> abonoInicial,
       Value<int> numeroCuotas,
@@ -59424,6 +59563,7 @@ typedef $$VentasTableTableUpdateCompanionBuilder =
       Value<double> itbis,
       Value<double> montoTotal,
       Value<String> formaPago,
+      Value<double?> efectivoRecibido,
       Value<double> costoEnvio,
       Value<double> abonoInicial,
       Value<int> numeroCuotas,
@@ -59660,6 +59800,11 @@ class $$VentasTableTableFilterComposer
 
   ColumnFilters<String> get formaPago => $composableBuilder(
     column: $table.formaPago,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get efectivoRecibido => $composableBuilder(
+    column: $table.efectivoRecibido,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -59974,6 +60119,11 @@ class $$VentasTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get efectivoRecibido => $composableBuilder(
+    column: $table.efectivoRecibido,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get costoEnvio => $composableBuilder(
     column: $table.costoEnvio,
     builder: (column) => ColumnOrderings(column),
@@ -60123,6 +60273,11 @@ class $$VentasTableTableAnnotationComposer
 
   GeneratedColumn<String> get formaPago =>
       $composableBuilder(column: $table.formaPago, builder: (column) => column);
+
+  GeneratedColumn<double> get efectivoRecibido => $composableBuilder(
+    column: $table.efectivoRecibido,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<double> get costoEnvio => $composableBuilder(
     column: $table.costoEnvio,
@@ -60412,6 +60567,7 @@ class $$VentasTableTableTableManager
                 Value<double> itbis = const Value.absent(),
                 Value<double> montoTotal = const Value.absent(),
                 Value<String> formaPago = const Value.absent(),
+                Value<double?> efectivoRecibido = const Value.absent(),
                 Value<double> costoEnvio = const Value.absent(),
                 Value<double> abonoInicial = const Value.absent(),
                 Value<int> numeroCuotas = const Value.absent(),
@@ -60443,6 +60599,7 @@ class $$VentasTableTableTableManager
                 itbis: itbis,
                 montoTotal: montoTotal,
                 formaPago: formaPago,
+                efectivoRecibido: efectivoRecibido,
                 costoEnvio: costoEnvio,
                 abonoInicial: abonoInicial,
                 numeroCuotas: numeroCuotas,
@@ -60476,6 +60633,7 @@ class $$VentasTableTableTableManager
                 Value<double> itbis = const Value.absent(),
                 Value<double> montoTotal = const Value.absent(),
                 required String formaPago,
+                Value<double?> efectivoRecibido = const Value.absent(),
                 Value<double> costoEnvio = const Value.absent(),
                 Value<double> abonoInicial = const Value.absent(),
                 Value<int> numeroCuotas = const Value.absent(),
@@ -60507,6 +60665,7 @@ class $$VentasTableTableTableManager
                 itbis: itbis,
                 montoTotal: montoTotal,
                 formaPago: formaPago,
+                efectivoRecibido: efectivoRecibido,
                 costoEnvio: costoEnvio,
                 abonoInicial: abonoInicial,
                 numeroCuotas: numeroCuotas,

@@ -18,12 +18,15 @@ bool rutaPermitida(String path, UsuarioSesion? sesion) {
 
   final rol = normalizarRol(sesion.rol);
 
-  // Cajero: estación de caja + cobro + cuentas por cobrar
+  // Cajero: estación de caja + cobro. Un permiso extra de Caja también pasa.
   if (rol == 'Cajero') {
-    return p == '/ventas/cobro' ||
+    if (p == '/ventas/cobro' ||
         p.startsWith('/ventas/cobro/') ||
         p == '/ventas/cobrar' ||
-        p.startsWith('/ventas/cobrar/');
+        p.startsWith('/ventas/cobrar/')) {
+      return true;
+    }
+    return sesion.puede(Permiso.cajaCobrar);
   }
 
   final required = permisoParaRuta(p);

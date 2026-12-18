@@ -348,6 +348,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         nombre: res.nombre,
         rol: res.rol,
         requiereSetupInicial: res.requiereSetupInicial,
+        permisosExtras: res.permisosExtras,
       );
       await SesionPersistente.guardar(sesionActiva);
       ref.read(sesionProvider.notifier).state = sesionActiva;
@@ -430,6 +431,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         nombre: res.nombre,
         rol: res.rol,
         requiereSetupInicial: res.requiereSetupInicial,
+        permisosExtras: res.permisosExtras,
       );
       await SesionPersistente.guardar(sesionActiva);
       ref.read(sesionProvider.notifier).state = sesionActiva;

@@ -120,6 +120,7 @@ class AppShell extends ConsumerWidget {
               esCajero: esCajero,
               operadorLabel: operadorLabel,
               rolUsuario: sesion?.rol ?? '',
+              sesionActual: sesion,
               usernameSesion: sesion?.username ?? '',
               onLogout: () {
                 UpdateChecker.promptsEnabled = false;
@@ -209,6 +210,7 @@ class AppShell extends ConsumerWidget {
                 esCajero: esCajero,
                 operadorLabel: operadorLabel,
                 rolUsuario: sesion?.rol ?? '',
+                sesionActual: sesion,
                 usernameSesion: sesion?.username ?? '',
                 onLogout: () {
                   UpdateChecker.promptsEnabled = false;
@@ -470,6 +472,7 @@ class AppShell extends ConsumerWidget {
     required bool esCajero,
     required String operadorLabel,
     required String rolUsuario,
+    required UsuarioSesion? sesionActual,
     required String usernameSesion,
     required VoidCallback onLogout,
     bool hideBrandHeader = false,
@@ -484,9 +487,12 @@ class AppShell extends ConsumerWidget {
     required bool isPermanent,
   }) {
     final bool modoColmadoFlag =
-        modoSimplificado && rolTienePermiso(rolUsuario, Permiso.fiaoUsar);
+        modoSimplificado &&
+        (sesionActual?.puede(Permiso.fiaoUsar) ??
+            rolTienePermiso(rolUsuario, Permiso.fiaoUsar));
 
-    bool puede(String permiso) => rolTienePermiso(rolUsuario, permiso);
+    bool puede(String permiso) =>
+        sesionActual?.puede(permiso) ?? rolTienePermiso(rolUsuario, permiso);
 
     final primary = Theme.of(context).colorScheme.primary;
     const sidebarBase = Color(0xFF111827);

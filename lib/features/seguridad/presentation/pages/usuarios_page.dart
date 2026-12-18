@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' hide Column;
 import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
 import 'package:fiscogest_rd/core/auth/sesion_persistente.dart';
 import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
+import 'package:fiscogest_rd/core/auth/permiso_catalogo.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/core/database/database_provider.dart';
 import 'package:fiscogest_rd/core/sync/supabase/usuario_sync.dart';
@@ -282,6 +283,7 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
   final _passCtrl = TextEditingController();
   String _rol = 'Vendedor';
   String _estado = 'Activo';
+  final Set<String> _permisosExtras = {};
   bool _guardando = false;
   String? _error;
   bool _ocultar = true;
@@ -299,6 +301,9 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
       _nombreCtrl.text = e.nombre;
       _rol = e.rol;
       _estado = e.estado;
+      _permisosExtras
+        ..clear()
+        ..addAll(permisosLimpiosDesdeDinamico(e.permisosAdicionales));
     }
   }
 
@@ -331,6 +336,9 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
     final nombre = _nombreCtrl.text.trim();
     final pass = _passCtrl.text;
     final esNuevo = widget.existente == null;
+    final extrasGuardados = esAdminActual
+        ? permisosLimpiosDesdeDinamico(_permisosExtras)
+        : sesionActual.permisosExtras;
 
     if (user.length < 3) {
       setState(() {
@@ -431,6 +439,11 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
             rol: Value(_rol),
             estado: Value(_estado),
             requiereSetupInicial: const Value(false),
+            permisosAdicionales: Value(
+              extrasGuardados.isEmpty
+                  ? null
+                  : permisosLimpiosAJson(extrasGuardados),
+            ),
           ),
         );
         try {
@@ -463,6 +476,13 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
             nombre: Value(nombre),
             rol: esAdminActual ? Value(_rol) : const Value.absent(),
             estado: esAdminActual ? Value(_estado) : const Value.absent(),
+            permisosAdicionales: esAdminActual
+                ? Value(
+                    extrasGuardados.isEmpty
+                        ? null
+                        : permisosLimpiosAJson(extrasGuardados),
+                  )
+                : const Value.absent(),
             passwordHash: pass.isEmpty
                 ? const Value.absent()
                 : Value(AuthService.hashPassword(pass)),
@@ -481,6 +501,7 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
             nombre: nombre,
             rol: esAdminActual ? _rol : sesionActual.rol,
             requiereSetupInicial: sesionActual.requiereSetupInicial,
+            permisosExtras: extrasGuardados,
           );
           ref.read(sesionProvider.notifier).state = actualizada;
           await SesionPersistente.guardar(actualizada);
@@ -500,6 +521,88 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
         });
       }
     }
+  }
+
+  Set<String> get _permisosHeredados => permisosBaseDeRol(_rol);
+
+  Widget _buildEditorPermisos() {
+    final esRolAdmin = normalizarRol(_rol) == 'Admin';
+    final heredados = _permisosHeredados;
+    final grupos = permisosCatalogo.map((e) => e.grupo).toSet().toList();
+
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Vistas y módulos de esta cuenta',
+            style: AppTypography.labelLarge.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            esRolAdmin
+                ? 'Admin ya tiene acceso total; estas casillas no restringen ese acceso.'
+                : 'Las casillas deshabilitadas ya vienen del rol. Marca '
+                      'adicionales solo para esta cuenta.',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final grupo in grupos) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 2),
+              child: Text(
+                grupo.toUpperCase(),
+                style: AppTypography.labelSmall.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            for (final item in permisosCatalogo.where((e) => e.grupo == grupo))
+              _permisoTile(item, heredados, esRolAdmin),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _permisoTile(
+    PermisoCatalogoItem item,
+    Set<String> heredados,
+    bool esRolAdmin,
+  ) {
+    final heredado = heredados.contains(item.codigo);
+    final activo = heredado || _permisosExtras.contains(item.codigo);
+
+    return CheckboxListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: activo,
+      onChanged: esRolAdmin || heredado
+          ? null
+          : (v) {
+              setState(() {
+                if (v == true) {
+                  _permisosExtras.add(item.codigo);
+                } else {
+                  _permisosExtras.remove(item.codigo);
+                }
+              });
+            },
+      title: Text(item.titulo),
+      subtitle: Text(heredado ? 'Heredado por el rol' : item.descripcion),
+    );
   }
 
   @override
@@ -608,6 +711,8 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
                     }
                   },
                 ),
+                const SizedBox(height: 12),
+                _buildEditorPermisos(),
               ],
               if (_error != null) ...[
                 const SizedBox(height: 10),

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
+import 'package:fiscogest_rd/core/auth/permiso_catalogo.dart';
 import 'package:fiscogest_rd/core/sync/cola_movimientos_sync.dart';
 import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 import 'package:fiscogest_rd/core/sync/supabase/sesion_nube.dart';
@@ -30,9 +31,9 @@ class UsuarioSync {
     final negocioId = (await NegocioLocal.getId())?.trim();
     if (negocioId == null || negocioId.isEmpty) return;
 
-    final row = await (_db.select(_db.usuariosTable)
-          ..where((t) => t.id.equals(usuarioId)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.usuariosTable,
+    )..where((t) => t.id.equals(usuarioId))).getSingleOrNull();
     if (row == null) return;
 
     await ColaMovimientosSync(_db).encolar(
@@ -76,18 +77,37 @@ class UsuarioSync {
           throw Exception('Falta usuarioId en evento $eventoId');
         }
 
-        final row = await (_db.select(_db.usuariosTable)
-              ..where((t) => t.id.equals(rawId.toInt())))
-            .getSingleOrNull();
+        final row = await (_db.select(
+          _db.usuariosTable,
+        )..where((t) => t.id.equals(rawId.toInt()))).getSingleOrNull();
         if (row == null) {
           throw Exception('Usuario local ${rawId.toInt()} no existe');
         }
 
-        await client.upsert(
-          table: 'usuarios',
-          rows: [_payload(row, negocioId)],
-          onConflict: 'negocio_id,username',
-        );
+        final payload = _payload(row, negocioId);
+        try {
+          await client.upsert(
+            table: 'usuarios',
+            rows: [payload],
+            onConflict: 'negocio_id,username',
+          );
+        } catch (e) {
+          final mensaje = e.toString();
+          final traePermisos = payload.containsKey('permisos_adicionales');
+          if (!traePermisos || !mensaje.contains('permisos_adicionales')) {
+            rethrow;
+          }
+          final sinPermisos = Map<String, dynamic>.from(payload)
+            ..remove('permisos_adicionales');
+          await client.upsert(
+            table: 'usuarios',
+            rows: [sinPermisos],
+            onConflict: 'negocio_id,username',
+          );
+          debugPrint(
+            'UsuarioSync: nube sin columna permisos_adicionales; sync base OK',
+          );
+        }
         await cola.marcarCompleto(eventoId);
         debugPrint('UsuarioSync cola: usuario ${row.username} sincronizado');
       } catch (e) {
@@ -104,6 +124,9 @@ class UsuarioSync {
         u.apellido!.trim(),
     ].join(' ').trim();
     final hash = u.passwordHash.trim();
+    final extras = permisosLimpiosLista(
+      permisosDesdeDinamico(u.permisosAdicionales),
+    );
 
     return <String, dynamic>{
       'negocio_id': negocioId,
@@ -112,6 +135,7 @@ class UsuarioSync {
       'nombre': nombreCompleto.isEmpty ? u.username : nombreCompleto,
       'rol': u.rol,
       'activo': u.estado.toLowerCase() == 'activo',
+      'permisos_adicionales': extras,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
       if (hash.isNotEmpty) 'password_hash': hash,
     };
@@ -125,9 +149,7 @@ class UsuarioSync {
         ? Map<String, dynamic>.from(raw)
         : <String, dynamic>{};
     final rawDatos = cuerpo['datos'];
-    return rawDatos is Map
-        ? Map<String, dynamic>.from(rawDatos)
-        : cuerpo;
+    return rawDatos is Map ? Map<String, dynamic>.from(rawDatos) : cuerpo;
   }
 
   /// Autoridad en nube: ¿este username está activo en el negocio actual?

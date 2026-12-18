@@ -12,6 +12,10 @@ class UsuariosTable extends Table {
       text().named('rol').withDefault(const Constant('Vendedor'))();
   TextColumn get estado =>
       text().named('estado').withDefault(const Constant('Activo'))();
+
+  /// Códigos de permiso adicionales al rol base (JSON array nullable).
+  TextColumn get permisosAdicionales =>
+      text().named('permisos_adicionales').nullable()();
   DateTimeColumn get fechaCreacion =>
       dateTime().named('fecha_creacion').withDefault(currentDateAndTime)();
   DateTimeColumn get fechaUltimoAcceso =>

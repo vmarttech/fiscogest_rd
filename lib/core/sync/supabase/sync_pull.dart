@@ -5,6 +5,7 @@ import 'package:fiscogest_rd/features/comercial/data/enums/comercial_enums.dart'
 import 'package:fiscogest_rd/features/comercial/domain/entities/compra.dart';
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
+import 'package:fiscogest_rd/core/auth/permiso_catalogo.dart';
 import 'package:fiscogest_rd/features/almacenes/data/dao/stock_almacen_dao.dart';
 import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 import 'package:fiscogest_rd/core/sync/supabase/supabase_config.dart';
@@ -85,6 +86,8 @@ class SyncPull {
       final rol = (r['rol'] as String?) ?? 'Vendedor';
       final activo = r['activo'] == true;
       final hash = (r['password_hash'] as String?)?.trim() ?? '';
+      final extras = permisosLimpiosDesdeDinamico(r['permisos_adicionales']);
+      final extrasJson = extras.isEmpty ? null : permisosLimpiosAJson(extras);
 
       if (existing == null) {
         await _db
@@ -99,6 +102,7 @@ class SyncPull {
                 rol: Value(rol),
                 estado: Value(activo ? 'Activo' : 'Inactivo'),
                 requiereSetupInicial: const Value(false),
+                permisosAdicionales: Value(extrasJson),
               ),
             );
       } else {
@@ -114,6 +118,9 @@ class SyncPull {
             // Si la nube trae hash, SIEMPRE actualizar local
             passwordHash: hash.isNotEmpty ? Value(hash) : const Value.absent(),
             requiereSetupInicial: const Value(false),
+            permisosAdicionales: r['permisos_adicionales'] != null
+                ? Value(extrasJson)
+                : const Value.absent(),
           ),
         );
       }
@@ -475,9 +482,9 @@ class SyncPull {
     final excluidosCotiz = <String>{};
     final excluidosNcf = <String>{};
     try {
-      final filasExcluidas = await _db.customSelect(
-        'SELECT venta_id, documento FROM venta_exclusion_raiz',
-      ).get();
+      final filasExcluidas = await _db
+          .customSelect('SELECT venta_id, documento FROM venta_exclusion_raiz')
+          .get();
       for (final fila in filasExcluidas) {
         final id = fila.data['venta_id'];
         final documento = ((fila.data['documento'] as String?) ?? '').trim();
@@ -505,8 +512,9 @@ class SyncPull {
       }
       final numFactura = (r['numero_factura'] as String?)?.trim() ?? '';
       final numCotiz = (r['numero_cotizacion'] as String?)?.trim() ?? '';
-      final estadoRemotoParaFiltro =
-          ((r['estado_documento'] as String?) ?? '').trim().toLowerCase();
+      final estadoRemotoParaFiltro = ((r['estado_documento'] as String?) ?? '')
+          .trim()
+          .toLowerCase();
 
       // Una venta remota anulada no debe reinsertarse en este dispositivo.
       // La limpieza local física no puede revivirse desde Supabase.
@@ -629,6 +637,11 @@ class SyncPull {
                 montoTotal: Value(_toDouble(r['monto_total'])),
                 costoEnvio: Value(_toDouble(r['costo_envio'])),
                 abonoInicial: Value(_toDouble(r['abono_inicial'])),
+                efectivoRecibido: Value(
+                  r['efectivo_recibido'] == null
+                      ? null
+                      : _toDouble(r['efectivo_recibido']),
+                ),
                 numeroCuotas: Value((r['numero_cuotas'] as int?) ?? 1),
                 plazoDias: Value((r['plazo_dias'] as int?) ?? 30),
                 tasaInteres: Value(_toDouble(r['tasa_interes'])),
@@ -666,6 +679,9 @@ class SyncPull {
             formaPago: Value(
               (r['forma_pago'] as String?) ?? existing.formaPago as String,
             ),
+            efectivoRecibido: r['efectivo_recibido'] == null
+                ? const Value.absent()
+                : Value(_toDouble(r['efectivo_recibido'])),
             estadoDocumento: Value(estadoFinal),
             numeroFactura: numFactura.isEmpty
                 ? const Value.absent()

@@ -2,6 +2,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
+import 'package:fiscogest_rd/core/auth/permiso_catalogo.dart';
 
 /// Conserva únicamente la identidad de la sesión; nunca almacena contraseñas.
 class SesionPersistente {
@@ -75,6 +76,7 @@ class SesionPersistente {
       nombre: row.nombre,
       rol: row.rol,
       requiereSetupInicial: requiereSetupGuardado || row.requiereSetupInicial,
+      permisosExtras: permisosLimpiosDesdeDinamico(row.permisosAdicionales),
     );
   }
 

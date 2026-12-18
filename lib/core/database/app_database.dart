@@ -165,7 +165,7 @@ class AppDatabase extends _$AppDatabase {
   static final AppDatabase _instance = AppDatabase._internal();
   CuentasCobrarDao get cuentasCobrarDao => CuentasCobrarDao(this);
   @override
-  int get schemaVersion => 101;
+  int get schemaVersion => 103;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (Migrator m) async {
@@ -400,6 +400,11 @@ class AppDatabase extends _$AppDatabase {
       await m.database.customStatement(_crearColaSincronizacion);
     },
     onUpgrade: (Migrator m, int from, int to) async {
+      if (from < 103) {
+        try {
+          await m.addColumn(usuariosTable, usuariosTable.permisosAdicionales);
+        } catch (_) {}
+      }
       if (from < 101) {
         await m.database.customStatement('''
           CREATE TABLE IF NOT EXISTS manifiesto_config_global (
@@ -1739,6 +1744,16 @@ CREATE TABLE IF NOT EXISTS pronto_pago_acuerdos (
           await m.database.customStatement(
             'ALTER TABLE compras_table ADD COLUMN almacen_id INTEGER NULL',
           );
+        }
+      }
+      if (from < 102) {
+        final columnas = await m.database
+            .customSelect('PRAGMA table_info(ventas_table)')
+            .get();
+        if (!columnas.any(
+          (r) => r.read<String>('name') == 'efectivo_recibido',
+        )) {
+          await m.addColumn(ventasTable, ventasTable.efectivoRecibido);
         }
       }
     },

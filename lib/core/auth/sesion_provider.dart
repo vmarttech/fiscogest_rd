@@ -5,6 +5,7 @@ import 'package:fiscogest_rd/core/sync/supabase/sync_pull.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/features/configuracion/presentation/providers/configuracion_providers.dart';
 import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
+import 'package:fiscogest_rd/core/auth/permiso_catalogo.dart';
 import 'package:fiscogest_rd/core/auth/sesion_persistente.dart';
 
 class UsuarioSesion {
@@ -14,6 +15,7 @@ class UsuarioSesion {
     required this.nombre,
     required this.rol,
     required this.requiereSetupInicial,
+    this.permisosExtras = const {},
   });
 
   final int id;
@@ -21,12 +23,17 @@ class UsuarioSesion {
   final String nombre;
   final String rol;
   final bool requiereSetupInicial;
+  final Set<String> permisosExtras;
 
   String get rolNorm => normalizarRol(rol);
 
   bool get esAdmin => rolNorm == 'Admin';
 
-  bool puede(String permiso) => rolTienePermiso(rol, permiso);
+  bool puede(String permiso) {
+    if (esAdmin) return true;
+    if (permisosExtras.contains(permiso)) return true;
+    return rolTienePermiso(rol, permiso);
+  }
 
   String get rutaInicio => rutaInicioParaRol(rol);
 }
@@ -90,15 +97,14 @@ Future<bool> revalidarSesionActiva(WidgetRef ref) async {
     return false;
   }
 
-  // 4) Actualizar rol en sesión si cambió en nube/local
-  if (row.rol != ses.rol) {
-    ref.read(sesionProvider.notifier).state = UsuarioSesion(
-      id: ses.id,
-      username: ses.username,
-      nombre: ses.nombre,
-      rol: row.rol,
-      requiereSetupInicial: ses.requiereSetupInicial,
-    );
-  }
+  // 4) Refrescar sesión con rol y permisos extra vigentes en esta computadora.
+  ref.read(sesionProvider.notifier).state = UsuarioSesion(
+    id: ses.id,
+    username: ses.username,
+    nombre: ses.nombre,
+    rol: row.rol,
+    requiereSetupInicial: ses.requiereSetupInicial,
+    permisosExtras: permisosLimpiosDesdeDinamico(row.permisosAdicionales),
+  );
   return true;
 }

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
+import 'package:fiscogest_rd/core/auth/permiso_catalogo.dart';
 import 'package:fiscogest_rd/core/sync/supabase/usuario_sync.dart';
 
 class AuthResult {
@@ -13,6 +14,7 @@ class AuthResult {
     required this.rol,
     required this.estado,
     required this.requiereSetupInicial,
+    this.permisosExtras = const {},
   });
 
   final int usuarioId;
@@ -21,6 +23,7 @@ class AuthResult {
   final String rol;
   final String estado;
   final bool requiereSetupInicial;
+  final Set<String> permisosExtras;
 }
 
 class AuthService {
@@ -113,6 +116,7 @@ class AuthService {
       rol: row.rol,
       estado: row.estado,
       requiereSetupInicial: provisional,
+      permisosExtras: permisosLimpiosDesdeDinamico(row.permisosAdicionales),
     );
   }
 
