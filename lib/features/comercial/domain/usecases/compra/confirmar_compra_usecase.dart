@@ -24,6 +24,14 @@ class ConfirmarCompraUseCase {
     final compra = await compraRepository.obtenerCompraPorId(compraId);
     if (compra == null) throw StateError('Compra no encontrada');
 
+    // Evita volver a aplicar costos, inventario y Kardex al reintentar una
+    // operación que ya fue confirmada anteriormente.
+    if (compra.estado == EstadoCompra.confirmada ||
+        compra.estado == EstadoCompra.recibida ||
+        compra.estado == EstadoCompra.pagada) {
+      return compra;
+    }
+
     // ✅ Permitir desde Borrador O desde Registrada
     if (compra.estado != EstadoCompra.borrador &&
         compra.estado != EstadoCompra.registrada) {

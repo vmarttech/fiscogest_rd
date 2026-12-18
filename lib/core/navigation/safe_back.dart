@@ -72,11 +72,17 @@ Widget safeBackButton(BuildContext context, {required String fallback}) {
 
 void safeBack(BuildContext context, {String fallback = '/'}) {
   final router = GoRouter.of(context);
+  final path = router.routerDelegate.currentConfiguration.uri.path;
+  // Compra rápida solo está disponible en Simplificado; nunca regresar al
+  // formulario de compra normal desde esta pantalla.
+  if (path == '/compras/rapida') {
+    context.go('/');
+    return;
+  }
   if (router.canPop()) {
     router.pop();
     return;
   }
-  final path = router.routerDelegate.currentConfiguration.uri.path;
   if (path == '/' || path.isEmpty) return;
   final previous = _rutaAnterior(path, fallback);
   if (path != previous) context.go(previous);

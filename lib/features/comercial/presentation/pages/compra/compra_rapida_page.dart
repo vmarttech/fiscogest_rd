@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fiscogest_rd/core/ui/app_scaffold.dart';
+import 'package:fiscogest_rd/core/database/database_provider.dart';
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/features/comercial/data/enums/comercial_enums.dart';
 import 'package:fiscogest_rd/features/comercial/domain/entities/compra.dart';
@@ -11,6 +12,7 @@ import 'package:fiscogest_rd/features/comercial/domain/services/compra_rapida_de
 import 'package:fiscogest_rd/features/comercial/presentation/providers/compra/compra_usecase_providers.dart';
 import 'package:fiscogest_rd/features/comercial/data/repositories/providers/repositorio_providers.dart'
     as repo;
+import 'package:fiscogest_rd/features/almacenes/data/dao/stock_almacen_dao.dart';
 import 'package:fiscogest_rd/features/inventario/domain/entities/producto.dart';
 import 'package:fiscogest_rd/features/inventario/presentation/providers/producto_providers.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
@@ -257,6 +259,12 @@ class _CompraRapidaPageState extends ConsumerState<CompraRapidaPage> {
       }
 
       final ahora = DateTime.now();
+      final almacenPrincipalId = await StockAlmacenDao(
+        ref.read(databaseProvider),
+      ).idPrincipal();
+      if (almacenPrincipalId == null) {
+        throw StateError('No se pudo determinar el almacén principal');
+      }
       // La clave vive mientras el formulario esté abierto. Si la operación
       // se reintenta tras un corte, reutiliza la misma compra local.
       final compraId = _compraIdOperacion;
@@ -306,13 +314,19 @@ class _CompraRapidaPageState extends ConsumerState<CompraRapidaPage> {
         observaciones: 'Compra rápida (modo simplificado)',
         estado: EstadoCompra.registrada,
         creadoEn: DateTime.fromMillisecondsSinceEpoch(_compraIdOperacion),
+        almacenId: almacenPrincipalId,
       );
 
       final registrada = await ref
           .read(registrarCompraUseCaseProvider)
           .call(compra: compra, detalles: detalles);
 
-      await ref.read(confirmarCompraUseCaseProvider).call(registrada.id);
+      final confirmada = await ref
+          .read(confirmarCompraUseCaseProvider)
+          .call(registrada.id);
+      if (confirmada.estado != EstadoCompra.pagada) {
+        await ref.read(marcarComoPagadaProvider)(registrada.id);
+      }
 
       // Fijar precio de venta + margen en inventario (si el usuario los indicó)
       for (var i = 0; i < productosLinea.length; i++) {
@@ -340,13 +354,9 @@ class _CompraRapidaPageState extends ConsumerState<CompraRapidaPage> {
 
       if (!mounted) return;
       FiscoGestNotifications.show(
-        const SnackBar(content: Text('✅ Compra registrada y confirmada')),
+        const SnackBar(content: Text('✅ Compra registrada y pagada')),
       );
-      if (context.canPop()) {
-        context.pop();
-      } else {
-        context.go('/');
-      }
+      context.go('/');
     } catch (e) {
       if (mounted) {
         FiscoGestNotifications.show(SnackBar(content: Text('Error: $e')));

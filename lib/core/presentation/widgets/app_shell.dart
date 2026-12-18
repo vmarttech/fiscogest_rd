@@ -173,13 +173,16 @@ class AppShell extends ConsumerWidget {
     return PopScope<void>(
       // Las rutas principales no tienen flecha Atrás en la app; el sistema
       // Android debe respetar lo mismo y no mostrar la pantalla anterior.
-      canPop: !esRutaPrincipalApp(currentPath) || GoRouter.of(context).canPop(),
+      canPop:
+          currentPath != '/compras/rapida' &&
+          (!esRutaPrincipalApp(currentPath) || GoRouter.of(context).canPop()),
       onPopInvokedWithResult: (didPop, _) {
         // Si una pantalla secundaria se abrió con router.go desde el menú,
         // puede no existir una ruta apilada que Android pueda sacar. En ese
         // caso usamos el mismo retorno seguro del botón de la barra.
         if (!didPop &&
-            (!esRutaPrincipalApp(currentPath) ||
+            (currentPath == '/compras/rapida' ||
+                !esRutaPrincipalApp(currentPath) ||
                 GoRouter.of(context).canPop())) {
           safeBack(context);
         }

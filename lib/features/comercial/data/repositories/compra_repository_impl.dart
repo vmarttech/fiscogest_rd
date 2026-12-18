@@ -324,6 +324,20 @@ class CompraRepositoryImpl implements ICompraRepository {
       );
       await (db.update(db.comprasTable)..where((t) => t.id.equals(compraId)))
           .write(_compraToCompanion(confirmada));
+
+      // Compra rápida del modelo simplificado: impactar también el stock del
+      // almacén principal dentro de la misma confirmación local.
+      if (compra.esCompraRapida && compra.almacenId != null) {
+        final stockDao = StockAlmacenDao(db);
+        final detalles = await listarDetallesDeCompra(compraId);
+        for (final linea in detalles) {
+          await stockDao.sumarCantidad(
+            linea.productoId,
+            compra.almacenId!,
+            linea.cantidad,
+          );
+        }
+      }
       return confirmada;
     });
     await _encolarCompra(compraId, 'upsert');
@@ -419,10 +433,10 @@ class CompraRepositoryImpl implements ICompraRepository {
     });
     for (final productoId in productosAfectados) {
       await ProductoSync(db).encolarProducto(
-              productoId,
-              accion: 'upsert',
-              origen: 'compra_recibida',
-            );
+        productoId,
+        accion: 'upsert',
+        origen: 'compra_recibida',
+      );
     }
     await _encolarCompra(compraId, 'upsert');
     await _pushCompraAhora(incluirProductos: true);

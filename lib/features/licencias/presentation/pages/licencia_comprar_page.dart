@@ -168,11 +168,10 @@ class _LicenciaComprarPageState extends ConsumerState<LicenciaComprarPage> {
 
   static const _planesPagoPaypal = {'basico', 'simplificado', 'pro'};
 
-
   /// Asegura JWT de nube antes de PayPal.
   /// Sesión local puede existir sin token de nube (entrada sin clave / refresh caído).
   Future<bool> _asegurarSesionNubeParaPago() async {
-    await RenovarToken.asegurar(forzar: true);
+    await RenovarToken.asegurar();
     var jwt = await SesionNube.tokenVigente();
     if (jwt != null && jwt.isNotEmpty) return true;
 

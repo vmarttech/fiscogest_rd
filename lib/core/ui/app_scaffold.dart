@@ -91,7 +91,9 @@ class AppScaffold extends StatelessWidget {
     final isDesktop = AppBreakpoints.useWideChrome(context);
     final canReturnToPrevious = GoRouter.of(context).canPop();
     Widget? resolvedLeading;
-    if (underShell && !isDesktop && canReturnToPrevious) {
+    if (underShell &&
+        !isDesktop &&
+        (canReturnToPrevious || path == '/compras/rapida')) {
       // Una misma ruta puede abrirse desde el menú o desde otra pantalla.
       // Si hay historial, conserva la vuelta a ese origen.
       resolvedLeading = IconButton(
