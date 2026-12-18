@@ -125,6 +125,13 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
   bool _puedeEliminar() => _sesion?.puede(Permiso.inventarioEliminar) ?? false;
   bool _puedeCrear() => _sesion?.puede(Permiso.inventarioCrear) ?? false;
   bool _puedeEditar() => _sesion?.puede(Permiso.inventarioEditar) ?? false;
+  bool _puedeGestionarCatalogo() {
+    final sesion = _sesion;
+    if (sesion == null) return false;
+    return sesion.puede(Permiso.inventarioCrear) ||
+        sesion.puede(Permiso.inventarioEditar) ||
+        sesion.puede(Permiso.inventarioEliminar);
+  }
 
   void _irANuevoProducto() {
     if (!_puedeCrear()) return;
@@ -132,6 +139,7 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
   }
 
   void _irATiposDinamicos() {
+    if (!_puedeGestionarCatalogo()) return;
     unawaited(context.pushNamed(TiposProductoDinamicosPage.routeName));
   }
 
@@ -496,6 +504,7 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
                               .read(sesionProvider)
                               ?.puede(Permiso.promocionesGestionar) ??
                           false,
+                      puedeGestionarCatalogo: _puedeGestionarCatalogo(),
                       mostrarOfertas: mostrarOfertas,
                       onOfertas: () =>
                           context.pushNamed(OfertasPromocionesPage.routeName),
@@ -1002,6 +1011,7 @@ class _PanelConfigInventario extends StatelessWidget {
     required this.puedeCrear,
     required this.puedeVerCostosPanel,
     required this.puedeGestionarPromociones,
+    required this.puedeGestionarCatalogo,
     required this.onTiposDinamicos,
   });
 
@@ -1016,10 +1026,14 @@ class _PanelConfigInventario extends StatelessWidget {
   final bool puedeCrear;
   final bool puedeVerCostosPanel;
   final bool puedeGestionarPromociones;
+  final bool puedeGestionarCatalogo;
   final VoidCallback onTiposDinamicos;
 
   @override
   Widget build(BuildContext context) {
+    final puedeCatalogo = puedeGestionarCatalogo;
+    final mostrarGestionRapida =
+        puedeCrear || puedeGestionarPromociones || puedeCatalogo;
     final total = productos.length;
     double valorCosto = 0;
     double valorVenta = 0;
@@ -1148,14 +1162,16 @@ class _PanelConfigInventario extends StatelessWidget {
             value: formatRd(valorVenta),
           ),
           const SizedBox(height: 20),
-          Text(
-            ServicioIdioma.t(context, 'Gestión rápida'),
-            style: AppTypography.labelLarge.copyWith(
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+          if (mostrarGestionRapida) ...[
+            Text(
+              ServicioIdioma.t(context, 'Gestión rápida'),
+              style: AppTypography.labelLarge.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
+            const SizedBox(height: 10),
+          ],
           if (puedeCrear)
             SizedBox(
               width: double.infinity,
@@ -1212,32 +1228,33 @@ class _PanelConfigInventario extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: onTiposDinamicos,
-              icon: const Icon(Icons.tune, size: 18),
-              label: Text(
-                ServicioIdioma.t(context, 'Tipos y atributos personalizados'),
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.primary,
-                side: BorderSide(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.38),
+          if (puedeCatalogo)
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: onTiposDinamicos,
+                icon: const Icon(Icons.tune, size: 18),
+                label: Text(
+                  ServicioIdioma.t(context, 'Tipos y atributos personalizados'),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                textStyle: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  side: BorderSide(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: 0.38),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  textStyle: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -1748,11 +1765,15 @@ class _PanelDetalleProducto extends StatelessWidget {
         const Spacer(),
         const Divider(),
         const SizedBox(height: 8),
-        Text(
-          'Gestión rápida',
-          style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 10),
+        if (puedeEditar || puedeEliminar) ...[
+          Text(
+            'Gestión rápida',
+            style: AppTypography.labelLarge.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         if (puedeEditar) ...[
           ElevatedButton.icon(
             onPressed: onEditar,
