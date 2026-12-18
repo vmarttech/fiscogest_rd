@@ -31,6 +31,7 @@ class UsuarioSesion {
 
   bool puede(String permiso) {
     if (esAdmin) return true;
+    if (permisosExtras.contains('!$permiso')) return false;
     if (permisosExtras.contains(permiso)) return true;
     return rolTienePermiso(rol, permiso);
   }
@@ -104,7 +105,9 @@ Future<bool> revalidarSesionActiva(WidgetRef ref) async {
     nombre: ses.nombre,
     rol: row.rol,
     requiereSetupInicial: ses.requiereSetupInicial,
-    permisosExtras: permisosLimpiosDesdeDinamico(row.permisosAdicionales),
+    permisosExtras: permisosPersonalizadosDesdeDinamico(
+      row.permisosAdicionales,
+    ),
   );
   return true;
 }

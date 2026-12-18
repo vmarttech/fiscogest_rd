@@ -8,6 +8,8 @@ import 'package:fiscogest_rd/core/ui/app_colors.dart';
 import 'package:fiscogest_rd/core/ui/app_typography.dart';
 import 'package:fiscogest_rd/core/ui/app_breakpoints.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
+import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
 
 const _bgCanvas = Color(0xFFF3F7F9);
 const _border = Color(0xFFE2E8F0);
@@ -33,6 +35,11 @@ class _ClientesGestionPageState extends ConsumerState<ClientesGestionPage> {
   final TextEditingController _searchController = TextEditingController();
   String _filtroBusqueda = '';
   ClienteCompleto? _seleccionado;
+
+  UsuarioSesion? get _sesion => ref.read(sesionProvider);
+  bool get _puedeCrearCliente => _sesion?.puede(Permiso.clientesCrear) ?? false;
+  bool get _puedeEditarCliente =>
+      _sesion?.puede(Permiso.clientesEditar) ?? false;
 
   @override
   void dispose() {
@@ -163,8 +170,10 @@ class _ClientesGestionPageState extends ConsumerState<ClientesGestionPage> {
                   mobile: true,
                   selected: false,
                   onOpen: () => _abrirDetalle(context, c, theme),
-                  onEdit: () => _irAEditarCliente(context, c),
-                  onDelete: () => _confirmarEliminar(context, c),
+                  onEdit: _puedeEditarCliente
+                      ? () => _irAEditarCliente(context, c)
+                      : null,
+                  onDelete: null,
                 );
               },
             ),
@@ -215,9 +224,10 @@ class _ClientesGestionPageState extends ConsumerState<ClientesGestionPage> {
                                   selected: _seleccionado?.id == c.id,
                                   onOpen: () =>
                                       setState(() => _seleccionado = c),
-                                  onEdit: () => _irAEditarCliente(context, c),
-                                  onDelete: () =>
-                                      _confirmarEliminar(context, c),
+                                  onEdit: _puedeEditarCliente
+                                      ? () => _irAEditarCliente(context, c)
+                                      : null,
+                                  onDelete: null,
                                 );
                               },
                             ),
@@ -245,8 +255,9 @@ class _ClientesGestionPageState extends ConsumerState<ClientesGestionPage> {
                             _seleccionado!,
                             _themeFor(_seleccionado!, context),
                           ),
-                          onEdit: () =>
-                              _irAEditarCliente(context, _seleccionado!),
+                          onEdit: _puedeEditarCliente
+                              ? () => _irAEditarCliente(context, _seleccionado!)
+                              : null,
                         ),
                 ),
               ],
@@ -349,29 +360,30 @@ class _ClientesGestionPageState extends ConsumerState<ClientesGestionPage> {
             const SizedBox(height: 10),
             if (clientes != null) _buildIndicadores(clientes),
             const SizedBox(height: 12),
-            SizedBox(
-              height: 50,
-              child: FilledButton.icon(
-                onPressed: () => _irANuevoCliente(context),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+            if (_puedeCrearCliente)
+              SizedBox(
+                height: 50,
+                child: FilledButton.icon(
+                  onPressed: () => _irANuevoCliente(context),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
-                ),
-                icon: const Icon(Icons.person_add_rounded, size: 22),
-                label: Builder(
-                  builder: (context) => Text(
-                    ServicioIdioma.t(context, 'Nuevo cliente'),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
+                  icon: const Icon(Icons.person_add_rounded, size: 22),
+                  label: Builder(
+                    builder: (context) => Text(
+                      ServicioIdioma.t(context, 'Nuevo cliente'),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
           ] else
             Row(
               children: [
@@ -404,31 +416,32 @@ class _ClientesGestionPageState extends ConsumerState<ClientesGestionPage> {
                   _buildIndicadores(clientes),
                   const SizedBox(width: 12),
                 ],
-                SizedBox(
-                  height: 46,
-                  child: FilledButton.icon(
-                    onPressed: () => _irANuevoCliente(context),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Colors.white,
-                      elevation: 1,
-                      shadowColor: const Color(0x66115E59),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                if (_puedeCrearCliente)
+                  SizedBox(
+                    height: 46,
+                    child: FilledButton.icon(
+                      onPressed: () => _irANuevoCliente(context),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 1,
+                        shadowColor: const Color(0x66115E59),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                    ),
-                    icon: const Icon(Icons.person_add_rounded, size: 20),
-                    label: Builder(
-                      builder: (context) => Text(
-                        ServicioIdioma.t(context, 'Nuevo cliente'),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
+                      icon: const Icon(Icons.person_add_rounded, size: 20),
+                      label: Builder(
+                        builder: (context) => Text(
+                          ServicioIdioma.t(context, 'Nuevo cliente'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           const SizedBox(height: 14),
@@ -480,48 +493,13 @@ class _ClientesGestionPageState extends ConsumerState<ClientesGestionPage> {
   }
 
   void _irANuevoCliente(BuildContext context) {
+    if (!_puedeCrearCliente) return;
     context.pushNamed('nuevo-cliente');
   }
 
   void _irAEditarCliente(BuildContext context, ClienteCompleto cliente) {
+    if (!_puedeEditarCliente) return;
     context.pushNamed('editar-cliente', extra: cliente);
-  }
-
-  void _confirmarEliminar(BuildContext context, ClienteCompleto cliente) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          ServicioIdioma.t(ctx, 'Eliminar cliente'),
-          style: const TextStyle(fontWeight: FontWeight.w800),
-        ),
-        content: Text(
-          '${ServicioIdioma.t(ctx, '¿Eliminar a “')}${cliente.nombre}${ServicioIdioma.t(ctx, '”?')}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              ServicioIdioma.t(ctx, 'Cancelar'),
-              style: const TextStyle(color: _muted),
-            ),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () {
-              if (cliente.id != null) {
-                ref
-                    .read(clienteCompletoControllerProvider.notifier)
-                    .eliminar(cliente.id!);
-              }
-              Navigator.pop(ctx);
-            },
-            child: Text(ServicioIdioma.t(ctx, 'Eliminar')),
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -534,8 +512,8 @@ class _ClienteCardPremium extends StatelessWidget {
     required this.mobile,
     this.selected = false,
     required this.onOpen,
-    required this.onEdit,
-    required this.onDelete,
+    this.onEdit,
+    this.onDelete,
   });
 
   final ClienteCompleto cliente;
@@ -544,8 +522,8 @@ class _ClienteCardPremium extends StatelessWidget {
   final bool mobile;
   final bool selected;
   final VoidCallback onOpen;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   bool get _esPreferencial {
     final o = cliente.observaciones.toLowerCase();
@@ -773,16 +751,18 @@ class _ClienteCardPremium extends StatelessWidget {
                             const Color(0xFF334155),
                             onOpen,
                           ),
-                          _HIcon(
-                            Icons.edit_outlined,
-                            const Color(0xFF334155),
-                            onEdit,
-                          ),
-                          _HIcon(
-                            Icons.delete_outline_rounded,
-                            const Color(0xFFEF4444),
-                            onDelete,
-                          ),
+                          if (onEdit != null)
+                            _HIcon(
+                              Icons.edit_outlined,
+                              const Color(0xFF334155),
+                              onEdit!,
+                            ),
+                          if (onDelete != null)
+                            _HIcon(
+                              Icons.delete_outline_rounded,
+                              const Color(0xFFEF4444),
+                              onDelete!,
+                            ),
                         ],
                       ),
                     ),
@@ -902,14 +882,14 @@ class _PanelDerechoDesktop extends StatelessWidget {
     required this.theme,
     required this.iniciales,
     required this.onDetalleCompleto,
-    required this.onEdit,
+    this.onEdit,
   });
 
   final ClienteCompleto cliente;
   final Color theme;
   final String iniciales;
   final VoidCallback onDetalleCompleto;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -1171,7 +1151,7 @@ class _ActivityDot extends StatelessWidget {
 }
 
 // ─── Pantalla hija detalle ───
-class ClienteDetallePage extends StatelessWidget {
+class ClienteDetallePage extends ConsumerWidget {
   const ClienteDetallePage({
     super.key,
     required this.cliente,
@@ -1217,13 +1197,15 @@ class ClienteDetallePage extends StatelessWidget {
   final VoidCallback? onDelete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final bgAvatar = Color.lerp(theme, Colors.white, 0.78)!;
     final saldo = cliente.saldoPendiente;
     final limite = cliente.limiteCuotaMensual;
     final ingreso = cliente.ingresoMensual;
     final usado = limite > 0 ? (saldo / limite).clamp(0.0, 1.0) : 0.0;
     final mobile = AppBreakpoints.isMobile(context);
+    final puedeEditarCliente =
+        ref.watch(sesionProvider)?.puede(Permiso.clientesEditar) ?? false;
 
     void goBack() {
       if (context.canPop()) {
@@ -1236,7 +1218,7 @@ class ClienteDetallePage extends StatelessWidget {
     void goEdit() {
       if (onEdit != null) {
         onEdit!();
-      } else {
+      } else if (puedeEditarCliente) {
         context.pushNamed('editar-cliente', extra: cliente);
       }
     }
@@ -1307,21 +1289,22 @@ class ClienteDetallePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: goEdit,
-              icon: const Icon(Icons.edit_outlined, size: 16),
-              label: Text(ServicioIdioma.t(context, 'Editar')),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.primary,
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+          if (puedeEditarCliente)
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: goEdit,
+                icon: const Icon(Icons.edit_outlined, size: 16),
+                label: Text(ServicioIdioma.t(context, 'Editar')),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  side: const BorderSide(color: Color(0xFFE2E8F0)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

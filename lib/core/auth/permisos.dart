@@ -31,6 +31,11 @@ bool rutaPermitida(String path, UsuarioSesion? sesion) {
 
   final required = permisoParaRuta(p);
   if (required == null) return true;
+  if (p == '/productos/nuevo' &&
+      (sesion.puede(Permiso.inventarioCrear) ||
+          sesion.puede(Permiso.inventarioEditar))) {
+    return true;
+  }
   return sesion.puede(required);
 }
 

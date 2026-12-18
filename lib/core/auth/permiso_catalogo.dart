@@ -127,16 +127,46 @@ const permisosCatalogo = <PermisoCatalogoItem>[
     descripcion: 'Datos de empresa, parámetros e importación.',
   ),
   PermisoCatalogoItem(
-    codigo: Permiso.usuariosGestionar,
-    grupo: 'Avanzado',
-    titulo: 'Gestión de usuarios',
-    descripcion: 'Crear, activar y modificar cuentas del negocio.',
+    codigo: Permiso.clientesCrear,
+    grupo: 'Clientes y Crédito',
+    titulo: 'Crear clientes',
+    descripcion: 'Registrar nuevos clientes (Admin, Vendedor, Créditos).',
+  ),
+  PermisoCatalogoItem(
+    codigo: Permiso.inventarioCostosVer,
+    grupo: 'Inventario y Compras',
+    titulo: 'Ver costos y márgenes',
+    descripcion: 'Precio de compra, costo y utilidad por producto.',
+  ),
+  PermisoCatalogoItem(
+    codigo: Permiso.inventarioCrear,
+    grupo: 'Inventario y Compras',
+    titulo: 'Crear productos',
+    descripcion: 'Crear nuevas fichas de inventario.',
+  ),
+  PermisoCatalogoItem(
+    codigo: Permiso.inventarioEliminar,
+    grupo: 'Inventario y Compras',
+    titulo: 'Eliminar productos',
+    descripcion: 'Retirar productos del catálogo.',
+  ),
+  PermisoCatalogoItem(
+    codigo: Permiso.promocionesGestionar,
+    grupo: 'Inventario y Compras',
+    titulo: 'Gestionar promociones',
+    descripcion: 'Crear, editar, activar y eliminar promociones.',
+  ),
+  PermisoCatalogoItem(
+    codigo: Permiso.comercialMargenesVer,
+    grupo: 'Reportes y Comercial',
+    titulo: 'Ver márgenes comerciales',
+    descripcion: 'Ganancia, utilidad y rentabilidad gerencial.',
   ),
 ];
 
 Set<String> permisosDesdeDinamico(dynamic raw) {
   final salida = <String>{};
-  if (raw is List) {
+  if (raw is Iterable) {
     for (final e in raw) {
       final valor = e.toString().trim();
       if (valor.isNotEmpty) salida.add(valor);
@@ -144,7 +174,7 @@ Set<String> permisosDesdeDinamico(dynamic raw) {
   } else if (raw is String && raw.trim().isNotEmpty) {
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is List) {
+      if (decoded is Iterable) {
         for (final e in decoded) {
           final valor = e.toString().trim();
           if (valor.isNotEmpty) salida.add(valor);
@@ -174,4 +204,49 @@ Set<String> permisosBaseDeRol(String rol) {
       const <String>{};
   if (set.contains('*')) return Set<String>.from(Permiso.todos);
   return Set<String>.from(set);
+}
+
+const String permisoDenegarPrefijo = '!';
+
+Set<String> permisosPersonalizadosDesdeDinamico(dynamic raw) {
+  final salida = <String>{};
+  Iterable<dynamic>? fuente;
+  if (raw is Iterable) {
+    fuente = raw;
+  } else if (raw is String && raw.trim().isNotEmpty) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Iterable) fuente = decoded;
+    } catch (_) {}
+  }
+  if (fuente == null) return salida;
+  for (final item in fuente) {
+    final valor = item?.toString().trim() ?? '';
+    if (valor.isEmpty) continue;
+    if (valor.startsWith(permisoDenegarPrefijo)) {
+      final codigo = valor.substring(1);
+      if (Permiso.todos.contains(codigo)) salida.add(valor);
+    } else if (Permiso.todos.contains(valor)) {
+      salida.add(valor);
+    }
+  }
+  return salida;
+}
+
+Set<String> permisosPersonalizadosConcedidos(Set<String> valores) =>
+    valores.where((e) => !e.startsWith(permisoDenegarPrefijo)).toSet();
+
+Set<String> permisosPersonalizadosDenegados(Set<String> valores) => valores
+    .where((e) => e.startsWith(permisoDenegarPrefijo))
+    .map((e) => e.substring(1))
+    .toSet();
+
+String permisosPersonalizadosAJson(Set<String> valores) {
+  final limpios = valores.map((e) => e.trim()).where((e) {
+    if (e.startsWith(permisoDenegarPrefijo)) {
+      return Permiso.todos.contains(e.substring(1));
+    }
+    return Permiso.todos.contains(e);
+  }).toList()..sort();
+  return jsonEncode(limpios);
 }

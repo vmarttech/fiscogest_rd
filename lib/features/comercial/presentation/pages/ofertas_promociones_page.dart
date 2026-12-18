@@ -10,6 +10,8 @@ import 'package:fiscogest_rd/features/inventario/presentation/providers/producto
 import 'package:fiscogest_rd/features/inventario/presentation/providers/categoria_providers.dart';
 import 'package:fiscogest_rd/features/comercial/presentation/pages/promocion_form_sheet.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
+import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
 
 class OfertasPromocionesPage extends ConsumerStatefulWidget {
   const OfertasPromocionesPage({super.key});
@@ -24,6 +26,10 @@ class OfertasPromocionesPage extends ConsumerStatefulWidget {
 class _OfertasPromocionesPageState
     extends ConsumerState<OfertasPromocionesPage> {
   late Future<List<Promocion>> _future;
+
+  UsuarioSesion? get _sesion => ref.read(sesionProvider);
+  bool get _puedeGestionarPromociones =>
+      _sesion?.puede(Permiso.promocionesGestionar) ?? false;
 
   @override
   void initState() {
@@ -120,7 +126,11 @@ class _OfertasPromocionesPageState
         Icons.local_offer_outlined,
         'Todavía no tienes ofertas ni promociones.',
         'Crea una promoción para que Caja pueda aplicarla cuando corresponda.',
-        () => _abrirFormulario(productos: productos, categorias: categorias),
+        () {
+          if (_puedeGestionarPromociones) {
+            _abrirFormulario(productos: productos, categorias: categorias);
+          }
+        },
         textoAccion: 'Crear primera promoción',
       );
     }
@@ -168,13 +178,17 @@ class _OfertasPromocionesPageState
                 ),
               ),
               isThreeLine: true,
-              onTap: () => _abrirFormulario(
-                promocion: p,
-                productos: productos,
-                categorias: categorias,
-              ),
+              onTap: () {
+                if (!_puedeGestionarPromociones) return;
+                _abrirFormulario(
+                  promocion: p,
+                  productos: productos,
+                  categorias: categorias,
+                );
+              },
               trailing: PopupMenuButton<String>(
                 onSelected: (accion) async {
+                  if (!_puedeGestionarPromociones) return;
                   if (accion == 'editar') {
                     await _abrirFormulario(
                       promocion: p,
@@ -187,17 +201,22 @@ class _OfertasPromocionesPageState
                     await _eliminar(p);
                   }
                 },
-                itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'editar', child: Text('Editar')),
-                  PopupMenuItem(
-                    value: 'estado',
-                    child: Text(p.activa ? 'Desactivar' : 'Activar'),
-                  ),
-                  const PopupMenuItem(
-                    value: 'eliminar',
-                    child: Text('Eliminar'),
-                  ),
-                ],
+                itemBuilder: (_) => _puedeGestionarPromociones
+                    ? [
+                        const PopupMenuItem(
+                          value: 'editar',
+                          child: Text('Editar'),
+                        ),
+                        PopupMenuItem(
+                          value: 'estado',
+                          child: Text(p.activa ? 'Desactivar' : 'Activar'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'eliminar',
+                          child: Text('Eliminar'),
+                        ),
+                      ]
+                    : const [],
               ),
             ),
           );

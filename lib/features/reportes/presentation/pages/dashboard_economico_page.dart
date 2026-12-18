@@ -12,6 +12,8 @@ import 'package:fiscogest_rd/features/reportes/domain/kpi_models.dart';
 import 'package:fiscogest_rd/features/reportes/presentation/providers/dashboard_providers.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
+import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
 
 class DashboardEconomicoPage extends ConsumerWidget {
   const DashboardEconomicoPage({super.key});
@@ -35,6 +37,8 @@ class DashboardEconomicoPage extends ConsumerWidget {
     final desktop = AppBreakpoints.isDesktop(context);
     final async = ref.watch(dashboardSnapshotProvider);
     final periodo = ref.watch(periodoDashProvider);
+    final verMargenes =
+        ref.watch(sesionProvider)?.puede(Permiso.comercialMargenesVer) ?? false;
 
     return AppScaffold(
       title: 'REPORTES',
@@ -166,14 +170,19 @@ class DashboardEconomicoPage extends ConsumerWidget {
                       const SizedBox(height: 16),
                       _KpiGrid(kpi: kpi, mobile: mobile),
                       const SizedBox(height: 20),
-                      _ChartCard(serie: snap.serie30Dias),
+                      _ChartCard(
+                        serie: snap.serie30Dias,
+                        mostrarMargenes: verMargenes,
+                      ),
                       const SizedBox(height: 16),
                       if (mobile) ...[
                         _MixPagoCard(data: snap.porFormaPago),
                         const SizedBox(height: 12),
                         _TopProductosCard(items: snap.topProductos),
-                        const SizedBox(height: 12),
-                        _SaludCard(kpi: kpi),
+                        if (verMargenes) ...[
+                          const SizedBox(height: 12),
+                          _SaludCard(kpi: kpi),
+                        ],
                       ] else
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,8 +196,10 @@ class DashboardEconomicoPage extends ConsumerWidget {
                                 items: snap.topProductos,
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(child: _SaludCard(kpi: kpi)),
+                            if (verMargenes) ...[
+                              const SizedBox(width: 12),
+                              Expanded(child: _SaludCard(kpi: kpi)),
+                            ],
                           ],
                         ),
                     ],
@@ -525,14 +536,16 @@ class _PeriodoChips extends ConsumerWidget {
   }
 }
 
-class _KpiGrid extends StatelessWidget {
+class _KpiGrid extends ConsumerWidget {
   const _KpiGrid({required this.kpi, required this.mobile});
   final KpiPeriodo kpi;
   final bool mobile;
 
   @override
-  Widget build(BuildContext context) {
-    final cards = [
+  Widget build(BuildContext context, WidgetRef ref) {
+    final verMargenes =
+        ref.watch(sesionProvider)?.puede(Permiso.comercialMargenesVer) ?? false;
+    final cards = <Widget>[
       _KpiCard(
         label: 'Ventas',
         value: formatRd(kpi.ventas),
@@ -541,24 +554,26 @@ class _KpiGrid extends StatelessWidget {
         subtitle: 'vs. Periodo Anterior',
         spark: true,
       ),
-      _KpiCard(
-        label: 'Ganancia bruta',
-        value: formatRd(kpi.ganancia),
-        delta: kpi.deltaGananciaPct,
-      ),
+      if (verMargenes)
+        _KpiCard(
+          label: 'Ganancia bruta',
+          value: formatRd(kpi.ganancia),
+          delta: kpi.deltaGananciaPct,
+        ),
       _KpiCard(
         label: 'Gastos',
         value: formatRd(kpi.gastos),
         delta: kpi.deltaGastosPct,
         valueColor: const Color(0xFFB91C1C),
       ),
-      _KpiCard(
-        label: 'Ganancia neta',
-        value: formatRd(kpi.gananciaNeta),
-        delta: kpi.deltaGananciaNetaPct,
-        subtitle: 'Margen: ${kpi.margenNetoPct.toStringAsFixed(1)}%',
-        valueColor: const Color(0xFF1D4ED8),
-      ),
+      if (verMargenes)
+        _KpiCard(
+          label: 'Ganancia neta',
+          value: formatRd(kpi.gananciaNeta),
+          delta: kpi.deltaGananciaNetaPct,
+          subtitle: 'Margen: ${kpi.margenNetoPct.toStringAsFixed(1)}%',
+          valueColor: const Color(0xFF1D4ED8),
+        ),
     ];
     if (mobile) {
       return Column(
@@ -834,8 +849,9 @@ class _SparklinePainter extends CustomPainter {
 
 // ─── Chart + Previsión ──────────────────────────────────
 class _ChartCard extends StatelessWidget {
-  const _ChartCard({required this.serie});
+  const _ChartCard({required this.serie, required this.mostrarMargenes});
   final List<SeriePunto> serie;
+  final bool mostrarMargenes;
 
   @override
   Widget build(BuildContext context) {
@@ -876,11 +892,13 @@ class _ChartCard extends StatelessWidget {
         .map((e) => e.margenPct)
         .whereType<double>()
         .fold<double>(100, (a, b) => a > b ? a : b);
-    final spotsM = <FlSpot>[
-      for (var i = 0; i < serie.length; i++)
-        if (serie[i].margenPct != null)
-          FlSpot(i.toDouble(), serie[i].margenPct!),
-    ];
+    final spotsM = mostrarMargenes
+        ? <FlSpot>[
+            for (var i = 0; i < serie.length; i++)
+              if (serie[i].margenPct != null)
+                FlSpot(i.toDouble(), serie[i].margenPct!),
+          ]
+        : <FlSpot>[];
 
     final mobile = MediaQuery.sizeOf(context).width < 700;
     final compactMobile = MediaQuery.sizeOf(context).width < 390;
@@ -917,7 +935,7 @@ class _ChartCard extends StatelessWidget {
                   ),
                   rightTitles: AxisTitles(
                     sideTitles: SideTitles(
-                      showTitles: true,
+                      showTitles: mostrarMargenes,
                       interval: intervaloEje,
                       maxIncluded: false,
                       reservedSize: mobile ? 38 : 46,
@@ -1036,31 +1054,33 @@ class _ChartCard extends StatelessWidget {
                     ),
                   ),
                   // Margen bruto diario, convertido al eje visual secundario.
-                  LineChartBarData(
-                    spots: [
-                      for (final s in spotsM)
-                        FlSpot(s.x, (s.y / margenMax) * maxGrafico),
-                    ],
-                    isCurved: true,
-                    preventCurveOverShooting: true,
-                    gradient: marginGradient,
-                    barWidth: mobile ? 2.1 : 2.5,
-                    isStrokeCapRound: true,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      gradient: LinearGradient(
-                        colors: [
-                          marginColor.withValues(alpha: dark ? 0.15 : 0.13),
-                          marginColor.withValues(alpha: 0.04),
-                          marginColor.withValues(alpha: 0.0),
-                        ],
-                        stops: const [0.0, 0.45, 1.0],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+                  if (mostrarMargenes) ...[
+                    LineChartBarData(
+                      spots: [
+                        for (final s in spotsM)
+                          FlSpot(s.x, (s.y / margenMax) * maxGrafico),
+                      ],
+                      isCurved: true,
+                      preventCurveOverShooting: true,
+                      gradient: marginGradient,
+                      barWidth: mobile ? 2.1 : 2.5,
+                      isStrokeCapRound: true,
+                      dotData: const FlDotData(show: false),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        gradient: LinearGradient(
+                          colors: [
+                            marginColor.withValues(alpha: dark ? 0.15 : 0.13),
+                            marginColor.withValues(alpha: 0.04),
+                            marginColor.withValues(alpha: 0.0),
+                          ],
+                          stops: const [0.0, 0.45, 1.0],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -1127,14 +1147,22 @@ class _ChartCard extends StatelessWidget {
               children: [
                 const _ChartTitle(),
                 const SizedBox(height: 12),
-                _ChartLegend(ventasColor: salesColor, margenColor: marginColor),
+                if (mostrarMargenes)
+                  _ChartLegend(
+                    ventasColor: salesColor,
+                    margenColor: marginColor,
+                  ),
               ],
             )
           else
             Row(
               children: [
                 const Expanded(child: _ChartTitle()),
-                _ChartLegend(ventasColor: salesColor, margenColor: marginColor),
+                if (mostrarMargenes)
+                  _ChartLegend(
+                    ventasColor: salesColor,
+                    margenColor: marginColor,
+                  ),
               ],
             ),
           const SizedBox(height: 20),

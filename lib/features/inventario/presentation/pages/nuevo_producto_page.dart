@@ -31,6 +31,8 @@ import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/features/configuracion/presentation/providers/configuracion_providers.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
 import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
+import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
+import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
 import 'package:intl/intl.dart';
 
 class NuevoProductoPage extends ConsumerStatefulWidget {
@@ -81,6 +83,9 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
 
   /// En edición, costos/stock los define Compra (solo lectura).
   bool get _costesSoloLectura => _esEdicion;
+
+  bool get _puedeVerCostos =>
+      ref.watch(sesionProvider)?.puede(Permiso.inventarioCostosVer) ?? false;
   bool _precioManual =
       false; // Si el usuario edita precio venta, no recalcular automáticamente
 
@@ -1281,6 +1286,7 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
   @override
   Widget build(BuildContext context) {
     final costoReal = _getCostoReal();
+    final verCostos = _puedeVerCostos;
 
     return AppScaffold(
       title: _esEdicion ? 'Editar Producto' : 'Registrar Producto',
@@ -1531,101 +1537,108 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
                         icono: Icons.attach_money,
                         children: [
                           ResponsiveRow(
-                            child1: AppTextField(
-                              label: 'Costo de Compra',
-                              controller: _precioCompraCtrl,
-                              enabled: !_costesSoloLectura,
-                              prefixIcon: Icons.shopping_cart,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              inputFormatters: [
-                                FilteringTextInputFormatter.allow(
-                                  RegExp(r'^\d+\.?\d{0,2}'),
-                                ),
-                              ],
-                              onChanged: (_) => setState(() {
-                                _recalcularPrecioVenta();
-                              }),
-                            ),
-                            child2: AppTextField(
-                              label: 'Gastos Asociados',
-                              controller: _gastosAsocCtrl,
-                              enabled: !_costesSoloLectura,
-                              prefixIcon: Icons.receipt_long,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              inputFormatters: [
-                                FilteringTextInputFormatter.allow(
-                                  RegExp(r'^\d+\.?\d{0,2}'),
-                                ),
-                              ],
-                              onChanged: (_) => setState(() {
-                                _recalcularPrecioVenta();
-                              }),
-                            ),
+                            child1: verCostos
+                                ? AppTextField(
+                                    label: 'Costo de Compra',
+                                    controller: _precioCompraCtrl,
+                                    enabled: !_costesSoloLectura,
+                                    prefixIcon: Icons.shopping_cart,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.allow(
+                                        RegExp(r'^\d+\.?\d{0,2}'),
+                                      ),
+                                    ],
+                                    onChanged: (_) => setState(() {
+                                      _recalcularPrecioVenta();
+                                    }),
+                                  )
+                                : const SizedBox.shrink(),
+                            child2: verCostos
+                                ? AppTextField(
+                                    label: 'Gastos Asociados',
+                                    controller: _gastosAsocCtrl,
+                                    enabled: !_costesSoloLectura,
+                                    prefixIcon: Icons.receipt_long,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.allow(
+                                        RegExp(r'^\d+\.?\d{0,2}'),
+                                      ),
+                                    ],
+                                    onChanged: (_) => setState(() {
+                                      _recalcularPrecioVenta();
+                                    }),
+                                  )
+                                : const SizedBox.shrink(),
                           ),
                           AppLayout.vM,
 
                           // Costo Real calculado
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.shade50,
-                              borderRadius: BorderRadius.circular(6),
+                          if (verCostos)
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.blue.shade50,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Costo Real Total:',
+                                    style: AppTypography.labelMedium.copyWith(
+                                      color: Colors.blue.shade800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    formatRd(costoReal),
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.blue,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '(Compra + Gastos = Base para margen)',
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: Colors.blue.shade700,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Costo Real Total:',
-                                  style: AppTypography.labelMedium.copyWith(
-                                    color: Colors.blue.shade800,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  formatRd(costoReal),
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.blue,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '(Compra + Gastos = Base para margen)',
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: Colors.blue.shade700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                           AppLayout.vM,
 
                           ResponsiveRow(
-                            child1: AppTextField(
-                              label: 'Margen de Ganancia %',
-                              controller: _margenCtrl,
-                              prefixIcon: Icons.percent,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              inputFormatters: [
-                                FilteringTextInputFormatter.allow(
-                                  RegExp(r'^\d+\.?\d{0,2}'),
-                                ),
-                              ],
-                              onChanged: (_) => setState(() {
-                                _recalcularPrecioVenta();
-                              }),
-                            ),
+                            child1: verCostos
+                                ? AppTextField(
+                                    label: 'Margen de Ganancia %',
+                                    controller: _margenCtrl,
+                                    prefixIcon: Icons.percent,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.allow(
+                                        RegExp(r'^\d+\.?\d{0,2}'),
+                                      ),
+                                    ],
+                                    onChanged: (_) => setState(() {
+                                      _recalcularPrecioVenta();
+                                    }),
+                                  )
+                                : const SizedBox.shrink(),
                             child2: AppTextField(
                               label: 'Precio de Venta',
                               controller: _precioVentaCtrl,

@@ -86,8 +86,12 @@ class SyncPull {
       final rol = (r['rol'] as String?) ?? 'Vendedor';
       final activo = r['activo'] == true;
       final hash = (r['password_hash'] as String?)?.trim() ?? '';
-      final extras = permisosLimpiosDesdeDinamico(r['permisos_adicionales']);
-      final extrasJson = extras.isEmpty ? null : permisosLimpiosAJson(extras);
+      final extras = permisosPersonalizadosDesdeDinamico(
+        r['permisos_adicionales'],
+      );
+      final extrasJson = extras.isEmpty
+          ? null
+          : permisosPersonalizadosAJson(extras);
 
       if (existing == null) {
         await _db

@@ -23,6 +23,8 @@ import 'package:fiscogest_rd/core/ui/app_dialog.dart';
 import 'package:fiscogest_rd/core/ui/app_breakpoints.dart';
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
+import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
 
 final indicadoresReposicionProvider =
     FutureProvider.autoDispose<
@@ -117,10 +119,15 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
   /// 'normal' | 'compacta'
   String _vistaLista = 'normal';
 
-  bool _puedeVerCostos() => true;
-  bool _puedeEliminar() => true;
+  UsuarioSesion? get _sesion => ref.read(sesionProvider);
+  bool _puedeVerCostos() =>
+      _sesion?.puede(Permiso.inventarioCostosVer) ?? false;
+  bool _puedeEliminar() => _sesion?.puede(Permiso.inventarioEliminar) ?? false;
+  bool _puedeCrear() => _sesion?.puede(Permiso.inventarioCrear) ?? false;
+  bool _puedeEditar() => _sesion?.puede(Permiso.inventarioEditar) ?? false;
 
   void _irANuevoProducto() {
+    if (!_puedeCrear()) return;
     unawaited(context.pushNamed(NuevoProductoPage.routeName));
   }
 
@@ -129,6 +136,7 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
   }
 
   void _editarProducto(Producto producto) {
+    if (!_puedeEditar()) return;
     unawaited(context.pushNamed(NuevoProductoPage.routeName, extra: producto));
   }
 
@@ -202,7 +210,7 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
       title: isMobile ? 'Inventario' : null,
       subtitle: isMobile ? 'Gestión de productos y existencias' : null,
       showAppBar: isMobile,
-      floatingActionButton: isMobile
+      floatingActionButton: (isMobile && _puedeCrear())
           ? FloatingActionButton(
               onPressed: _irANuevoProducto,
               backgroundColor: Theme.of(context).colorScheme.primary,
@@ -222,6 +230,7 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
     final isMobile = AppBreakpoints.isMobile(context);
     final puedeVerCostos = _puedeVerCostos();
     final puedeEliminar = _puedeEliminar();
+    final puedeEditar = _puedeEditar();
 
     // ─── MÓVIL: sin cambios de estructura ───
     if (isMobile) {
@@ -410,6 +419,7 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
                             producto: filtrados[i],
                             puedeVerCostos: puedeVerCostos,
                             puedeEliminar: puedeEliminar,
+                            puedeEditar: puedeEditar,
                             onEditar: () => _editarProducto(filtrados[i]),
                             onEliminar: () => _confirmarEliminar(filtrados[i]),
                           ),
@@ -475,6 +485,17 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
                         _vistaLista = v;
                       }),
                       onNuevo: _irANuevoProducto,
+                      puedeCrear:
+                          ref
+                              .read(sesionProvider)
+                              ?.puede(Permiso.inventarioCrear) ??
+                          false,
+                      puedeVerCostosPanel: puedeVerCostos,
+                      puedeGestionarPromociones:
+                          ref
+                              .read(sesionProvider)
+                              ?.puede(Permiso.promocionesGestionar) ??
+                          false,
                       mostrarOfertas: mostrarOfertas,
                       onOfertas: () =>
                           context.pushNamed(OfertasPromocionesPage.routeName),
@@ -490,6 +511,7 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
                       seleccionado: _productoSeleccionado,
                       vistaLista: _vistaLista,
                       puedeVerCostos: puedeVerCostos,
+                      puedeEditar: puedeEditar,
                       filtroTexto: _filtroProductos,
                       onBuscar: (v) => setState(() {
                         _filtroProductos = v;
@@ -510,6 +532,7 @@ class _ProductosPageState extends ConsumerState<ProductosPage> {
                       producto: _productoSeleccionado,
                       puedeVerCostos: puedeVerCostos,
                       puedeEliminar: puedeEliminar,
+                      puedeEditar: puedeEditar,
                       onEditar: () {
                         final p = _productoSeleccionado;
                         if (p != null) _editarProducto(p);
@@ -976,6 +999,9 @@ class _PanelConfigInventario extends StatelessWidget {
     required this.onNuevo,
     required this.mostrarOfertas,
     required this.onOfertas,
+    required this.puedeCrear,
+    required this.puedeVerCostosPanel,
+    required this.puedeGestionarPromociones,
     required this.onTiposDinamicos,
   });
 
@@ -987,6 +1013,9 @@ class _PanelConfigInventario extends StatelessWidget {
   final VoidCallback onNuevo;
   final bool mostrarOfertas;
   final VoidCallback onOfertas;
+  final bool puedeCrear;
+  final bool puedeVerCostosPanel;
+  final bool puedeGestionarPromociones;
   final VoidCallback onTiposDinamicos;
 
   @override
@@ -1109,10 +1138,11 @@ class _PanelConfigInventario extends StatelessWidget {
             label: ServicioIdioma.t(context, 'Total Productos'),
             value: '$total',
           ),
-          _ResumenFila(
-            label: ServicioIdioma.t(context, 'Total Valor (Costo)'),
-            value: formatRd(valorCosto),
-          ),
+          if (puedeVerCostosPanel)
+            _ResumenFila(
+              label: ServicioIdioma.t(context, 'Total Valor (Costo)'),
+              value: formatRd(valorCosto),
+            ),
           _ResumenFila(
             label: ServicioIdioma.t(context, 'Total Valor (Venta)'),
             value: formatRd(valorVenta),
@@ -1126,28 +1156,29 @@ class _PanelConfigInventario extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: onNuevo,
-              icon: const Icon(Icons.add_circle_outline, size: 18),
-              label: Text(ServicioIdioma.t(context, '[F3] NUEVO PRODUCTO')),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                textStyle: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12,
-                  letterSpacing: 0.3,
+          if (puedeCrear)
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: onNuevo,
+                icon: const Icon(Icons.add_circle_outline, size: 18),
+                label: Text(ServicioIdioma.t(context, '[F3] NUEVO PRODUCTO')),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  textStyle: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                    letterSpacing: 0.3,
+                  ),
                 ),
               ),
             ),
-          ),
-          if (mostrarOfertas) ...[
+          if (mostrarOfertas && puedeGestionarPromociones) ...[
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
@@ -1307,10 +1338,12 @@ class _PanelListadoProductos extends StatelessWidget {
     required this.onSeleccionar,
     required this.onEditar,
     required this.onEliminar,
+    required this.puedeEditar,
     required this.getStatus,
   });
 
   final List<Producto> productos;
+  final bool puedeEditar;
   final Producto? seleccionado;
   final String vistaLista;
   final bool puedeVerCostos;
@@ -1458,7 +1491,7 @@ class _PanelListadoProductos extends StatelessWidget {
                                   : AppColors.grey50.withValues(alpha: 0.5)),
                         child: InkWell(
                           onTap: () => onSeleccionar(p),
-                          onDoubleTap: () => onEditar(p),
+                          onDoubleTap: puedeEditar ? () => onEditar(p) : null,
                           child: Container(
                             decoration: BoxDecoration(
                               border: Border(
@@ -1560,12 +1593,14 @@ class _PanelDetalleProducto extends StatelessWidget {
     required this.puedeEliminar,
     required this.onEditar,
     required this.onEliminar,
+    required this.puedeEditar,
     required this.getStatus,
   });
 
   final Producto? producto;
   final bool puedeVerCostos;
   final bool puedeEliminar;
+  final bool puedeEditar;
   final VoidCallback onEditar;
   final VoidCallback onEliminar;
   final (String, Color) Function(double, double) getStatus;
@@ -1718,19 +1753,22 @@ class _PanelDetalleProducto extends StatelessWidget {
           style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 10),
-        ElevatedButton.icon(
-          onPressed: onEditar,
-          icon: const Icon(Icons.edit_outlined, size: 18),
-          label: Text(ServicioIdioma.t(context, 'Editar producto')),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+        if (puedeEditar) ...[
+          ElevatedButton.icon(
+            onPressed: onEditar,
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: Text(ServicioIdioma.t(context, 'Editar producto')),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           ),
-        ),
+          const SizedBox(height: 8),
+        ],
         if (puedeEliminar) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -1845,12 +1883,14 @@ class _ProductoCardMobile extends StatelessWidget {
     required this.producto,
     required this.puedeVerCostos,
     required this.puedeEliminar,
+    required this.puedeEditar,
     required this.onEditar,
     required this.onEliminar,
   });
   final Producto producto;
   final bool puedeVerCostos;
   final bool puedeEliminar;
+  final bool puedeEditar;
   final VoidCallback onEditar;
   final VoidCallback onEliminar;
 
@@ -1990,25 +2030,26 @@ class _ProductoCardMobile extends StatelessWidget {
           // Iconos: no desbordan como AppButton con texto
           Row(
             children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onEditar,
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: Text(ServicioIdioma.t(context, 'Editar')),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.primary,
-                    side: BorderSide(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.35),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+              if (puedeEditar)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: onEditar,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: Text(ServicioIdioma.t(context, 'Editar')),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      side: BorderSide(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: 0.35),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ),
-              ),
               if (puedeEliminar) ...[
                 const SizedBox(width: 8),
                 Expanded(

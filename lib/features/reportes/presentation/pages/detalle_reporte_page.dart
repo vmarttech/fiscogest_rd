@@ -1,3 +1,5 @@
+import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
+import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
 import 'package:flutter/material.dart';
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/core/navigation/safe_back.dart';
@@ -898,13 +900,13 @@ class _AdvertenciaCalidad extends StatelessWidget {
   }
 }
 
-class _ResumenCards extends StatelessWidget {
+class _ResumenCards extends ConsumerWidget {
   const _ResumenCards({required this.data, required this.tipo});
   final Map<String, dynamic> data;
   final String tipo;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final total = (data['total'] as num?)?.toDouble() ?? 0;
     final cant = (data['cantidad'] as num?)?.toInt() ?? 0;
     final costo = (data['costo'] as num?)?.toDouble();
@@ -928,14 +930,17 @@ class _ResumenCards extends StatelessWidget {
             costoRealCero > 0 ||
             ncCantidad > 0 ||
             soloDetalle);
+    final verMargenes =
+        ref.watch(sesionProvider)?.puede(Permiso.comercialMargenesVer) ?? false;
     final items = <(String, String, Color)>[
       ('Registros', '$cant', Theme.of(context).colorScheme.primary),
       ('Total', formatRd(total), AppColors.success),
-      if (costo != null)
+      if (verMargenes && costo != null)
         ('Costo productos', formatRd(costo), AppColors.textSecondary),
-      if (ganancia != null) ('G. bruta', formatRd(ganancia), AppColors.warning),
+      if (verMargenes && ganancia != null)
+        ('G. bruta', formatRd(ganancia), AppColors.warning),
       if (gastos != null) ('Gastos', formatRd(gastos), AppColors.error),
-      if (gananciaNeta != null)
+      if (verMargenes && gananciaNeta != null)
         ('G. neta', formatRd(gananciaNeta), const Color(0xFF0EA5E9)),
       if (itbis != null)
         (FiscalUiLabels.impuesto, formatRd(itbis), AppColors.info),

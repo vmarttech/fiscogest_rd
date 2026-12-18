@@ -303,7 +303,7 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
       _estado = e.estado;
       _permisosExtras
         ..clear()
-        ..addAll(permisosLimpiosDesdeDinamico(e.permisosAdicionales));
+        ..addAll(permisosPersonalizadosDesdeDinamico(e.permisosAdicionales));
     }
   }
 
@@ -336,9 +336,7 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
     final nombre = _nombreCtrl.text.trim();
     final pass = _passCtrl.text;
     final esNuevo = widget.existente == null;
-    final extrasGuardados = esAdminActual
-        ? permisosLimpiosDesdeDinamico(_permisosExtras)
-        : sesionActual.permisosExtras;
+    final extrasGuardados = Set<String>.from(_permisosExtras);
 
     if (user.length < 3) {
       setState(() {
@@ -440,9 +438,7 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
             estado: Value(_estado),
             requiereSetupInicial: const Value(false),
             permisosAdicionales: Value(
-              extrasGuardados.isEmpty
-                  ? null
-                  : permisosLimpiosAJson(extrasGuardados),
+              permisosPersonalizadosAJson(extrasGuardados),
             ),
           ),
         );
@@ -476,13 +472,9 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
             nombre: Value(nombre),
             rol: esAdminActual ? Value(_rol) : const Value.absent(),
             estado: esAdminActual ? Value(_estado) : const Value.absent(),
-            permisosAdicionales: esAdminActual
-                ? Value(
-                    extrasGuardados.isEmpty
-                        ? null
-                        : permisosLimpiosAJson(extrasGuardados),
-                  )
-                : const Value.absent(),
+            permisosAdicionales: Value(
+              permisosPersonalizadosAJson(extrasGuardados),
+            ),
             passwordHash: pass.isEmpty
                 ? const Value.absent()
                 : Value(AuthService.hashPassword(pass)),
@@ -525,6 +517,14 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
 
   Set<String> get _permisosHeredados => permisosBaseDeRol(_rol);
 
+  Set<String> get _permisosConcedidosExtras =>
+      _permisosExtras.where((e) => !e.startsWith('!')).toSet();
+
+  Set<String> get _permisosDenegadosExtras => _permisosExtras
+      .where((e) => e.startsWith('!'))
+      .map((e) => e.substring(1))
+      .toSet();
+
   Widget _buildEditorPermisos() {
     final esRolAdmin = normalizarRol(_rol) == 'Admin';
     final heredados = _permisosHeredados;
@@ -550,9 +550,8 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
           const SizedBox(height: 4),
           Text(
             esRolAdmin
-                ? 'Admin ya tiene acceso total; estas casillas no restringen ese acceso.'
-                : 'Las casillas deshabilitadas ya vienen del rol. Marca '
-                      'adicionales solo para esta cuenta.',
+                ? 'Admin conserva acceso total; estas marcas quedan guardadas, pero no restringen ese rol.'
+                : 'Una casilla activa concede acceso. Si ya venía del rol, vuelva a tocarla para bloquearla en esta cuenta.',
             style: AppTypography.bodySmall.copyWith(
               color: AppColors.textSecondary,
             ),
@@ -582,26 +581,40 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
     bool esRolAdmin,
   ) {
     final heredado = heredados.contains(item.codigo);
-    final activo = heredado || _permisosExtras.contains(item.codigo);
+    final concedido = _permisosConcedidosExtras.contains(item.codigo);
+    final denegado = _permisosDenegadosExtras.contains(item.codigo);
+    final activo = concedido || (heredado && !denegado);
 
     return CheckboxListTile(
       dense: true,
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
       value: activo,
-      onChanged: esRolAdmin || heredado
+      onChanged: esRolAdmin
           ? null
           : (v) {
               setState(() {
                 if (v == true) {
+                  _permisosExtras.remove('!${item.codigo}');
                   _permisosExtras.add(item.codigo);
                 } else {
                   _permisosExtras.remove(item.codigo);
+                  if (heredado) {
+                    _permisosExtras.add('!${item.codigo}');
+                  }
                 }
               });
             },
       title: Text(item.titulo),
-      subtitle: Text(heredado ? 'Heredado por el rol' : item.descripcion),
+      subtitle: Text(
+        denegado
+            ? 'Bloqueado para esta cuenta'
+            : concedido
+            ? 'Concedido para esta cuenta'
+            : heredado
+            ? 'Heredado por el rol; toque para bloquearlo'
+            : item.descripcion,
+      ),
     );
   }
 

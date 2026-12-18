@@ -76,7 +76,9 @@ class SesionPersistente {
       nombre: row.nombre,
       rol: row.rol,
       requiereSetupInicial: requiereSetupGuardado || row.requiereSetupInicial,
-      permisosExtras: permisosLimpiosDesdeDinamico(row.permisosAdicionales),
+      permisosExtras: permisosPersonalizadosDesdeDinamico(
+        row.permisosAdicionales,
+      ),
     );
   }
 

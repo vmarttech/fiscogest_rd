@@ -14,6 +14,14 @@ class Permiso {
   static const inventarioEditar = 'inventario.editar';
   static const clientesVer = 'clientes.ver';
   static const clientesEditar = 'clientes.editar';
+
+  static const clientesCrear = 'clientes.crear';
+  static const clientesEliminar = 'clientes.eliminar';
+  static const inventarioCrear = 'inventario.crear';
+  static const inventarioEliminar = 'inventario.eliminar';
+  static const inventarioCostosVer = 'inventario.costos.ver';
+  static const promocionesGestionar = 'promociones.gestionar';
+  static const comercialMargenesVer = 'comercial.margenes.ver';
   static const catalogoGestionar = 'catalogo.gestionar';
   static const comprasGestionar = 'compras.gestionar';
   static const creditosGestionar = 'creditos.gestionar';
@@ -47,6 +55,13 @@ class Permiso {
     kardexVer,
     nominaVer,
     nominaGestionar,
+    Permiso.clientesCrear,
+    Permiso.clientesEliminar,
+    Permiso.inventarioCrear,
+    Permiso.inventarioEliminar,
+    Permiso.inventarioCostosVer,
+    Permiso.promocionesGestionar,
+    Permiso.comercialMargenesVer,
   };
 }
 
@@ -66,38 +81,39 @@ const Map<String, Set<String>> permisosPorRol = {
   'Vendedor': {
     Permiso.ventasCotizar,
     Permiso.ventasHistorial,
-    Permiso.inventarioVer,
     Permiso.clientesVer,
-    Permiso.clientesEditar,
+    Permiso.clientesCrear,
   },
-  'Cajero': {
-    // Solo estación de caja / cobro. Sin cotizar ni inventario.
-    Permiso.cajaCobrar,
-  },
+  'Cajero': {Permiso.cajaCobrar, Permiso.clientesVer},
   'Creditos': {
     Permiso.creditosGestionar,
-    Permiso.clientesVer,
     Permiso.dashboardVer,
+    Permiso.clientesVer,
+    Permiso.clientesCrear,
+    Permiso.clientesEditar,
   },
   'Gerente': {
     Permiso.dashboardVer,
     Permiso.ventasCotizar,
     Permiso.ventasHistorial,
     Permiso.cajaCobrar,
-    Permiso.inventarioVer,
     Permiso.clientesVer,
-    Permiso.clientesEditar,
     Permiso.reportesVer,
     Permiso.facturacionGestionar,
     Permiso.nominaVer,
     Permiso.nominaGestionar,
-    // sin compras, sin config, sin usuarios
   },
   'Compras': {
+    Permiso.dashboardVer,
     Permiso.comprasGestionar,
     Permiso.catalogoGestionar,
+    Permiso.clientesVer,
     Permiso.inventarioVer,
-    Permiso.dashboardVer,
+    Permiso.inventarioCostosVer,
+    Permiso.inventarioCrear,
+    Permiso.inventarioEditar,
+    Permiso.inventarioEliminar,
+    Permiso.promocionesGestionar,
   },
 };
 
@@ -158,10 +174,24 @@ String? permisoParaRuta(String path) {
   if (p.startsWith('/ventas/cobro')) return Permiso.cajaCobrar;
   if (p.startsWith('/ventas/fios')) return Permiso.fiaoUsar;
   if (p.startsWith('/ventas')) return Permiso.ventasCotizar;
-  if (p.startsWith('/inventario') || p.startsWith('/kardex')) {
-    return p.startsWith('/kardex') ? Permiso.kardexVer : Permiso.inventarioVer;
-  }
+  if (p.startsWith('/clientes/nuevo')) return Permiso.clientesCrear;
+  if (p.startsWith('/clientes/editar')) return Permiso.clientesEditar;
   if (p.startsWith('/clientes')) return Permiso.clientesVer;
+  if (p == '/productos/nuevo') return Permiso.inventarioCrear;
+  if (p.startsWith('/inventario/ofertas-promociones')) {
+    return Permiso.promocionesGestionar;
+  }
+  if (p.startsWith('/inventario/entrada') ||
+      p.startsWith('/inventario/salida')) {
+    return Permiso.inventarioEditar;
+  }
+  if (p.startsWith('/clientes/gestion')) return Permiso.clientesVer;
+  if (p.startsWith('/inventario-fisico')) return Permiso.kardexVer;
+  if (p == '/lista-ajustes' || p == '/registrar-ajuste') {
+    return Permiso.inventarioEditar;
+  }
+  if (p.startsWith('/kardex')) return Permiso.kardexVer;
+  if (p.startsWith('/inventario')) return Permiso.inventarioVer;
   if (p.startsWith('/proveedores') ||
       p.startsWith('/categorias') ||
       p.startsWith('/marcas') ||

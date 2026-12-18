@@ -116,7 +116,9 @@ class AuthService {
       rol: row.rol,
       estado: row.estado,
       requiereSetupInicial: provisional,
-      permisosExtras: permisosLimpiosDesdeDinamico(row.permisosAdicionales),
+      permisosExtras: permisosPersonalizadosDesdeDinamico(
+        row.permisosAdicionales,
+      ),
     );
   }
 
