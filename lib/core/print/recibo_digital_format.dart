@@ -84,6 +84,10 @@ String generarReciboDigital({
 
   buffer.writeln('TOTAL: ${formatRd(venta.montoTotal)}');
   buffer.writeln('Forma de Pago: ${venta.formaPago}');
+  if (venta.efectivoRecibido != null) {
+    buffer.writeln('Efectivo recibido: ${formatRd(venta.efectivoRecibido!)}');
+    buffer.writeln('Cambio: ${formatRd(venta.cambio!)}');
+  }
   buffer.writeln('----------------------------------');
   buffer.writeln(pie);
 

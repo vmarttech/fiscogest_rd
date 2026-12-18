@@ -92,6 +92,7 @@ class ComprobantePdf {
       }
     }
     if (venta.costoEnvio > 0.0001) altoMm += 12;
+    if (venta.efectivoRecibido != null) altoMm += 12;
     final ncfTicket = (venta.numeroFactura ?? '').trim();
     if (ncfTicket.isNotEmpty) {
       altoMm += ncfTicket.startsWith('E') ? 78 : 16;
@@ -1449,6 +1450,10 @@ class ComprobantePdf {
         if (envio > 0.0001) totalRow('Envío', _money(envio)),
         gap(2),
         totalRow('TOTAL', _money(v.montoTotal), bold: true),
+        if (v.efectivoRecibido != null) ...[
+          totalRow('Efectivo recibido', _money(v.efectivoRecibido!)),
+          totalRow('Cambio', _money(v.cambio!)),
+        ],
         if (ncf.startsWith('E')) ...[
           center('COMPROBANTE ELECTRONICO', size: 8, bold: true),
           center('Representacion impresa del e-CF.', size: 6),

@@ -13,6 +13,7 @@ class VentasTable extends Table {
   RealColumn get itbis => real().withDefault(const Constant(0.0))();
   RealColumn get montoTotal => real().withDefault(const Constant(0.0))();
   TextColumn get formaPago => text()();
+  RealColumn get efectivoRecibido => real().nullable()();
   RealColumn get costoEnvio => real().withDefault(const Constant(0.0))();
   RealColumn get abonoInicial => real().withDefault(const Constant(0.0))();
   IntColumn get numeroCuotas =>

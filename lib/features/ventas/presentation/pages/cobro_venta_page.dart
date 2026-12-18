@@ -752,6 +752,9 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
         venta = await repositorio.confirmarVentaBorrador(
           ventaId,
           formaPago: formaPagoNombre,
+          efectivoRecibido: _formaPago == FormaPago.efectivo
+              ? montoCapturado
+              : null,
         );
       }
 

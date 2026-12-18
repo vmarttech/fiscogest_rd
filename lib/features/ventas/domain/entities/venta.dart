@@ -18,6 +18,7 @@ class Venta {
     required this.itbis,
     required this.montoTotal,
     required this.formaPago,
+    this.efectivoRecibido,
     required this.costoEnvio,
     required this.abonoInicial,
     this.numeroCuotas = 1,
@@ -51,6 +52,10 @@ class Venta {
   final double itbis;
   final double montoTotal;
   final String formaPago;
+  final double? efectivoRecibido;
+  double? get cambio => efectivoRecibido == null
+      ? null
+      : (efectivoRecibido! - montoTotal).clamp(0.0, double.infinity).toDouble();
   final double costoEnvio;
   final double abonoInicial;
   final int numeroCuotas;
@@ -95,6 +100,7 @@ class Venta {
     double? itbis,
     double? montoTotal,
     String? formaPago,
+    double? efectivoRecibido,
     double? costoEnvio,
     double? abonoInicial,
     int? numeroCuotas,
@@ -128,6 +134,7 @@ class Venta {
       itbis: itbis ?? this.itbis,
       montoTotal: montoTotal ?? this.montoTotal,
       formaPago: formaPago ?? this.formaPago,
+      efectivoRecibido: efectivoRecibido ?? this.efectivoRecibido,
       costoEnvio: costoEnvio ?? this.costoEnvio,
       abonoInicial: abonoInicial ?? this.abonoInicial,
       numeroCuotas: numeroCuotas ?? this.numeroCuotas,

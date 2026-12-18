@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/ui/app_spacing.dart';
@@ -32,7 +29,6 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
 
   void _ocultarTecladoBusqueda() {
     _focusBuscador.unfocus();
-    unawaited(SystemChannels.textInput.invokeMethod<void>('TextInput.hide'));
   }
 
   @override
@@ -65,10 +61,6 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
     setState(() {
       _resultados = resultados;
     });
-    // Al mostrar coincidencias quitamos el teclado para dejar visibles los
-    // productos y sus acciones. El botón Buscar del teclado también lo oculta
-    // en onSubmitted cuando no aparece una coincidencia durante la escritura.
-    if (resultados.isNotEmpty) _ocultarTecladoBusqueda();
   }
 
   Future<void> _pedirCantidadYAgregar(Producto prod) async {
@@ -229,6 +221,7 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
         TextField(
           controller: _buscador,
           focusNode: _focusBuscador,
+          onTapOutside: (_) => _ocultarTecladoBusqueda(),
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             hintText: 'Nombre, código o barras',

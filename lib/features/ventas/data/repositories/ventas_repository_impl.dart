@@ -193,6 +193,7 @@ class VentasRepositoryImpl implements IVentasRepository {
       itbis: datos.itbis,
       montoTotal: datos.montoTotal,
       formaPago: datos.formaPago,
+      efectivoRecibido: datos.efectivoRecibido,
       costoEnvio: datos.costoEnvio,
       abonoInicial: datos.abonoInicial,
       numeroCuotas: datos.numeroCuotas,
@@ -240,6 +241,7 @@ class VentasRepositoryImpl implements IVentasRepository {
       itbis: tot?.itbis ?? datos.itbis,
       montoTotal: tot?.total ?? datos.montoTotal,
       formaPago: datos.formaPago,
+      efectivoRecibido: datos.efectivoRecibido,
       costoEnvio: datos.costoEnvio,
       abonoInicial: datos.abonoInicial,
       numeroCuotas: datos.numeroCuotas,
@@ -625,6 +627,7 @@ class VentasRepositoryImpl implements IVentasRepository {
   Future<Venta> confirmarVentaBorrador(
     int cotizacionId, {
     String? formaPago,
+    double? efectivoRecibido,
   }) async {
     final actual = await _ventasDao.obtenerVentaPorId(cotizacionId);
     if (actual == null) {
@@ -644,6 +647,12 @@ class VentasRepositoryImpl implements IVentasRepository {
             montoDescuento: actual.montoDescuento,
           );
 
+    if (efectivoRecibido != null &&
+        (!efectivoRecibido.isFinite ||
+            efectivoRecibido < (tot?.total ?? actual.montoTotal) - 0.005 ||
+            formaPago?.toLowerCase() != 'efectivo')) {
+      throw StateError('El efectivo recibido debe cubrir el total de la venta');
+    }
     await _ventasDao.db.transaction(() async {
       await LicenciaLimitesGuard(
         _ventasDao.db,
@@ -660,6 +669,7 @@ class VentasRepositoryImpl implements IVentasRepository {
           formaPago: formaPago != null
               ? Value(formaPago)
               : const Value.absent(),
+          efectivoRecibido: Value(efectivoRecibido),
           montoSubtotal: tot != null ? Value(tot.sub) : const Value.absent(),
           itbis: tot != null ? Value(tot.itbis) : const Value.absent(),
           montoTotal: tot != null ? Value(tot.total) : const Value.absent(),

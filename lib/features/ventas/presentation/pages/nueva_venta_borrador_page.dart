@@ -23,6 +23,7 @@ import 'package:fiscogest_rd/features/inventario/domain/entities/producto.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/widgets/panel_productos.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/widgets/selector_delivery.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/widgets/sheet_contado_fiao.dart';
+import 'package:fiscogest_rd/features/ventas/presentation/widgets/dialogo_efectivo_recibido.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/widgets/sheet_anotar_fiao.dart';
 import 'package:fiscogest_rd/features/facturacion/presentation/pdf/comprobante_pdf.dart';
 import 'package:fiscogest_rd/features/comercial/data/repositories/providers/repositorio_providers.dart'
@@ -434,10 +435,20 @@ class _NuevaVentaBorradorPageState
         case ResultadoCobro.contado:
           final formaPago = await SheetContadoFiao.showMetodoPago(context);
           if (!mounted || formaPago == null) return;
+          double? efectivoRecibido;
+          if (formaPago == 'efectivo' && AppBreakpoints.isMobile(context)) {
+            efectivoRecibido = await showDialog<double>(
+              context: context,
+              barrierDismissible: false,
+              builder: (_) => DialogoEfectivoRecibido(total: estado.montoTotal),
+            );
+            if (!mounted || efectivoRecibido == null) return;
+          }
           await _guardarCotizacion(
             esCredito: false,
             abrirCobro: true,
             formaPago: formaPago,
+            efectivoRecibido: efectivoRecibido,
           );
           break;
         case ResultadoCobro.fiao:
@@ -468,6 +479,7 @@ class _NuevaVentaBorradorPageState
     required bool esCredito,
     bool abrirCobro = false,
     String formaPago = 'efectivo',
+    double? efectivoRecibido,
   }) async {
     if (!mounted || _guardando) return;
     setState(() {
@@ -582,6 +594,7 @@ class _NuevaVentaBorradorPageState
         final venta = await repositorio.confirmarVentaBorrador(
           ventaId,
           formaPago: formaPago,
+          efectivoRecibido: efectivoRecibido,
         );
         final ventaConDetalle = await repositorio.obtenerVentaPorId(
           venta.id ?? ventaId,
