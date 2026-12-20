@@ -303,7 +303,7 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
 
   Future<void> _opcionesComprobantePdf(Venta ventaConDetalle) async {
     final emp = ref.read(configuracionControllerProvider).valueOrNull;
-    final simple = emp?.modoSimplificado == true;
+    final simple = emp?.modoSimplificadoActivo == true;
     final ncf = (ventaConDetalle.numeroFactura ?? '').trim();
     if (ncf.isEmpty && !simple) {
       if (!mounted) return;
@@ -448,7 +448,7 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
         ref.read(configuracionControllerProvider).valueOrNull ??
         ref.read(configuracionControllerProvider).asData?.value;
     // Modo simplificado: cobrar desde ventas sin abrir turno de caja.
-    if (cfg?.modoSimplificado == true) return true;
+    if (cfg?.modoSimplificadoActivo == true) return true;
     final exige = cfg?.cajaExigirSesion ?? false;
     if (!exige) return true;
 
@@ -3556,7 +3556,7 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
                             (ref
                                     .watch(configuracionControllerProvider)
                                     .valueOrNull
-                                    ?.modoSimplificado !=
+                                    ?.modoSimplificadoActivo !=
                                 true)) ...[
                           Text(
                             'Comprobante fiscal',

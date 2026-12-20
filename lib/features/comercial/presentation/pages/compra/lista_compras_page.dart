@@ -203,7 +203,7 @@ class ListaComprasPage extends ConsumerWidget {
         ref
             .watch(configuracionControllerProvider)
             .valueOrNull
-            ?.modoSimplificado ??
+            ?.modoSimplificadoActivo ??
         false;
 
     Future<void> mostrarFiltros() async {

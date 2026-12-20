@@ -328,29 +328,34 @@ class InicioPage extends ConsumerWidget {
           Color color,
           String route,
         ) {
-          return ListTile(
-            leading: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
+          return Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 22),
               ),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            title: Text(
-              title,
-              style: AppTypography.bodyMedium.copyWith(
-                fontWeight: FontWeight.w700,
+              title: Text(
+                title,
+                style: AppTypography.bodyMedium.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            subtitle: Text(
-              sub,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+              subtitle: Text(
+                sub,
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
+              onTap: () => Navigator.pop(ctx, route),
             ),
-            onTap: () => Navigator.pop(ctx, route),
           );
         }
 

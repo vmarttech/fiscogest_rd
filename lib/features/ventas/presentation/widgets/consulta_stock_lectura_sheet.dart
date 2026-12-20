@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/ui/app_colors.dart';
@@ -148,7 +149,7 @@ class _ConsultaStockLecturaSheetState
                         child: TextField(
                           controller: _q,
                           focusNode: _focus,
-                          autofocus: true,
+                          autofocus: autofocusEntradaEscritorio,
                           style: AppTypography.bodyMedium,
                           decoration: InputDecoration(
                             hintText: 'Buscar por nombre o código…',

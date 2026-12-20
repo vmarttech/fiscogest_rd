@@ -50,7 +50,7 @@ final impuestoControllerProvider =
 /// Fracción (0.18 = 18%). 0 en modo simplificado.
 final tasaItbisVigenteProvider = Provider<double>((ref) {
   final cfg = ref.watch(configuracionControllerProvider).valueOrNull;
-  if (cfg?.modoSimplificado == true) return 0.0;
+  if (cfg?.modoSimplificadoActivo == true) return 0.0;
   final lista = ref.watch(impuestoControllerProvider).valueOrNull;
   if (lista != null) {
     final def = lista.where(

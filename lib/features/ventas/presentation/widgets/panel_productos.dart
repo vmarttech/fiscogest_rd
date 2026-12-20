@@ -13,9 +13,16 @@ typedef AgregarProductoCallback =
     Future<void> Function(Producto producto, double cantidad);
 
 class PanelProductos extends ConsumerStatefulWidget {
-  const PanelProductos({super.key, required this.alAgregar});
+  const PanelProductos({
+    super.key,
+    required this.alAgregar,
+    this.compact = false,
+  });
 
   final AgregarProductoCallback alAgregar;
+
+  /// Modo banda superior: el campo queda arriba y los resultados flotan.
+  final bool compact;
 
   @override
   ConsumerState<PanelProductos> createState() => _PanelProductosState();
@@ -26,13 +33,119 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
   final FocusNode _focusBuscador = FocusNode(debugLabel: 'buscador-productos');
   List<Producto> _resultados = [];
   String _ultimoTexto = '';
+  final LayerLink _linkBuscador = LayerLink();
+  OverlayEntry? _resultadosOverlay;
 
   void _ocultarTecladoBusqueda() {
     _focusBuscador.unfocus();
   }
 
+  void _cerrarOverlayBusqueda() {
+    _resultadosOverlay?.remove();
+    _resultadosOverlay = null;
+  }
+
+  void _actualizarOverlayBusqueda() {
+    if (!mounted || !widget.compact) {
+      _cerrarOverlayBusqueda();
+      return;
+    }
+
+    final mostrar = _buscador.text.trim().isNotEmpty && _resultados.isNotEmpty;
+    if (!mostrar) {
+      _cerrarOverlayBusqueda();
+      return;
+    }
+
+    if (_resultadosOverlay == null) {
+      final entry = OverlayEntry(builder: _construirOverlayResultados);
+      _resultadosOverlay = entry;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final overlay = Overlay.maybeOf(context);
+        if (overlay == null || _resultadosOverlay != entry) return;
+        if (!entry.mounted) overlay.insert(entry);
+      });
+    } else {
+      _resultadosOverlay!.markNeedsBuild();
+    }
+  }
+
+  Widget _construirOverlayResultados(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      widthFactor: 1,
+      heightFactor: 1,
+      child: CompositedTransformFollower(
+        link: _linkBuscador,
+        targetAnchor: Alignment.bottomLeft,
+        followerAnchor: Alignment.topLeft,
+        offset: const Offset(0, 6),
+        showWhenUnlinked: false,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints.tightFor(width: 380),
+          child: Material(
+            elevation: 8,
+            color: colors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: colors.outlineVariant),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints.loose(const Size(380, 220)),
+              child: ListView.separated(
+                shrinkWrap: true,
+                physics: const ClampingScrollPhysics(),
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                itemCount: _resultados.length,
+                separatorBuilder: (_, __) =>
+                    const Divider(height: 1, indent: 12, endIndent: 12),
+                itemBuilder: (context, i) {
+                  final prod = _resultados[i];
+                  final codigoEtiqueta = prod.codigo.trim().isEmpty
+                      ? 'SN'
+                      : prod.codigo.trim();
+
+                  return ListTile(
+                    dense: false,
+                    visualDensity: const VisualDensity(vertical: -1),
+                    onTap: () => _agregarProducto(prod),
+                    leading: const Icon(Icons.inventory_2_outlined, size: 20),
+                    title: Text(
+                      prod.nombre,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '$codigoEtiqueta · ${formatRd(prod.precioVenta)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    trailing: Icon(
+                      Icons.add_circle_outline,
+                      size: 20,
+                      color: colors.primary,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
+    _cerrarOverlayBusqueda();
     _buscador.dispose();
     _focusBuscador.dispose();
     super.dispose();
@@ -61,123 +174,21 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
     setState(() {
       _resultados = resultados;
     });
+    _actualizarOverlayBusqueda();
   }
 
-  Future<void> _pedirCantidadYAgregar(Producto prod) async {
-    // El teclado del buscador no debe quedarse abierto detrás del diálogo ni
-    // durante el guardado del producto en la cotización.
+  Future<void> _agregarProducto(Producto prod) async {
+    _cerrarOverlayBusqueda();
     _ocultarTecladoBusqueda();
-    final controller = TextEditingController(text: '1');
-    final cantidadSeleccionada = await showDialog<double>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(
-            'Cantidad',
-            style: AppTypography.h4.copyWith(fontWeight: FontWeight.w800),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                prod.nombre,
-                style: AppTypography.bodyMedium.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Precio: ${formatRd(prod.precioVenta)}',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 16),
-              StatefulBuilder(
-                builder: (ctx2, setLocal) {
-                  void aplicarDelta(double delta) {
-                    final actual =
-                        double.tryParse(controller.text.replaceAll(',', '.')) ??
-                        1;
-                    var n = actual + delta;
-                    if (n < 0.001) n = 0.001;
-                    final txt = n % 1 == 0
-                        ? n.toInt().toString()
-                        : n.toStringAsFixed(2);
-                    controller.value = TextEditingValue(
-                      text: txt,
-                      selection: TextSelection.collapsed(offset: txt.length),
-                    );
-                    setLocal(() {});
-                  }
+    await widget.alAgregar(prod, 1);
 
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        onPressed: () => aplicarDelta(-1),
-                        icon: const Icon(Icons.remove),
-                      ),
-                      SizedBox(
-                        width: 96,
-                        child: TextField(
-                          controller: controller,
-                          textAlign: TextAlign.center,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => aplicarDelta(1),
-                        icon: const Icon(Icons.add),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(ServicioIdioma.t(ctx, 'Cancelar')),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                final v =
-                    double.tryParse(controller.text.replaceAll(',', '.')) ?? 0;
-                Navigator.pop(ctx, v > 0 ? v : null);
-              },
-              child: Text(ServicioIdioma.t(ctx, 'Agregar')),
-            ),
-          ],
-        );
-      },
-    );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.dispose();
+    if (!mounted) return;
+    setState(() {
+      _resultados = [];
     });
-    if (cantidadSeleccionada != null && cantidadSeleccionada > 0 && mounted) {
-      _ocultarTecladoBusqueda();
-      await widget.alAgregar(prod, cantidadSeleccionada);
-      if (mounted) {
-        _buscador.clear();
-        _buscar('');
-      }
-    }
+    _ultimoTexto = '';
+    _buscador.clear();
+    _actualizarOverlayBusqueda();
   }
 
   Future<void> _escanearCodigoBarras() async {
@@ -208,13 +219,65 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
       orElse: () => null,
     );
     if (match != null && mounted) {
-      await _pedirCantidadYAgregar(match);
+      await _agregarProducto(match);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final productosAsync = ref.watch(productoControllerProvider);
+
+    if (widget.compact) {
+      final colors = Theme.of(context).colorScheme;
+
+      return CompositedTransformTarget(
+        link: _linkBuscador,
+        child: TextField(
+          controller: _buscador,
+          focusNode: _focusBuscador,
+          onTapOutside: (_) => _ocultarTecladoBusqueda(),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: 'Nombre, código o barras',
+            prefixIcon: const Icon(Icons.search, size: 18),
+            suffixIcon: IconButton(
+              tooltip: 'Escanear código de barras',
+              icon: const Icon(Icons.qr_code_scanner, size: 18),
+              onPressed: _escanearCodigoBarras,
+            ),
+            filled: true,
+            fillColor: colors.surface,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: colors.outlineVariant),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: colors.outlineVariant),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: colors.primary, width: 1.4),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 11,
+            ),
+          ),
+          onChanged: _buscar,
+          onSubmitted: (valor) {
+            _ocultarTecladoBusqueda();
+            _buscar(valor);
+            _actualizarOverlayBusqueda();
+            if (_resultados.length == 1) {
+              _agregarProducto(_resultados.first);
+            }
+          },
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -248,7 +311,7 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
             _buscar(v);
             // Si hay un único match por código/barras, agregar directo
             if (_resultados.length == 1) {
-              _pedirCantidadYAgregar(_resultados.first);
+              _agregarProducto(_resultados.first);
             }
           },
         ),
@@ -287,7 +350,7 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
                   return Card(
                     margin: const EdgeInsets.only(bottom: AppSpacing.xs),
                     child: ListTile(
-                      onTap: () => _pedirCantidadYAgregar(prod),
+                      onTap: () => _agregarProducto(prod),
                       title: Text(prod.nombre),
                       subtitle: Text(
                         '${prod.codigo.trim().isNotEmpty ? '[${prod.codigo}] · ' : ''}'
@@ -296,7 +359,7 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
                         style: AppTypography.bodySmall,
                       ),
                       trailing: ElevatedButton(
-                        onPressed: () => _pedirCantidadYAgregar(prod),
+                        onPressed: () => _agregarProducto(prod),
                         child: Text(ServicioIdioma.t(context, 'Agregar')),
                       ),
                     ),

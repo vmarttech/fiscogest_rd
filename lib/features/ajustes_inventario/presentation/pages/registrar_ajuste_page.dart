@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -561,7 +562,7 @@ class _DialogoBusquedaState extends State<_DialogoBusqueda> {
               const SizedBox(height: 12),
               TextField(
                 controller: _buscarCtrl,
-                autofocus: true,
+                autofocus: autofocusEntradaEscritorio,
                 onChanged: _filtrar,
                 style: const TextStyle(fontWeight: FontWeight.w700),
                 decoration: InputDecoration(

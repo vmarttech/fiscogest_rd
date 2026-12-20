@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/features/inventario/domain/entities/kardex.dart';
 import 'package:fiscogest_rd/features/inventario/domain/usecases/registrar_movimiento_kardex.dart';
 import 'package:fiscogest_rd/features/inventario/domain/usecases/registrar_transferencia.dart';
+import 'package:fiscogest_rd/core/database/database_provider.dart';
 
 final registrarMovimientoKardexProvider = Provider<RegistrarMovimientoKardex>((
   ref,
@@ -14,16 +15,25 @@ final registrarTransferenciaProvider = Provider<RegistrarTransferencia>((ref) {
   return RegistrarTransferencia(ref.watch(kardexRepositoryProvider));
 });
 
-final kardexPorProductoProvider = FutureProvider.family<List<Kardex>, int>((
+final kardexPorProductoProvider = StreamProvider.family<List<Kardex>, int>((
   ref,
   productoId,
-) async {
+) {
   final repo = ref.watch(kardexRepositoryProvider);
-  return repo.obtenerHistorialPorProducto(productoId);
+  final db = ref.watch(databaseProvider);
+  final query = db.select(db.kardexTable)
+    ..where((t) => t.productoId.equals(productoId));
+  return query.watch().asyncMap(
+    (_) => repo.obtenerHistorialPorProducto(productoId),
+  );
 });
 
 final kardexHistorialCompletoProvider =
-    FutureProvider.autoDispose<List<Kardex>>((ref) async {
+    StreamProvider.autoDispose<List<Kardex>>((ref) {
       final repo = ref.watch(kardexRepositoryProvider);
-      return repo.obtenerTodoElHistorial();
+      final db = ref.watch(databaseProvider);
+      return db
+          .select(db.kardexTable)
+          .watch()
+          .asyncMap((_) => repo.obtenerTodoElHistorial());
     });

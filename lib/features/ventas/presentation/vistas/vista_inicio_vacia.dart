@@ -538,7 +538,7 @@ class _VistaInicioVaciaState extends ConsumerState<VistaInicioVacia> {
                           if (!(ref
                                   .watch(configuracionControllerProvider)
                                   .valueOrNull
-                                  ?.modoSimplificado ??
+                                  ?.modoSimplificadoActivo ??
                               false))
                             _FilaResumen(
                               label: etiquetaItbisLineas(

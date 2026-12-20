@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/database/database_provider.dart';
+import 'package:fiscogest_rd/core/platform/modo_dispositivo.dart';
 import 'package:fiscogest_rd/features/configuracion/data/dao/configuracion_dao.dart';
 import 'package:fiscogest_rd/features/configuracion/data/repositories/configuracion_repository_impl.dart';
 import 'package:fiscogest_rd/features/configuracion/domain/entities/configuracion_entity.dart';
@@ -87,7 +88,7 @@ final modoSimplificadoProvider = Provider<bool>((ref) {
         ref.read(modoSimplificadoCacheProvider.notifier).state = v;
       });
     }
-    return v;
+    return modoSimplificadoEnDispositivo(v);
   }
-  return ref.watch(modoSimplificadoCacheProvider);
+  return modoSimplificadoEnDispositivo(ref.watch(modoSimplificadoCacheProvider));
 });

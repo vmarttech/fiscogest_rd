@@ -34,7 +34,7 @@ String generarReciboDigital({
             : '¡Gracias por su preferencia!');
 
   buffer.writeln('🛍️ ¡Gracias por tu compra en $nombreNegocio!');
-  if (empresa?.modoSimplificado != true &&
+  if (empresa?.modoSimplificadoActivo != true &&
       empresa?.docMostrarRnc == true &&
       (empresa?.rnc.trim().isNotEmpty == true)) {
     buffer.writeln('RNC: ${empresa!.rnc.trim()}');

@@ -4,7 +4,8 @@ import 'package:fiscogest_rd/features/campanas/domain/campana_promocional.dart';
 
 void main() {
   test('mapea campaña vigente de segmento plan_especifico', () {
-    final c = CampanaPromocional.fromJson(const {
+    final ahora = DateTime.now().toUtc();
+    final c = CampanaPromocional.fromJson({
       'id': 'c1',
       'nombre': 'Black Friday',
       'descripcion': '50% en planes anuales',
@@ -12,8 +13,10 @@ void main() {
       'valor': '50%',
       'segmento_objetivo': 'plan_especifico',
       'plan_aplicar': 'pro',
-      'fecha_inicio': '2026-11-24T00:00:00Z',
-      'fecha_fin': '2026-12-01T00:00:00Z',
+      'fecha_inicio': ahora
+          .subtract(const Duration(days: 10))
+          .toIso8601String(),
+      'fecha_fin': ahora.add(const Duration(days: 30)).toIso8601String(),
       'usos_actuales': 3,
       'limite_usos_total': 10,
       'activa': true,

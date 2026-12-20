@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -931,7 +932,7 @@ class _SelectorProductoSheetState extends State<_SelectorProductoSheet> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
             child: TextField(
               controller: _q,
-              autofocus: true,
+              autofocus: autofocusEntradaEscritorio,
               style: const TextStyle(fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'Nombre, código o barra…',

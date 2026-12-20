@@ -19,7 +19,7 @@ class FacturacionInicioPage extends ConsumerWidget {
         ref
             .watch(configuracionControllerProvider)
             .valueOrNull
-            ?.modoSimplificado ==
+            ?.modoSimplificadoActivo ==
         true;
     final mobile = AppBreakpoints.isMobile(context);
     final desktop = AppBreakpoints.isDesktop(context);

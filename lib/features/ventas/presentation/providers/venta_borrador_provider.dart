@@ -11,6 +11,21 @@ import 'package:fiscogest_rd/features/ventas/presentation/providers/listas_venta
 import 'package:fiscogest_rd/features/almacenes/presentation/providers/almacen_activo_provider.dart';
 import 'package:fiscogest_rd/features/almacenes/data/dao/stock_almacen_dao.dart';
 import 'package:fiscogest_rd/core/database/database_provider.dart';
+import 'package:fiscogest_rd/features/inventario/presentation/providers/producto_providers.dart';
+import 'package:fiscogest_rd/features/comercial/data/repositories/providers/repositorio_providers.dart';
+import 'package:fiscogest_rd/features/comercial/domain/entities/promocion.dart';
+import 'package:fiscogest_rd/features/ventas/domain/services/resolver_ofertas_caja.dart';
+import 'package:fiscogest_rd/features/comercial/domain/services/promocion_service.dart';
+
+String normalizarFormaPagoBorrador(String forma) {
+  final v = forma.trim().toLowerCase().replaceAll('í', 'i');
+  if (v.contains('efectivo')) return 'Efectivo';
+  if (v.contains('tarjeta') || v.contains('card')) return 'Tarjeta';
+  if (v.contains('transfer')) return 'Transferencia';
+  if (v.contains('cred')) return 'Credito';
+  if (v.contains('contado')) return 'Contado';
+  return forma.trim();
+}
 
 @immutable
 class VentaBorradorState {
@@ -133,6 +148,9 @@ class VentaBorradorNotifier extends StateNotifier<VentaBorradorState> {
       );
 
   final Ref _ref;
+
+  /// Promociones comerciales activas del negocio actual (misma regla que Caja).
+  List<Promocion> _promociones = const [];
 
   /// 0 en modo simplificado; 18% en operación fiscal.
   double get _tasaItbis {
@@ -275,6 +293,94 @@ class VentaBorradorNotifier extends StateNotifier<VentaBorradorState> {
     );
   }
 
+  List<Producto> _productosCotizacion() {
+    return _ref.read(productoControllerProvider).valueOrNull ??
+        const <Producto>[];
+  }
+
+  /// Carga las promociones activas del negocio y reaplica sobre el borrador.
+  Future<void> cargarPromociones() async {
+    try {
+      final servicio = PromocionService(_ref.read(promocionRepositoryProvider));
+      _promociones = await servicio.listarActivas();
+    } catch (_) {
+      _promociones = const [];
+    }
+
+    final conOfertas = _aplicarPromocionesCotizacion(state.detalles);
+    if (conOfertas == state.detalles) return;
+
+    final subtotal = conOfertas.fold<double>(
+      0.0,
+      (suma, item) => suma + _subtotalLineaNeto(item),
+    );
+    _recalcularTotal(nuevoSubtotal: subtotal, detalles: conOfertas);
+  }
+
+  /// Aplica la mejor promoción vigente por línea, sin pisar descuentos manuales.
+  List<Map<String, dynamic>> _aplicarPromocionesCotizacion(
+    List<Map<String, dynamic>> detalles,
+  ) {
+    if (detalles.isEmpty || _promociones.isEmpty) return detalles;
+
+    final productos = <int, Producto>{
+      for (final p in _productosCotizacion())
+        if (p.id != null) p.id!: p,
+    };
+    final categorias = <int, int?>{
+      for (final entrada in productos.entries)
+        entrada.key: entrada.value.categoriaId,
+    };
+
+    final base = detalles.map((m) {
+      final pid = (m['productoId'] as num?)?.toInt() ?? 0;
+      final cantidad = (m['cantidad'] as num?)?.toDouble() ?? 0;
+      final precioBase =
+          (m['precioVentaBase'] as num?)?.toDouble() ??
+          (m['precioUnitario'] as num?)?.toDouble() ??
+          0.0;
+      return DetalleVenta(
+        productoId: pid,
+        cantidad: cantidad,
+        precioUnitario: precioBase,
+        subtotal: cantidad * precioBase,
+        nombreProducto: m['productoNombre'] as String?,
+        tasaImpuesto: (m['tasaImpuesto'] as num?)?.toDouble() ?? 0,
+        descuentoPorcentaje:
+            (m['descuentoPorcentaje'] as num?)?.toDouble() ?? 0,
+        montoDescuento: (m['montoDescuento'] as num?)?.toDouble() ?? 0,
+        ofertaId: (m['ofertaId'] as num?)?.toInt(),
+        ofertaNombre: m['ofertaNombre'] as String?,
+      );
+    }).toList();
+
+    final aplicadas = resolverOfertasCaja(
+      detalles: base,
+      promociones: _promociones,
+      productos: productos,
+      categorias: categorias,
+    );
+
+    final nuevos = <Map<String, dynamic>>[];
+    for (var i = 0; i < detalles.length; i++) {
+      final linea = Map<String, dynamic>.from(detalles[i]);
+      final d = aplicadas[i];
+
+      if (d.montoDescuento > 0 || d.tieneOferta) {
+        linea['precioUnitario'] = d.precioUnitario;
+        linea['precioOriginal'] = d.precioOriginal ?? d.precioUnitario;
+        linea['montoDescuento'] = d.montoDescuento;
+        linea['descuentoPorcentaje'] = d.descuentoPorcentaje;
+        linea['ofertaId'] = d.ofertaId;
+        linea['ofertaNombre'] = d.ofertaNombre;
+        linea['esOferta'] = d.tieneOferta;
+        linea['subtotal'] = d.subtotal;
+      }
+      nuevos.add(linea);
+    }
+    return nuevos;
+  }
+
   bool _lineaTieneDesc(Map<String, dynamic> item) {
     final pct = (item['descuentoPorcentaje'] as num?)?.toDouble() ?? 0;
     final mon = (item['montoDescuento'] as num?)?.toDouble() ?? 0;
@@ -308,6 +414,9 @@ class VentaBorradorNotifier extends StateNotifier<VentaBorradorState> {
     if (tieneDescuentoGeneral) {
       return 'Ya hay descuento general. Quítelo para aplicar descuento por línea';
     }
+    if (tieneDescuentoGeneral) {
+      return 'Existe un descuento general. Quítelo antes de aplicar un descuento de línea.';
+    }
     if (tieneOfertaEnLineas) {
       return 'Hay productos en oferta. No se pueden combinar con descuentos adicionales';
     }
@@ -317,6 +426,9 @@ class VentaBorradorNotifier extends StateNotifier<VentaBorradorState> {
   String? puedeAplicarDescuentoGeneral() {
     if (state.detalles.isEmpty) {
       return 'Agregue productos antes de aplicar descuento';
+    }
+    if (tieneDescuentoPorLinea) {
+      return 'Existe un descuento de línea. Quítelo antes de aplicar un descuento general.';
     }
     if (tieneOfertaEnLineas) {
       return 'Hay productos en oferta. No se puede aplicar descuento general';
@@ -426,11 +538,12 @@ class VentaBorradorNotifier extends StateNotifier<VentaBorradorState> {
     } else {
       nuevosDetalles.add(detalle);
     }
-    final nuevoSubtotal = nuevosDetalles.fold<double>(
+    final conOfertas = _aplicarPromocionesCotizacion(nuevosDetalles);
+    final nuevoSubtotal = conOfertas.fold<double>(
       0.0,
       (sum, item) => sum + _subtotalLineaNeto(item),
     );
-    _recalcularTotal(nuevoSubtotal: nuevoSubtotal, detalles: nuevosDetalles);
+    _recalcularTotal(nuevoSubtotal: nuevoSubtotal, detalles: conOfertas);
   }
 
   void quitarProducto(int productoId) {
@@ -465,7 +578,8 @@ class VentaBorradorNotifier extends StateNotifier<VentaBorradorState> {
     detalle['esOferta'] = precio.esOferta;
     detalle['subtotal'] = _subtotalLineaNeto(detalle);
     nuevosDetalles[indice] = detalle;
-    final nuevoSubtotal = nuevosDetalles.fold<double>(
+    final conOfertas = _aplicarPromocionesCotizacion(nuevosDetalles);
+    final nuevoSubtotal = conOfertas.fold<double>(
       0.0,
       (sum, item) => sum + _subtotalLineaNeto(item),
     );
@@ -479,7 +593,7 @@ class VentaBorradorNotifier extends StateNotifier<VentaBorradorState> {
     _recalcularTotal(
       nuevoSubtotal: nuevoSubtotal,
       nuevoDescuento: descGen,
-      detalles: nuevosDetalles,
+      detalles: conOfertas,
     );
   }
 
@@ -497,10 +611,12 @@ class VentaBorradorNotifier extends StateNotifier<VentaBorradorState> {
     final item = Map<String, dynamic>.from(nuevosDetalles[indice]);
     final quitando = valor <= 0;
 
+    if (_lineaTieneOferta(item)) {
+      return 'Esta línea tiene oferta. No se puede aplicar otro descuento';
+    }
     if (!quitando) {
-      final yaTiene = _lineaTieneDesc(item);
       final bloqueo = puedeAplicarDescuentoLinea(item);
-      if (bloqueo != null && !yaTiene) return bloqueo;
+      if (bloqueo != null) return bloqueo;
     }
 
     final cant = (item['cantidad'] as num?)?.toDouble() ?? 0;
@@ -690,7 +806,7 @@ class VentaBorradorNotifier extends StateNotifier<VentaBorradorState> {
       descuentoGlobal: state.descuento ?? 0.0,
       itbis: state.itbis,
       montoTotal: state.montoTotal,
-      formaPago: state.tipoPago,
+      formaPago: normalizarFormaPagoBorrador(state.tipoPago),
       costoEnvio: state.costoEnvio,
       abonoInicial: 0.0,
       estadoDocumento: state.estadoDocumento,

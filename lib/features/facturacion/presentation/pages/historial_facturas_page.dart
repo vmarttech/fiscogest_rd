@@ -428,7 +428,7 @@ class _HistorialFacturasPageState extends ConsumerState<HistorialFacturasPage> {
                     ref
                                 .watch(configuracionControllerProvider)
                                 .valueOrNull
-                                ?.modoSimplificado ==
+                                ?.modoSimplificadoActivo ==
                             true
                         ? 'Comprobantes de venta emitidos.'
                         : 'Documentos con NCF o estado facturado.',

@@ -30,6 +30,8 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
   late final TextEditingController _valor;
   late final TextEditingController _cantidad;
   late final TextEditingController _minimoMonto;
+  late final TextEditingController _buscarProducto;
+  late final TextEditingController _buscarCategoria;
   late final Set<int> _productosMarcados;
   late final Set<int> _categoriasMarcadas;
   late String _tipo;
@@ -50,6 +52,8 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
     _minimoMonto = TextEditingController(
       text: p?.minimoMonto?.toString() ?? '',
     );
+    _buscarProducto = TextEditingController();
+    _buscarCategoria = TextEditingController();
     _productosMarcados = {...p?.productoIds ?? const <int>[]};
     _categoriasMarcadas = {...p?.categoriaIds ?? const <int>[]};
     _tipo = p?.tipo ?? 'porcentaje';
@@ -65,6 +69,8 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
     _valor.dispose();
     _cantidad.dispose();
     _minimoMonto.dispose();
+    _buscarProducto.dispose();
+    _buscarCategoria.dispose();
     super.dispose();
   }
 
@@ -147,6 +153,30 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
   Widget build(BuildContext context) {
     final listaProductos = widget.productos;
     final listaCategorias = widget.categorias;
+
+    final textoProducto = _buscarProducto.text.trim().toLowerCase();
+    final productosFiltrados = listaProductos.where((p) {
+      if (p.id == null) return false;
+      if (textoProducto.isEmpty) return true;
+      final codigoBarras = p.codigoBarras ?? '';
+      return p.nombre.toLowerCase().contains(textoProducto) ||
+          p.codigo.toLowerCase().contains(textoProducto) ||
+          codigoBarras.toLowerCase().contains(textoProducto);
+    }).toList();
+
+    final textoCategoria = _buscarCategoria.text.trim().toLowerCase();
+    final categoriasFiltradas = listaCategorias.where((c) {
+      if (c.id == null) return false;
+      if (textoCategoria.isEmpty) return true;
+      return c.nombre.toLowerCase().contains(textoCategoria);
+    }).toList();
+
+    final productosSeleccionados = listaProductos
+        .where((p) => p.id != null && _productosMarcados.contains(p.id!))
+        .toList();
+    final categoriasSeleccionadas = listaCategorias
+        .where((c) => c.id != null && _categoriasMarcadas.contains(c.id!))
+        .toList();
 
     return Column(
       children: [
@@ -390,54 +420,163 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
                   ),
                   style: const TextStyle(fontSize: 12),
                 ),
+                if (productosSeleccionados.isNotEmpty ||
+                    categoriasSeleccionadas.isNotEmpty) ...[
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      ...productosSeleccionados.map(
+                        (p) => Chip(
+                          label: Text(
+                            p.nombre,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          onDeleted: () =>
+                              setState(() => _productosMarcados.remove(p.id)),
+                        ),
+                      ),
+                      ...categoriasSeleccionadas.map(
+                        (c) => Chip(
+                          label: Text(
+                            c.nombre,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          onDeleted: () =>
+                              setState(() => _categoriasMarcadas.remove(c.id)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 ExpansionTile(
                   tilePadding: EdgeInsets.zero,
-                  title: Text(
-                    'Productos (${_productosMarcados.length})',
-                    style: const TextStyle(fontSize: 14),
+                  title: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Productos (${_productosMarcados.length})',
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      ),
+                      if (_productosMarcados.isNotEmpty)
+                        TextButton.icon(
+                          onPressed: () => setState(_productosMarcados.clear),
+                          icon: const Icon(Icons.clear_all, size: 16),
+                          label: const Text('Quitar'),
+                        ),
+                    ],
                   ),
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: TextField(
+                        controller: _buscarProducto,
+                        onChanged: (_) => setState(() {}),
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          prefixIcon: const Icon(Icons.search, size: 18),
+                          suffixIcon: textoProducto.isEmpty
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.close, size: 18),
+                                  onPressed: () =>
+                                      setState(_buscarProducto.clear),
+                                ),
+                          labelText:
+                              'Buscar por nombre, SKU o código de barras',
+                          hintText: 'Ej. Fuente, 202604, 740...',
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${productosFiltrados.length} de ${listaProductos.length} productos',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
                     if (listaProductos.isEmpty)
                       const ListTile(
                         dense: true,
                         title: Text('No hay productos disponibles.'),
                       )
+                    else if (productosFiltrados.isEmpty)
+                      const ListTile(
+                        dense: true,
+                        title: Text(
+                          'Ningún producto coincide con la búsqueda.',
+                        ),
+                      )
                     else
-                      ...listaProductos
-                          .where((p) => p.id != null)
-                          .map(
-                            (p) => CheckboxListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              value: _productosMarcados.contains(p.id),
-                              title: Text(
-                                p.nombre,
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                              subtitle: Text(
-                                p.codigo,
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                              onChanged: (marcado) {
-                                setState(() {
-                                  if (marcado == true) {
-                                    _productosMarcados.add(p.id!);
-                                  } else {
-                                    _productosMarcados.remove(p.id);
-                                  }
-                                });
-                              },
-                            ),
+                      ...productosFiltrados.map(
+                        (p) => CheckboxListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          value: _productosMarcados.contains(p.id),
+                          title: Text(
+                            p.nombre,
+                            style: const TextStyle(fontSize: 13),
                           ),
+                          subtitle: Text(
+                            'SKU ${p.codigo}${p.codigoBarras == null || p.codigoBarras!.isEmpty ? '' : ' · ${p.codigoBarras}'}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          onChanged: (marcado) {
+                            setState(() {
+                              if (marcado == true) {
+                                _productosMarcados.add(p.id!);
+                              } else {
+                                _productosMarcados.remove(p.id);
+                              }
+                            });
+                          },
+                        ),
+                      ),
                   ],
                 ),
                 ExpansionTile(
                   tilePadding: EdgeInsets.zero,
-                  title: Text(
-                    'Categorías (${_categoriasMarcadas.length})',
-                    style: const TextStyle(fontSize: 14),
+                  title: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Categorías (${_categoriasMarcadas.length})',
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      ),
+                      if (_categoriasMarcadas.isNotEmpty)
+                        TextButton.icon(
+                          onPressed: () => setState(_categoriasMarcadas.clear),
+                          icon: const Icon(Icons.clear_all, size: 16),
+                          label: const Text('Quitar'),
+                        ),
+                    ],
                   ),
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: TextField(
+                        controller: _buscarCategoria,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          prefixIcon: const Icon(Icons.search, size: 18),
+                          suffixIcon: textoCategoria.isEmpty
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.close, size: 18),
+                                  onPressed: () =>
+                                      setState(_buscarCategoria.clear),
+                                ),
+                          labelText: 'Buscar categoría',
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
                     if (listaCategorias.isEmpty)
                       ListTile(
                         dense: true,
@@ -449,28 +588,26 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
                         ),
                       )
                     else
-                      ...listaCategorias
-                          .where((c) => c.id != null)
-                          .map(
-                            (c) => CheckboxListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              value: _categoriasMarcadas.contains(c.id),
-                              title: Text(
-                                c.nombre,
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                              onChanged: (marcado) {
-                                setState(() {
-                                  if (marcado == true) {
-                                    _categoriasMarcadas.add(c.id!);
-                                  } else {
-                                    _categoriasMarcadas.remove(c.id);
-                                  }
-                                });
-                              },
-                            ),
+                      ...categoriasFiltradas.map(
+                        (c) => CheckboxListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          value: _categoriasMarcadas.contains(c.id),
+                          title: Text(
+                            c.nombre,
+                            style: const TextStyle(fontSize: 13),
                           ),
+                          onChanged: (marcado) {
+                            setState(() {
+                              if (marcado == true) {
+                                _categoriasMarcadas.add(c.id!);
+                              } else {
+                                _categoriasMarcadas.remove(c.id);
+                              }
+                            });
+                          },
+                        ),
+                      ),
                   ],
                 ),
                 SwitchListTile(

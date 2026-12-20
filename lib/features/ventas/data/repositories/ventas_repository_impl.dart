@@ -35,6 +35,7 @@ class VentasRepositoryImpl implements IVentasRepository {
   final VentasDao _ventasDao;
   final ProductosDao? _productosDao;
   final OfertasDao? _ofertasDao;
+  OfertasDao get _ofertasDaoSeguro => _ofertasDao ?? OfertasDao(_ventasDao.db);
 
   /// Sube ventas (+ productos por stock) a Supabase al instante si hay red.
   /// Nunca rompe el flujo local: errores solo se loguean.
@@ -89,6 +90,16 @@ class VentasRepositoryImpl implements IVentasRepository {
     required double costoEnvio,
     required double montoDescuento,
   }) {
+    // El subtotal de cada línea ya incluye su descuento. El encabezado puede
+    // guardar la suma de esos descuentos para mostrarla en el documento.
+    final descuentoEnLineas = lineas.fold<double>(
+      0,
+      (total, linea) => total + linea.montoDescuento,
+    );
+    final descuentoPendiente = (montoDescuento - descuentoEnLineas).clamp(
+      0.0,
+      double.infinity,
+    );
     final sub = double.parse(
       lineas
           .fold<double>(0.0, (sum, d) => sum + (d.subtotalLinea ?? d.subtotal))
@@ -98,11 +109,11 @@ class VentasRepositoryImpl implements IVentasRepository {
       itbisDeLineas(
         subtotales: lineas.map((d) => d.subtotalLinea ?? d.subtotal),
         tasas: lineas.map((d) => d.tasaImpuesto),
-        descuentoGeneral: montoDescuento,
+        descuentoGeneral: descuentoPendiente,
       ).toStringAsFixed(2),
     );
     final total = double.parse(
-      (sub + itbis + costoEnvio - montoDescuento).toStringAsFixed(2),
+      (sub + itbis + costoEnvio - descuentoPendiente).toStringAsFixed(2),
     );
     return (sub: sub, itbis: itbis, total: total < 0.0 ? 0.0 : total);
   }
@@ -585,6 +596,7 @@ class VentasRepositoryImpl implements IVentasRepository {
         numeroCotizacion: Value(cotizacion.numeroCotizacion),
         numeroFactura: Value(cotizacion.numeroFactura),
         clienteId: Value(cotizacion.clienteId),
+        nombreCliente: Value(cotizacion.nombreCliente),
         fecha: Value(cotizacion.fecha),
         montoSubtotal: Value(tot?.sub ?? cotizacion.montoSubtotal),
         descuentoGlobal: Value(cotizacion.descuentoGlobal),
@@ -819,12 +831,7 @@ class VentasRepositoryImpl implements IVentasRepository {
 
   @override
   Future<List<Oferta>> obtenerOfertasActivas() async {
-    final dao = _ofertasDao;
-    if (dao == null) {
-      throw StateError(
-        'OfertasDao no fue configurado en VentasRepositoryImpl.',
-      );
-    }
+    final dao = _ofertasDaoSeguro;
 
     final registros = await dao.listarOfertasActivas();
 
@@ -850,12 +857,7 @@ class VentasRepositoryImpl implements IVentasRepository {
 
   @override
   Future<bool> validarOferta(int ofertaId, double montoCompra) async {
-    final dao = _ofertasDao;
-    if (dao == null) {
-      throw StateError(
-        'OfertasDao no fue configurado en VentasRepositoryImpl.',
-      );
-    }
+    final dao = _ofertasDaoSeguro;
     return dao.validarOferta(ofertaId, montoCompra);
   }
 

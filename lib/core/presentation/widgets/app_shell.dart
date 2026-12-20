@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:fiscogest_rd/core/auth/sesion_persistente.dart';
 import 'package:fiscogest_rd/core/navigation/rutas_principales.dart';
 import 'package:fiscogest_rd/core/navigation/safe_back.dart';
+import 'package:fiscogest_rd/core/navigation/teclado_retroceso.dart';
 import 'package:fiscogest_rd/features/configuracion/presentation/providers/configuracion_providers.dart';
 import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
 import 'package:fiscogest_rd/core/auth/permisos_roles.dart';
@@ -175,9 +176,11 @@ class AppShell extends ConsumerWidget {
       // Las rutas principales no tienen flecha Atrás en la app; el sistema
       // Android debe respetar lo mismo y no mostrar la pantalla anterior.
       canPop:
+          MediaQuery.viewInsetsOf(context).bottom <= 0 &&
           currentPath != '/compras/rapida' &&
           (!esRutaPrincipalApp(currentPath) || GoRouter.of(context).canPop()),
       onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && ocultarTecladoSiVisible(context)) return;
         // Si una pantalla secundaria se abrió con router.go desde el menú,
         // puede no existir una ruta apilada que Android pueda sacar. En ese
         // caso usamos el mismo retorno seguro del botón de la barra.
@@ -1129,11 +1132,13 @@ class AppShell extends ConsumerWidget {
           highlightColor: const Color(0x22FFFFFF),
           onTap: () {
             final router = GoRouter.of(context);
-            final scaffold = Scaffold.maybeOf(context);
-            if (!isPermanent && scaffold?.isDrawerOpen == true) {
-              scaffold!.closeDrawer();
+            if (!isPermanent) {
+              final scaffold = Scaffold.maybeOf(context);
+              if (scaffold?.isDrawerOpen == true) scaffold!.closeDrawer();
             }
-            if (currentPath != routePath) router.go(routePath);
+            if (currentPath != routePath) {
+              router.go(routePath);
+            }
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),

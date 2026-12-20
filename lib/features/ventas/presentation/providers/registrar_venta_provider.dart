@@ -7,6 +7,17 @@ import 'package:fiscogest_rd/features/comercial/domain/repositories/i_producto_r
 import 'package:fiscogest_rd/features/inventario/domain/entities/producto.dart';
 import 'package:fiscogest_rd/features/ventas/domain/entities/detalle_venta.dart';
 
+String normalizarFormaPagoPos(String forma) {
+  final v = forma.trim().toLowerCase().replaceAll('í', 'i');
+  if (v.contains('efectivo')) return 'Efectivo';
+  if (v.contains('tarjeta') || v.contains('card')) return 'Tarjeta';
+  if (v.contains('transfer')) return 'Transferencia';
+  if (v.contains('cred')) return 'Credito';
+  if (v.contains('contado')) return 'Contado';
+  return forma.trim();
+}
+
+
 class RegistrarVentaState {
   const RegistrarVentaState({
     this.usuarioId = 1,
@@ -144,9 +155,7 @@ class RegistrarVentaNotifier extends Notifier<RegistrarVentaState> {
   }
 
   bool productoTieneOferta(DetalleVenta linea) {
-    return linea.ofertaId != null &&
-        linea.ofertaNombre != null &&
-        linea.ofertaNombre!.isNotEmpty;
+    return linea.tieneOferta;
   }
 
   bool get tieneDescuentoPorLinea {
@@ -172,6 +181,9 @@ class RegistrarVentaNotifier extends Notifier<RegistrarVentaState> {
     if (tieneDescuentoGeneral) {
       return 'Ya hay descuento general. Quítelo para aplicar descuento por línea';
     }
+    if (tieneDescuentoGeneral) {
+      return 'Existe un descuento general. Quítelo antes de aplicar un descuento de línea.';
+    }
     if (tieneOfertaEnLineas) {
       return 'Hay productos en oferta. No se pueden combinar con descuentos adicionales';
     }
@@ -181,6 +193,9 @@ class RegistrarVentaNotifier extends Notifier<RegistrarVentaState> {
   String? puedeAplicarDescuentoGeneral() {
     if (state.detalles.isEmpty) {
       return 'Agregue productos antes de aplicar descuento';
+    }
+    if (tieneDescuentoPorLinea) {
+      return 'Existe un descuento de línea. Quítelo antes de aplicar un descuento general.';
     }
     if (tieneOfertaEnLineas) {
       return 'Hay productos en oferta. No se puede aplicar descuento general';
@@ -276,10 +291,8 @@ class RegistrarVentaNotifier extends Notifier<RegistrarVentaState> {
     final quitando = valor <= 0;
 
     if (!quitando) {
-      final estaLineaYaTieneDesc =
-          linea.descuentoPorcentaje > 0 || linea.montoDescuento > 0;
       final bloqueo = puedeAplicarDescuentoLinea(linea);
-      if (bloqueo != null && !estaLineaYaTieneDesc) {
+      if (bloqueo != null) {
         return bloqueo;
       }
       if (productoTieneOferta(linea)) {
@@ -333,8 +346,11 @@ class RegistrarVentaNotifier extends Notifier<RegistrarVentaState> {
   String? seleccionarDescuento(int id, String nombre, double valor) {
     final bloqueo = puedeAplicarDescuentoGeneral();
     if (bloqueo != null) return bloqueo;
-    state = state.copyWith(descuentoId: id, descuentoNombre: nombre);
-    return aplicarDescuentoGeneral(valor, esPorcentaje: true);
+    final error = aplicarDescuentoGeneral(valor, esPorcentaje: true);
+    if (error == null) {
+      state = state.copyWith(descuentoId: id, descuentoNombre: nombre);
+    }
+    return error;
   }
 
   void quitarDescuento() {
@@ -354,11 +370,13 @@ class RegistrarVentaNotifier extends Notifier<RegistrarVentaState> {
   }
 
   void cambiarFormaPago(String forma) {
+    final pago = normalizarFormaPagoPos(forma);
+    final esCredito = pago == 'Credito';
     state = state.copyWith(
-      tipoPago: forma,
-      esCredito: forma == 'crédito',
-      abonoInicial: forma == 'crédito' ? 0.0 : 0.0,
-      vencimiento: forma == 'crédito' ? null : null,
+      tipoPago: pago,
+      esCredito: esCredito,
+      abonoInicial: 0.0,
+      vencimiento: esCredito ? state.vencimiento : null,
     );
   }
 
@@ -412,10 +430,11 @@ class RegistrarVentaNotifier extends Notifier<RegistrarVentaState> {
           (coincideCodigo || coincideNombre || coincideCodigoBarras);
     }).toList();
     final resultados = coinciden.map((Producto producto) {
-      final precioFinal = precioConOferta(
-        precioEspecial: producto.precioEspecial,
-        precioVenta: producto.precioVenta,
-      );
+      final tieneOferta = producto.ofertaVigente &&
+          producto.precioEspecial != null &&
+          producto.precioEspecial! > 0 &&
+          producto.precioEspecial! < producto.precioVenta;
+      final precioFinal = tieneOferta ? producto.precioEspecial! : producto.precioVenta;
       return DetalleVenta(
         productoId: producto.id ?? 0,
         cantidad: 1,
@@ -423,6 +442,9 @@ class RegistrarVentaNotifier extends Notifier<RegistrarVentaState> {
         subtotal: precioFinal,
         nombreProducto: producto.nombre,
         tasaImpuesto: _tasaDeProducto(producto),
+        ofertaId: tieneOferta ? -2 : null,
+        ofertaNombre: tieneOferta ? 'Precio especial' : null,
+        precioOriginal: tieneOferta ? producto.precioVenta : null,
       );
     }).toList();
     state = state.copyWith(resultadosBusqueda: resultados);

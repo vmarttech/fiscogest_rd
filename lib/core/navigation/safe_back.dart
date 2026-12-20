@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
+import 'package:fiscogest_rd/core/navigation/teclado_retroceso.dart';
 
 String _rutaAnterior(String path, String fallback) {
   if (path.startsWith('/admin/negocios/')) return '/admin/negocios';
@@ -71,6 +72,7 @@ Widget safeBackButton(BuildContext context, {required String fallback}) {
 }
 
 void safeBack(BuildContext context, {String fallback = '/'}) {
+  if (ocultarTecladoSiVisible(context)) return;
   final router = GoRouter.of(context);
   final path = router.routerDelegate.currentConfiguration.uri.path;
   // Compra rápida solo está disponible en Simplificado; nunca regresar al

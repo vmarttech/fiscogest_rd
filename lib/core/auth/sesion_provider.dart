@@ -27,7 +27,12 @@ class UsuarioSesion {
 
   String get rolNorm => normalizarRol(rol);
 
-  bool get esAdmin => rolNorm == 'Admin';
+  bool get esAdmin {
+    final valor = rolNorm.trim().toLowerCase();
+    return valor == 'admin' ||
+        valor == 'administrador' ||
+        valor == 'superadmin';
+  }
 
   bool puede(String permiso) {
     if (esAdmin) return true;

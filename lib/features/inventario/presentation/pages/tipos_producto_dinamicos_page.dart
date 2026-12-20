@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -360,7 +361,7 @@ class _TipoProductoDialogState extends ConsumerState<_TipoProductoDialog> {
               children: [
                 TextFormField(
                   controller: _nombre,
-                  autofocus: true,
+                  autofocus: autofocusEntradaEscritorio,
                   maxLength: 100,
                   decoration: const InputDecoration(
                     labelText: 'Nombre *',

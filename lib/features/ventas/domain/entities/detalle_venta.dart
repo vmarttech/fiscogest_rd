@@ -29,6 +29,9 @@ class DetalleVenta {
   final double montoDescuento;
   final double tasaImpuesto;
 
+  /// -1 identifica un descuento manual; las demás ofertas no admiten otro descuento.
+  bool get tieneOferta => ofertaId != null && ofertaId != -1;
+
   DetalleVenta copyWith({
     int? id,
     int? productoId,

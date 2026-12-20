@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:fiscogest_rd/features/ventas/domain/entities/detalle_venta.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,7 +40,7 @@ class ItemCarrito extends ConsumerWidget {
         content: TextField(
           controller: controlador,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          autofocus: true,
+          autofocus: autofocusEntradaEscritorio,
           decoration: InputDecoration(
             hintText: 'Cantidad',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:flutter/material.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -555,7 +556,7 @@ class _SheetAbonarFiaoState extends ConsumerState<_SheetAbonarFiao> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                autofocus: true,
+                autofocus: autofocusEntradaEscritorio,
                 decoration: InputDecoration(
                   labelText: 'Monto a abonar',
                   border: OutlineInputBorder(

@@ -188,7 +188,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         final cfg = await ref
             .read(configuracionControllerProvider.future)
             .timeout(const Duration(seconds: 2));
-        if (cfg?.modoSimplificado == true) {
+        if (cfg?.modoSimplificadoActivo == true) {
           final p = path;
           final bloqueado =
               p.startsWith('/compras') && !p.startsWith('/compras/rapida');

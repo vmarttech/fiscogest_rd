@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
@@ -61,7 +62,7 @@ class _DialogoEfectivoRecibidoState extends State<DialogoEfectivoRecibido> {
             const SizedBox(height: 16),
             TextField(
               controller: _controller,
-              autofocus: true,
+              autofocus: autofocusEntradaEscritorio,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),

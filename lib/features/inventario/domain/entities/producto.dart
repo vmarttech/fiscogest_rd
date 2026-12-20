@@ -77,10 +77,10 @@ class Producto {
   bool get ofertaVigente {
     if (precioEspecial == null || precioEspecial! <= 0) return false;
     final hoy = DateTime.now();
-    final inicio = fechaInicioOferta ?? DateTime(2000);
-    final fin = fechaFinOferta ?? DateTime(2100);
-    return hoy.isAfter(inicio) &&
-        hoy.isBefore(fin.add(const Duration(days: 1)));
+    final inicio = fechaInicioOferta;
+    final fin = fechaFinOferta;
+    return (inicio == null || !hoy.isBefore(DateTime(inicio.year, inicio.month, inicio.day))) &&
+        (fin == null || hoy.isBefore(DateTime(fin.year, fin.month, fin.day + 1)));
   }
 
   bool precioVentaEsValido() {

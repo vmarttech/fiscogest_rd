@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:flutter/material.dart';
 import 'package:fiscogest_rd/core/sync/supabase/emitir_token.dart';
 import 'package:fiscogest_rd/core/sync/supabase/renovar_token.dart';
@@ -203,7 +204,7 @@ class _LicenciaComprarPageState extends ConsumerState<LicenciaComprarPage> {
               TextField(
                 controller: ctrl,
                 obscureText: true,
-                autofocus: true,
+                autofocus: autofocusEntradaEscritorio,
                 decoration: const InputDecoration(
                   labelText: 'Clave del usuario',
                   border: OutlineInputBorder(),

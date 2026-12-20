@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:drift/drift.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:fiscogest_rd/core/navigation/app_router.dart';
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
 import 'package:fiscogest_rd/core/auth/sesion_persistente.dart';
 import 'package:fiscogest_rd/core/sync/supabase/sesion_nube.dart';
@@ -293,12 +294,21 @@ class FiscoGestApp extends ConsumerStatefulWidget {
 }
 
 class _FiscoGestAppState extends ConsumerState<FiscoGestApp> {
+  final _tecladoGlobal = TecladoGlobal();
+
   @override
   void initState() {
     super.initState();
+    _tecladoGlobal.iniciar();
     // Scanner USB (keyboard wedge): activo en toda la app comercial.
     // En móvil no molesta; en PC reconoce cualquier lector HID al conectar.
     UsbBarcodeScannerService.instance.start();
+  }
+
+  @override
+  void dispose() {
+    _tecladoGlobal.detener();
+    super.dispose();
   }
 
   @override
@@ -342,16 +352,20 @@ class _FiscoGestAppState extends ConsumerState<FiscoGestApp> {
         final desktopScale = (systemScale * 1.12).clamp(1.0, 1.4);
         return ServicioIdioma.envolver(
           context,
-          _UpdateGate(
-            child: MediaQuery(
-              data: desktop
-                  ? media.copyWith(textScaler: TextScaler.linear(desktopScale))
-                  : media,
-              child: Stack(
-                children: [
-                  if (child != null) child,
-                  const FiscoGestNotificationOverlay(),
-                ],
+          ToquesFueraDelTeclado(
+            child: _UpdateGate(
+              child: MediaQuery(
+                data: desktop
+                    ? media.copyWith(
+                        textScaler: TextScaler.linear(desktopScale),
+                      )
+                    : media,
+                child: Stack(
+                  children: [
+                    if (child != null) child,
+                    const FiscoGestNotificationOverlay(),
+                  ],
+                ),
               ),
             ),
           ),

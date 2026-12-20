@@ -20,7 +20,7 @@ final calcularTotalesCompraUseCaseProvider =
       double tasa = 0.18;
       try {
         final cfg = ref.watch(configuracionControllerProvider).valueOrNull;
-        if (cfg?.modoSimplificado == true) {
+        if (cfg?.modoSimplificadoActivo == true) {
           tasa = 0.0;
         } else {
           final pct = cfg?.impuestoPorcentaje ?? 18.0;

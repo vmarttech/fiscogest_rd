@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:fiscogest_rd/core/dependency_injection/repository_injection.dart';
 import 'package:fiscogest_rd/core/contabilidad/data/seed/plan_cuentas_rd_seed.dart';
 import 'package:fiscogest_rd/core/config/pais_operacion.dart';
+import 'package:fiscogest_rd/core/platform/modo_dispositivo.dart';
 import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 import 'package:fiscogest_rd/core/store/store_channel.dart';
 import 'package:file_picker/file_picker.dart';
@@ -117,6 +118,8 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
   bool _cajaPermitirCheque = false;
   bool _cajaExigirSesion = false;
   bool _modoSimplificado = true;
+  bool get _modoSimplificadoActivo =>
+      modoSimplificadoEnDispositivo(_modoSimplificado);
   bool _transfImprimirManifiesto = true;
   bool _transfMostrarFirmas = true;
   bool _historialColapsado = false;
@@ -202,8 +205,8 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
     final itbis = textoImpuesto.isEmpty ? null : double.tryParse(textoImpuesto);
     final correo = _correoController.text.trim();
     if (nombre.isEmpty || nombre.length > 120) return false;
-    if (!_modoSimplificado && razonSocial.isEmpty) return false;
-    if (!_modoSimplificado && rnc.isEmpty) return false;
+    if (!_modoSimplificadoActivo && razonSocial.isEmpty) return false;
+    if (!_modoSimplificadoActivo && rnc.isEmpty) return false;
     if (rnc.isNotEmpty && (rnc.length < 9 || rnc.length > 13)) return false;
     if (_planManejaImpuestos && itbis == null) return false;
     if (itbis != null && (itbis < 0 || itbis > 100)) return false;
@@ -476,7 +479,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
 
   Widget _buildMobile() {
     final secciones = _SeccionConfig.values.where((s) {
-      if (!_modoSimplificado) return true;
+      if (!_modoSimplificadoActivo) return true;
       return s != _SeccionConfig.ncf;
     }).toList();
 
@@ -1014,7 +1017,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                                 ),
                               ),
                               field(
-                                _modoSimplificado
+                                _modoSimplificadoActivo
                                     ? 'RNC / Cédula (opcional)'
                                     : 'RNC / Cédula *',
                                 TextFormField(
@@ -1032,7 +1035,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
                     ),
                     const SizedBox(height: 14),
                     field(
-                      _modoSimplificado
+                      _modoSimplificadoActivo
                           ? 'Razón social (opcional)'
                           : 'Razón social *',
                       TextFormField(
@@ -1732,6 +1735,7 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
   }
 
   Widget _seccionEmpresaModoSimplificadoCard() {
+    final admiteSimplificado = modoSimplificadoEnDispositivo(true);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1744,8 +1748,8 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
           ),
           AppLayout.vS,
           Text(
-            'Oculta NCF e $_etiquetaImpuestoSeleccionada en pantallas y documentos. '
-            'Ideal para operación interna o sin facturación fiscal.',
+            'En móviles, oculta NCF e $_etiquetaImpuestoSeleccionada en pantallas y documentos. '
+            'En PC se utiliza siempre el modo normal.',
             style: AppTypography.bodySmall.copyWith(
               color: AppColors.textSecondary,
             ),
@@ -1753,9 +1757,11 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
           AppLayout.vS,
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Activar modo simplificado',
+                  admiteSimplificado
+                      ? 'Activar modo simplificado'
+                      : 'Modo simplificado en móviles',
                   style: AppTypography.labelMedium,
                 ),
               ),

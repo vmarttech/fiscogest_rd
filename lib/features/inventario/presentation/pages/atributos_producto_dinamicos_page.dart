@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/ui/app_scaffold.dart';
@@ -324,7 +325,7 @@ class _AtributoDialogState extends ConsumerState<_AtributoDialog> {
                 _seccion('Información del campo', Icons.tune, cs),
                 TextFormField(
                   controller: _nombre,
-                  autofocus: true,
+                  autofocus: autofocusEntradaEscritorio,
                   maxLength: 100,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(

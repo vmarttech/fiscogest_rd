@@ -1,3 +1,5 @@
+import 'package:fiscogest_rd/core/platform/modo_dispositivo.dart';
+
 class ConfiguracionEntity {
   const ConfiguracionEntity({
     required this.id,
@@ -75,6 +77,8 @@ class ConfiguracionEntity {
   final bool cajaPermitirCheque;
   final bool cajaExigirSesion;
   final bool modoSimplificado;
+  bool get modoSimplificadoActivo =>
+      modoSimplificadoEnDispositivo(modoSimplificado);
   final bool transfImprimirManifiesto;
   final String transfTituloManifiesto;
   final String transfSubtituloManifiesto;

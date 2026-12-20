@@ -8,6 +8,7 @@ import 'package:fiscogest_rd/features/ventas/domain/services/i_venta_inventario_
 import 'package:fiscogest_rd/features/facturacion/domain/emitir_factura_service.dart';
 import 'package:fiscogest_rd/features/ventas/domain/entities/venta.dart';
 import 'package:fiscogest_rd/features/ventas/domain/entities/detalle_venta.dart';
+import 'package:fiscogest_rd/features/ventas/domain/enums/estado_documento.dart';
 
 class EmitirNcService {
   EmitirNcService({
@@ -96,6 +97,15 @@ class EmitirNcService {
         motivo: Value(motivo.trim()),
       ),
     );
+
+    // Solo la NC completa anula la factura original.
+    // Una devolución parcial ajusta líneas, pero deja la factura activa.
+    if (_cubreTodaLaFactura(ventaFull, cantidades)) {
+      await ventasRepo.cambiarEstadoDocumento(
+        facturaVentaId,
+        EstadoDocumento.anulado,
+      );
+    }
 
     // Hook e-CF (B04→E34), aislado
     String? avisoEcfe;

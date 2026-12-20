@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fiscogest_rd/core/ui/app_scaffold.dart';
@@ -784,7 +785,7 @@ Future<bool?> showPremiumMontoDialog(
                       const SizedBox(height: 16),
                       TextField(
                         controller: controller,
-                        autofocus: true,
+                        autofocus: autofocusEntradaEscritorio,
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),

@@ -256,7 +256,7 @@ class MostrarDetalleVenta extends ConsumerWidget {
         ref
             .watch(configuracionControllerProvider)
             .valueOrNull
-            ?.modoSimplificado ==
+            ?.modoSimplificadoActivo ==
         true;
     final ncf = (venta.numeroFactura ?? '').trim();
 

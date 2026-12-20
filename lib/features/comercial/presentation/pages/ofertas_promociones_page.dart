@@ -57,6 +57,12 @@ class _OfertasPromocionesPageState
       showAppBar: true,
       useAppPage: false,
       actions: [
+        if (_puedeGestionarPromociones)
+          IconButton(
+            tooltip: 'Nueva promoción',
+            onPressed: () => _abrirFormulario(),
+            icon: const Icon(Icons.add),
+          ),
         IconButton(
           tooltip: 'Actualizar',
           onPressed: _recargar,
@@ -138,9 +144,14 @@ class _OfertasPromocionesPageState
     final vigentes = promociones
         .where((p) => p.estaVigente(DateTime.now()))
         .length;
+    final ancho = MediaQuery.sizeOf(context).width;
+    final columnas = ancho >= 1200
+        ? 3
+        : ancho >= 720
+        ? 2
+        : 1;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+    return Column(
       children: [
         Card(
           child: Padding(
@@ -155,72 +166,91 @@ class _OfertasPromocionesPageState
           ),
         ),
         const SizedBox(height: 12),
-        ...promociones.map((p) {
-          final vigente = p.estaVigente(DateTime.now());
-          return Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              leading: CircleAvatar(child: Icon(_icono(p.tipo))),
-              title: Text(
-                p.nombre,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 5),
-                child: Text(
-                  '${_tipoTexto(p)}\n'
-                  '${_alcance(p, productos, categorias)}\n'
-                  '${_periodo(p)} · ${vigente
-                      ? 'Vigente'
-                      : p.activa
-                      ? 'Fuera de vigencia'
-                      : 'Inactiva'}',
-                ),
-              ),
-              isThreeLine: true,
-              onTap: () {
-                if (!_puedeGestionarPromociones) return;
-                _abrirFormulario(
-                  promocion: p,
-                  productos: productos,
-                  categorias: categorias,
-                );
-              },
-              trailing: PopupMenuButton<String>(
-                onSelected: (accion) async {
-                  if (!_puedeGestionarPromociones) return;
-                  if (accion == 'editar') {
-                    await _abrirFormulario(
+        Expanded(
+          child: GridView.builder(
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+            itemCount: promociones.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columnas,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              mainAxisExtent: ancho >= 720 ? 182 : 170,
+            ),
+            itemBuilder: (context, indice) {
+              final p = promociones[indice];
+              final vigente = p.estaVigente(DateTime.now());
+
+              return Card(
+                margin: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  dense: true,
+                  leading: CircleAvatar(child: Icon(_icono(p.tipo))),
+                  title: Text(
+                    p.nombre,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Text(
+                      '${_tipoTexto(p)}\n'
+                      '${_alcance(p, productos, categorias)}\n'
+                      '${_periodo(p)} · ${vigente
+                          ? 'Vigente'
+                          : p.activa
+                          ? 'Fuera de vigencia'
+                          : 'Inactiva'}',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  onTap: () {
+                    if (!_puedeGestionarPromociones) return;
+                    _abrirFormulario(
                       promocion: p,
                       productos: productos,
                       categorias: categorias,
                     );
-                  } else if (accion == 'estado') {
-                    await _cambiarEstado(p);
-                  } else if (accion == 'eliminar') {
-                    await _eliminar(p);
-                  }
-                },
-                itemBuilder: (_) => _puedeGestionarPromociones
-                    ? [
-                        const PopupMenuItem(
-                          value: 'editar',
-                          child: Text('Editar'),
-                        ),
-                        PopupMenuItem(
-                          value: 'estado',
-                          child: Text(p.activa ? 'Desactivar' : 'Activar'),
-                        ),
-                        const PopupMenuItem(
-                          value: 'eliminar',
-                          child: Text('Eliminar'),
-                        ),
-                      ]
-                    : const [],
-              ),
-            ),
-          );
-        }),
+                  },
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (accion) async {
+                      if (!_puedeGestionarPromociones) return;
+                      if (accion == 'editar') {
+                        await _abrirFormulario(
+                          promocion: p,
+                          productos: productos,
+                          categorias: categorias,
+                        );
+                      } else if (accion == 'estado') {
+                        await _cambiarEstado(p);
+                      } else if (accion == 'eliminar') {
+                        await _eliminar(p);
+                      }
+                    },
+                    itemBuilder: (_) => _puedeGestionarPromociones
+                        ? [
+                            const PopupMenuItem(
+                              value: 'editar',
+                              child: Text('Editar'),
+                            ),
+                            PopupMenuItem(
+                              value: 'estado',
+                              child: Text(p.activa ? 'Desactivar' : 'Activar'),
+                            ),
+                            const PopupMenuItem(
+                              value: 'eliminar',
+                              child: Text('Eliminar'),
+                            ),
+                          ]
+                        : const [],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
       ],
     );
   }
@@ -276,7 +306,7 @@ class _OfertasPromocionesPageState
         return Padding(
           padding: EdgeInsets.only(bottom: inset),
           child: SizedBox(
-            height: (h * 0.50).clamp(260.0, 420.0),
+            height: (h * 0.88).clamp(430.0, 720.0),
             child: PromocionFormSheet(
               promocion: promocion,
               productos: listaProductos,

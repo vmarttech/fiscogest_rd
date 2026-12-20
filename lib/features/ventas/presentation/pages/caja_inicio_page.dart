@@ -1,3 +1,5 @@
+import 'package:fiscogest_rd/features/ventas/domain/services/resolver_ofertas_caja.dart';
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
@@ -48,8 +50,6 @@ import 'package:fiscogest_rd/features/caja/domain/repositories/i_caja_repository
 import 'package:fiscogest_rd/features/comercial/data/repositories/providers/repositorio_providers.dart';
 import 'package:fiscogest_rd/features/comercial/domain/entities/promocion.dart';
 import 'package:fiscogest_rd/features/comercial/domain/services/promocion_service.dart';
-import 'package:fiscogest_rd/features/comercial/domain/usecases/promocion/aplicar_promocion.dart';
-import 'package:fiscogest_rd/features/comercial/domain/usecases/promocion/validar_promocion.dart';
 import 'package:fiscogest_rd/features/ventas/presentation/pages/cobro_venta_page.dart';
 import 'package:fiscogest_rd/core/ui/fisco_gest_notifications.dart';
 import 'package:fiscogest_rd/core/auth/sesion_provider.dart';
@@ -111,8 +111,9 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
   bool _ticketEsDirectoCaja = false;
   List<DetalleVenta> _lineasDirectoCaja = [];
   final Map<int, int?> _categoriasProductoCaja = {};
+  final Map<int, Producto> _productosCaja = {};
   List<Promocion> _promocionesActivasCaja = [];
-  bool _promocionesCajaCargadas = false;
+  bool _actualizandoPromocionesCaja = false;
 
   static final _fmtFecha = DateFormat('dd/MM/yyyy HH:mm');
   static final _fmtHora = DateFormat('HH:mm');
@@ -134,6 +135,9 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
     HardwareKeyboard.instance.addHandler(_atajosTecladoCaja);
     super.initState();
     _refrescar();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _cargarPromocionesCaja();
+    });
     // Scanner USB global: si el buscador no tiene foco, inyecta el código.
     _usbScanSub = UsbBarcodeScannerService.instance.onScan.listen((codigo) {
       if (!mounted) return;
@@ -794,9 +798,21 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                   decoration: InputDecoration(
                     labelText: ServicioIdioma.t(ctx, 'Fondo inicial'),
                     prefixText: 'RD\$ ',
-                    border: const OutlineInputBorder(),
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFF2563EB)),
+                    ),
                   ),
-                  autofocus: true,
+                  autofocus: autofocusEntradaEscritorio,
                 ),
               ],
             ),
@@ -1024,7 +1040,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                               'Cuente billetes y monedas del cajón',
                             ),
                           ),
-                          autofocus: true,
+                          autofocus: autofocusEntradaEscritorio,
                           onChanged: (_) => setLocal(() {}),
                         ),
                         AppLayout.vM,
@@ -1229,7 +1245,11 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
         _rncNombreEncontrado = r.estado != null
             ? '${r.nombre} · ${r.estado}'
             : r.nombre;
+        if (_tipoNcf != 'B14') {
+          _tipoNcf = 'B01';
+        }
       });
+      await _sincronizarClienteFiscalEnBorrador();
       FiscoGestNotifications.show(
         SnackBar(
           content: Text('RNC verificado: ${r.nombre}'),
@@ -1380,7 +1400,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
 
   double _tasaItbisProductoCaja(Producto producto) {
     final cfg = ref.read(configuracionControllerProvider).valueOrNull;
-    if (cfg?.modoSimplificado == true) return 0;
+    if (cfg?.modoSimplificadoActivo == true) return 0;
     try {
       final impuestos =
           ref.read(impuestoControllerProvider).valueOrNull ?? const [];
@@ -1406,7 +1426,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
         ref
             .read(configuracionControllerProvider)
             .valueOrNull
-            ?.modoSimplificado ==
+            ?.modoSimplificadoActivo ==
         true;
     double sub = 0, itbis = 0;
     for (final d in dets) {
@@ -1426,101 +1446,46 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
   }
 
   Future<void> _cargarPromocionesCaja() async {
-    if (_promocionesCajaCargadas) return;
+    debugPrint('CAJA_PROMO_INICIO');
     try {
       final servicio = PromocionService(ref.read(promocionRepositoryProvider));
-      _promocionesActivasCaja = await servicio.listarActivas();
-    } catch (_) {
-      _promocionesActivasCaja = [];
-    } finally {
-      _promocionesCajaCargadas = true;
+      final activas = await servicio.listarActivas();
+      debugPrint(
+        'CAJA_PROMO count=${activas.length} '
+        'items=${activas.map((p) => 'id=${p.id}|activa=${p.activa}|'
+            'prod=${p.productoIds}|cat=${p.categoriaIds}|'
+            'minCant=${p.minimoCantidad}|minMonto=${p.minimoMonto}').join('||')}',
+      );
+      if (!mounted) return;
+
+      setState(() => _promocionesActivasCaja = activas);
+      _recalcularPromocionesCaja(_lineasDirectoCaja);
+      if (mounted) setState(() {});
+    } catch (error, stackTrace) {
+      debugPrint('CAJA_PROMO_ERROR $error\n$stackTrace');
+      if (mounted) {
+        setState(() => _promocionesActivasCaja = []);
+      }
     }
   }
 
   void _recalcularPromocionesCaja(List<DetalleVenta> detalles) {
-    if (detalles.isEmpty) return;
-
-    // Los descuentos manuales se conservan y no se acumulan con promociones.
-    final base = detalles.map((d) {
-      if (d.descuentoPorcentaje > 0 &&
-          (d.ofertaId == null || d.ofertaId == -1)) {
-        return d;
-      }
-
-      final bruto = double.parse(
-        (d.precioUnitario * d.cantidad).toStringAsFixed(2),
-      );
-      return DetalleVenta(
-        id: d.id,
-        productoId: d.productoId,
-        cantidad: d.cantidad,
-        precioUnitario: d.precioUnitario,
-        subtotal: bruto,
-        subtotalLinea: bruto,
-        nombreProducto: d.nombreProducto,
-        tasaImpuesto: d.tasaImpuesto,
-      );
-    }).toList();
-
-    final lineasMotor = base
-        .where(
-          (d) =>
-              !(d.descuentoPorcentaje > 0 &&
-                  (d.ofertaId == null || d.ofertaId == -1)),
-        )
-        .map(
-          (d) => LineaVenta(
-            productoId: d.productoId,
-            categoriaId: _categoriasProductoCaja[d.productoId],
-            cantidad: d.cantidad.toDouble(),
-            precioUnitario: d.precioUnitario,
-          ),
-        )
-        .toList();
-
-    ResultadoDescuento? mejor;
-    for (final promocion in _promocionesActivasCaja) {
-      final resultado = const AplicarPromocion().ejecutar(
-        promocion: promocion,
-        lineas: lineasMotor,
-      );
-      if (resultado.montoDescuento > 0 &&
-          (mejor == null || resultado.montoDescuento > mejor.montoDescuento)) {
-        mejor = resultado;
-      }
-    }
-
-    if (mejor == null) {
-      detalles
-        ..clear()
-        ..addAll(base);
-      return;
-    }
-
-    final actualizadas = base.map((d) {
-      if (d.descuentoPorcentaje > 0 &&
-          (d.ofertaId == null || d.ofertaId == -1)) {
-        return d;
-      }
-
-      final bruto = d.precioUnitario * d.cantidad;
-      final descuento = mejor!.descuentosPorProducto[d.productoId] ?? 0.0;
-      if (descuento <= 0 || bruto <= 0) return d;
-
-      final neto = double.parse(
-        (bruto - descuento).clamp(0.0, bruto).toStringAsFixed(2),
-      );
-      return d.copyWith(
-        subtotal: neto,
-        subtotalLinea: neto,
-        montoDescuento: descuento,
-        descuentoPorcentaje: descuento / bruto * 100,
-        ofertaId: mejor.promocionId,
-        ofertaNombre: mejor.nombrePromocion,
-        precioOriginal: d.precioUnitario,
-      );
-    }).toList();
-
+    debugPrint(
+      'CAJA_LINEAS count=${detalles.length} '
+      'items=${detalles.map((d) => 'pid=${d.productoId}|cant=${d.cantidad}|'
+          'precio=${d.precioUnitario}|cat=${_categoriasProductoCaja[d.productoId]}').join('||')}',
+    );
+    final actualizadas = resolverOfertasCaja(
+      detalles: detalles,
+      promociones: _promocionesActivasCaja,
+      productos: _productosCaja,
+      categorias: _categoriasProductoCaja,
+    );
+    debugPrint(
+      'CAJA_RESULTADO items=${actualizadas.map((d) => 'pid=${d.productoId}|'
+          'desc=${d.montoDescuento}|pct=${d.descuentoPorcentaje}|'
+          'sub=${d.subtotal}|oferta=${d.ofertaId}|nombre=${d.ofertaNombre}').join('||')}',
+    );
     detalles
       ..clear()
       ..addAll(actualizadas);
@@ -1541,7 +1506,23 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
       return;
     }
     _categoriasProductoCaja[producto.id!] = producto.categoriaId;
-    await _cargarPromocionesCaja();
+    _productosCaja[producto.id!] = producto;
+    try {
+      await _cargarPromocionesCaja();
+    } catch (e) {
+      if (mounted) {
+        FiscoGestNotifications.show(
+          const SnackBar(
+            content: Text(
+              'No se pudieron consultar las ofertas. Intenta de nuevo.',
+            ),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
 
     final precio = producto.precioVenta;
     final tasa = _tasaItbisProductoCaja(producto);
@@ -1594,7 +1575,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
           id: null,
           numeroCotizacion: numero,
           clienteId: 0,
-          nombreCliente: 'CONSUMIDOR FINAL',
+          nombreCliente: _nombreClienteFactura(null),
           fecha: DateTime.now(),
           detalles: dets,
           montoSubtotal: tot.sub,
@@ -1982,7 +1963,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
         ref
             .read(configuracionControllerProvider)
             .valueOrNull
-            ?.modoSimplificado ??
+            ?.modoSimplificadoActivo ??
         false;
     if (simp) return;
 
@@ -2033,7 +2014,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
 
   Future<void> _opcionesComprobantePdfCaja(Venta ventaConDetalle) async {
     final emp = ref.read(configuracionControllerProvider).valueOrNull;
-    final simple = emp?.modoSimplificado == true;
+    final simple = emp?.modoSimplificadoActivo == true;
     final ncf = (ventaConDetalle.numeroFactura ?? '').trim();
     if (ncf.isEmpty && !simple) {
       if (!mounted) return;
@@ -2077,10 +2058,13 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
       ),
     );
     if (accion == null || !mounted) return;
+    final ventaParaComprobante = ventaConDetalle.copyWith(
+      nombreCliente: _nombreClienteFactura(ventaConDetalle),
+    );
     try {
       if (accion == 'recibo_digital') {
         await const ReciboDigitalService().compartir(
-          venta: ventaConDetalle,
+          venta: ventaParaComprobante,
           empresa: emp,
         );
       } else {
@@ -2097,7 +2081,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
           }
         } catch (_) {}
         await ComprobantePdf.imprimirFactura(
-          ventaConDetalle,
+          ventaParaComprobante,
           compartir: compartir,
           empresa: emp,
           rncCliente: _rncFiscalController.text.trim(),
@@ -2116,6 +2100,74 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
           behavior: SnackBarBehavior.floating,
         ),
       );
+    }
+  }
+
+  Future<bool> _verificarOfertasAntesDeCobrar() async {
+    if (!_ticketEsDirectoCaja) return true;
+    if (_actualizandoPromocionesCaja) return false;
+    _actualizandoPromocionesCaja = true;
+    try {
+      await _cargarPromocionesCaja();
+      final productos = await ref
+          .read(productoRepositoryProvider)
+          .obtenerProductos();
+      if (!mounted || !_ticketEsDirectoCaja) return false;
+      _productosCaja
+        ..clear()
+        ..addEntries(
+          productos.where((p) => p.id != null).map((p) => MapEntry(p.id!, p)),
+        );
+      _categoriasProductoCaja
+        ..clear()
+        ..addEntries(
+          productos
+              .where((p) => p.id != null)
+              .map((p) => MapEntry(p.id!, p.categoriaId)),
+        );
+      final anteriores = List<DetalleVenta>.from(_lineasDirectoCaja);
+      final nuevas = List<DetalleVenta>.from(anteriores);
+      _recalcularPromocionesCaja(nuevas);
+      final cambio = List.generate(nuevas.length, (i) => i).any(
+        (i) =>
+            nuevas[i].ofertaId != anteriores[i].ofertaId ||
+            (nuevas[i].montoDescuento - anteriores[i].montoDescuento).abs() >
+                0.001 ||
+            (nuevas[i].subtotal - anteriores[i].subtotal).abs() > 0.001,
+      );
+      if (!cambio) return true;
+      final totalAnterior = _totalesDeDetallesCaja(anteriores).total;
+      final recibido = double.tryParse(_recibidoCtrl.text.replaceAll(',', '.'));
+      setState(() {
+        _lineasDirectoCaja = nuevas;
+        _sincronizarTicketDirectoDesdeLineas();
+        if (recibido != null && (recibido - totalAnterior).abs() < 0.01) {
+          _recibidoCtrl.text = _totalesDeDetallesCaja(
+            nuevas,
+          ).total.toStringAsFixed(2);
+        }
+      });
+      FiscoGestNotifications.show(
+        const SnackBar(
+          content: Text(
+            'Las ofertas cambiaron. Revisa el total actualizado antes de cobrar.',
+          ),
+        ),
+      );
+      return false;
+    } catch (_) {
+      if (mounted) {
+        FiscoGestNotifications.show(
+          const SnackBar(
+            content: Text(
+              'No se pudieron verificar las ofertas. Intenta de nuevo antes de cobrar.',
+            ),
+          ),
+        );
+      }
+      return false;
+    } finally {
+      _actualizandoPromocionesCaja = false;
     }
   }
 
@@ -2144,6 +2196,8 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
       return;
     }
 
+    if (!await _verificarOfertasAntesDeCobrar() || !mounted) return;
+
     final ventaId = ticket.id!;
     final tot = _totalesTicketVivo(ticket);
     final formaPagoNombre = _formaPagoNombre();
@@ -2152,6 +2206,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
 
     final repoCheck = ref.read(venta_providers.ventasRepositoryProvider);
     final doc = await repoCheck.obtenerVentaPorId(ventaId);
+    await _sincronizarClienteFiscalEnBorrador();
 
     bool esCredito = false;
     if (doc != null) {
@@ -2708,11 +2763,9 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(flex: 4, child: _buildColProducto()),
-                            const SizedBox(width: 10),
-                            Expanded(flex: 4, child: _buildColCobro()),
-                            const SizedBox(width: 10),
-                            Expanded(flex: 4, child: _buildVistaPreviaTicket()),
+                            Expanded(flex: 7, child: _buildColProducto()),
+                            const SizedBox(width: 12),
+                            Expanded(flex: 5, child: _buildColCobro()),
                           ],
                         ),
                       );
@@ -2823,7 +2876,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                 TextField(
                   controller: qCtrl,
                   onChanged: filtrar,
-                  autofocus: true,
+                  autofocus: autofocusEntradaEscritorio,
                   decoration: InputDecoration(
                     hintText: ServicioIdioma.t(
                       dialogContext,
@@ -2837,7 +2890,16 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                 SizedBox(
                   height: maxH,
                   child: items.isEmpty
-                      ? const Center(child: Text('Sin cotizaciones pendientes'))
+                      ? const Center(
+                          child: Text(
+                            'Sin cotizaciones pendientes',
+                            style: TextStyle(
+                              color: Color(0xFF64748B),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        )
                       : ListView.separated(
                           shrinkWrap: true,
                           itemCount: items.length,
@@ -2853,14 +2915,16 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                 title: Text(
                                   '${v.numeroCotizacion} — ${v.nombreCliente ?? 'Cliente'}',
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                    color: Color(0xFF0F172A),
                                   ),
                                 ),
                                 trailing: Text(
                                   formatRd(v.montoTotal),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
+                                    fontSize: 14,
                                     color: Color(0xFF2563EB),
                                   ),
                                 ),
@@ -2945,7 +3009,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                 TextField(
                   controller: qCtrl,
                   onChanged: filtrar,
-                  autofocus: true,
+                  autofocus: autofocusEntradaEscritorio,
                   decoration: InputDecoration(
                     hintText: ServicioIdioma.t(
                       dialogContext,
@@ -2959,7 +3023,16 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                 SizedBox(
                   height: maxH,
                   child: filtered.isEmpty
-                      ? const Center(child: Text('Sin cuentas por cobrar'))
+                      ? const Center(
+                          child: Text(
+                            'Sin cuentas por cobrar',
+                            style: TextStyle(
+                              color: Color(0xFF64748B),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        )
                       : ListView.separated(
                           shrinkWrap: true,
                           itemCount: filtered.length,
@@ -2975,15 +3048,24 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                 title: Text(
                                   c.clienteNombre ?? 'Cliente',
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                    color: Color(0xFF0F172A),
                                   ),
                                 ),
-                                subtitle: Text(c.numero ?? 'CXC-${c.id}'),
+                                subtitle: Text(
+                                  c.numero ?? 'CXC-${c.id}',
+                                  style: const TextStyle(
+                                    color: Color(0xFF64748B),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                                 trailing: Text(
                                   formatRd(c.saldoPendiente),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
+                                    fontSize: 14,
                                     color: Color(0xFF7C3AED),
                                   ),
                                 ),
@@ -3105,21 +3187,87 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        'Esperado\n${formatRd(teorico)}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(
+                                  Icons.payments_outlined,
+                                  size: 16,
+                                  color: Color(0xFF2563EB),
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Esperado',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1D4ED8),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              formatRd(teorico),
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        'Contado\n${formatRd(fisico)}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                          color: Color(0xFF047857),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFBBF7D0)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(
+                                  Icons.account_balance_wallet_outlined,
+                                  size: 16,
+                                  color: Color(0xFF047857),
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Contado',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF047857),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              formatRd(fisico),
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF065F46),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -3128,34 +3276,79 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                 const SizedBox(height: 12),
                 for (final den in dens.keys)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text('RD\$ $den')),
-                        SizedBox(
-                          width: 80,
-                          child: TextField(
-                            controller: dens[den],
-                            keyboardType: TextInputType.number,
-                            textAlign: TextAlign.right,
-                            onChanged: (_) => setDialogState(() {}),
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 8,
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'RD\$ $den',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF334155),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                          SizedBox(
+                            width: 92,
+                            child: TextField(
+                              controller: dens[den],
+                              keyboardType: TextInputType.number,
+                              textAlign: TextAlign.right,
+                              onChanged: (_) => setDialogState(() {}),
+                              decoration: InputDecoration(
+                                isDense: true,
+                                filled: true,
+                                fillColor: Colors.white,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 10,
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFCBD5E1),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFF2563EB),
+                                    width: 1.5,
+                                  ),
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 const SizedBox(height: 8),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F172A),
+                    backgroundColor: const Color(0xFF047857),
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    textStyle: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
                   ),
                   onPressed: () async {
                     var fisicoNow = 0.0;
@@ -3182,6 +3375,12 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                 'Esperado: ${formatRd(teorico)}\n'
                                 'Contado: ${formatRd(fisicoNow)}\n'
                                 'Diferencia: ${formatRd(dif)}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  height: 1.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF334155),
+                                ),
                               ),
                               const SizedBox(height: 12),
                               TextField(
@@ -3192,7 +3391,27 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                     dialogContext,
                                     'Explique faltante/sobrante',
                                   ),
-                                  border: const OutlineInputBorder(),
+                                  filled: true,
+                                  fillColor: const Color(0xFFF8FAFC),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFFE2E8F0),
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFF2563EB),
+                                    ),
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
                                 ),
                               ),
                             ],
@@ -3325,7 +3544,11 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                   },
                   child: const Text(
                     'CERRAR TURNO Y GENERAR INFORME Z',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      letterSpacing: 0.2,
+                    ),
                   ),
                 ),
               ],
@@ -3360,8 +3583,10 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
       return Padding(
         padding: const EdgeInsets.only(left: 6),
         child: Material(
-          color: sel ? accent.withValues(alpha: 0.35) : const Color(0xFF1E293B),
-          borderRadius: BorderRadius.circular(8),
+          color: mobileH
+              ? (sel ? accent.withValues(alpha: 0.35) : const Color(0xFF1E293B))
+              : (sel ? accent.withValues(alpha: 0.12) : Colors.white),
+          borderRadius: BorderRadius.circular(10),
           child: InkWell(
             onTap: () {
               setState(() {
@@ -3379,9 +3604,13 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: sel
-                      ? accent.withValues(alpha: 0.6)
-                      : const Color(0xFF334155),
+                  color: mobileH
+                      ? (sel
+                            ? accent.withValues(alpha: 0.6)
+                            : const Color(0xFF334155))
+                      : (sel
+                            ? accent.withValues(alpha: 0.35)
+                            : const Color(0xFFCBD5E1)),
                 ),
               ),
               child: Row(
@@ -3389,15 +3618,19 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                 children: [
                   Icon(
                     icon,
-                    size: 14,
-                    color: sel ? accent : const Color(0xFF94A3B8),
+                    size: 15,
+                    color: mobileH
+                        ? (sel ? accent : const Color(0xFF94A3B8))
+                        : (sel ? accent : const Color(0xFF475569)),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     label,
                     style: TextStyle(
-                      color: sel ? accent : const Color(0xFFE2E8F0),
-                      fontSize: 11,
+                      color: mobileH
+                          ? (sel ? accent : const Color(0xFFE2E8F0))
+                          : (sel ? accent : const Color(0xFF334155)),
+                      fontSize: mobileH ? 11 : 12,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -3411,27 +3644,37 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
 
     Widget arqueoBtn() {
       return Material(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(8),
+        color: mobileH ? const Color(0xFF1E293B) : const Color(0xFFECFDF5),
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: _dialogoArqueoCaja,
           borderRadius: BorderRadius.circular(8),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFF334155)),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: mobileH
+                    ? const Color(0xFF334155)
+                    : const Color(0xFF86EFAC),
+              ),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.account_balance, size: 14, color: Color(0xFF34D399)),
-                SizedBox(width: 6),
+                const Icon(
+                  Icons.account_balance,
+                  size: 14,
+                  color: Color(0xFF34D399),
+                ),
+                const SizedBox(width: 6),
                 Text(
                   'F4 Arqueo',
                   style: TextStyle(
-                    color: Color(0xFFE2E8F0),
-                    fontSize: 11,
+                    color: mobileH
+                        ? const Color(0xFFE2E8F0)
+                        : const Color(0xFF15803D),
+                    fontSize: mobileH ? 11 : 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -3473,7 +3716,12 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
         horizontal: mobileH ? 8 : 14,
         vertical: mobileH ? 8 : 10,
       ),
-      color: const Color(0xFF0F172A),
+      decoration: BoxDecoration(
+        color: mobileH ? const Color(0xFF0F172A) : Colors.white,
+        border: mobileH
+            ? null
+            : const Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+      ),
       child: mobileH
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3565,9 +3813,9 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                             'FiscoGest · CAJA UNIFICADA',
                           ),
                           style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -3594,7 +3842,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
       ref
           .watch(configuracionControllerProvider)
           .valueOrNull
-          ?.modoSimplificado ??
+          ?.modoSimplificadoActivo ??
       false;
 
   bool get _exigeRncFiscal =>
@@ -3607,6 +3855,51 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
       if (rz != null && rz.isNotEmpty) return rz.toUpperCase();
     }
     return (ticket?.nombreCliente ?? 'CONSUMIDOR FINAL').toUpperCase();
+  }
+
+  Future<void> _sincronizarClienteFiscalEnBorrador() async {
+    if (!_exigeRncFiscal) return;
+
+    final rz = _razonSocialFiscal?.trim();
+    if (rz == null || rz.isEmpty) return;
+
+    final nombreFiscal = rz.toUpperCase();
+    final actual = _ticketSeleccionado;
+    if (actual == null) return;
+
+    if (actual.estadoDocumento == EstadoDocumento.facturado) return;
+    final documentoActual = (actual.numeroFactura ?? '').trim();
+    if (documentoActual.startsWith('B01') ||
+        documentoActual.startsWith('B02') ||
+        documentoActual.startsWith('B14')) {
+      return;
+    }
+
+    final actualizado = actual.copyWith(nombreCliente: nombreFiscal);
+    if (actual.id == null || actual.detalles.isEmpty) {
+      if (mounted) {
+        setState(() => _ticketSeleccionado = actualizado);
+      }
+      return;
+    }
+
+    try {
+      final repo = ref.read(ventasRepositoryProvider);
+      final guardado = await repo.actualizarVentaBorrador(actualizado);
+      if (!mounted) return;
+
+      setState(() {
+        _ticketSeleccionado = guardado.copyWith(
+          detalles: guardado.detalles.isEmpty
+              ? actual.detalles
+              : guardado.detalles,
+        );
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _ticketSeleccionado = actualizado);
+      }
+    }
   }
 
   /// ITBIS efectivo en modo normal (si la venta trae 0, deriva o calcula 18%).
@@ -3665,6 +3958,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
           _rncNombreEncontrado!.trim().isEmpty) {
         await _buscarRncFiscalEnLinea();
       }
+      await _sincronizarClienteFiscalEnBorrador();
       setState(() {}); // refrescar preview con razón social
     }
   }
@@ -4194,8 +4488,15 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D0F172A),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
@@ -4209,9 +4510,9 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                   _modoBusquedaCol == 'producto'
                       ? 'BUSCAR PRODUCTO (INVENTARIO)'
                       : 'BUSCAR TICKET / COTIZACIÓN',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF1E293B),
+                  style: TextStyle(
+                    fontSize: compact ? 12 : 15,
+                    color: const Color(0xFF1E293B),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -4225,12 +4526,12 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                     color: const Color(0xFFDBEAFE),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Text(
+                  child: Text(
                     'F2',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: compact ? 10 : 12,
 
-                      color: Color(0xFF1D4ED8),
+                      color: const Color(0xFF1D4ED8),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -4292,7 +4593,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                   _modoBusquedaCol == 'producto'
                       ? Icons.qr_code_scanner
                       : Icons.search,
-                  size: 20,
+                  size: 22,
                 ),
                 suffixIcon: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -4318,25 +4619,46 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                   ],
                 ),
                 filled: true,
-                fillColor: const Color(0xFFF1F5F9),
+                fillColor: const Color(0xFFF8FAFC),
                 isDense: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF2563EB),
+                    width: 1.5,
+                  ),
+                ),
+                border: const OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
                 ),
               ),
             ),
           ),
           Container(
+            margin: compact
+                ? EdgeInsets.zero
+                : const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            color: const Color(0xFFF1F5F9),
-            child: const Row(
+            decoration: const BoxDecoration(
+              color: Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.all(Radius.circular(10)),
+            ),
+            child: Row(
               children: [
                 Expanded(
                   child: Text(
                     'ARTÍCULO',
                     style: TextStyle(
-                      fontSize: 10,
-                      color: Color(0xFF334155),
+                      fontSize: compact ? 10 : 12,
+                      color: const Color(0xFF334155),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -4344,9 +4666,9 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                 Text(
                   'SUBTOTAL',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: compact ? 10 : 12,
 
-                    color: Color(0xFF334155),
+                    color: const Color(0xFF334155),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -4367,21 +4689,27 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                               : null,
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           itemCount: _resultadosProducto.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 6),
                           itemBuilder: (ctx, i) {
                             final prod = _resultadosProducto[i];
                             final stock = prod.stock;
                             return Material(
                               color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              clipBehavior: Clip.antiAlias,
+                              elevation: compact ? 0 : 1,
+                              shadowColor: const Color(0x140F172A),
                               child: ListTile(
                                 dense: true,
                                 hoverColor: const Color(0x142563EB),
                                 splashColor: const Color(0x332563EB),
                                 title: Text(
                                   prod.nombre,
-                                  style: const TextStyle(
-                                    color: Color(0xFF0F172A),
+                                  style: TextStyle(
+                                    color: const Color(0xFF0F172A),
                                     fontWeight: FontWeight.w700,
+                                    fontSize: compact ? 13 : 15,
                                   ),
                                 ),
                                 subtitle: Text(
@@ -4392,17 +4720,18 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                     if (stock != null)
                                       'Stock: ${stock % 1 == 0 ? stock.toInt() : stock.toStringAsFixed(2)}',
                                   ].join(' · '),
-                                  style: const TextStyle(
-                                    color: Color(0xFF475569),
+                                  style: TextStyle(
+                                    color: const Color(0xFF475569),
                                     fontWeight: FontWeight.w600,
-                                    fontSize: 11,
+                                    fontSize: compact ? 11 : 14,
                                   ),
                                 ),
                                 trailing: Text(
                                   formatRd(prod.precioVenta),
-                                  style: const TextStyle(
-                                    color: Color(0xFF0F172A),
+                                  style: TextStyle(
+                                    color: const Color(0xFF0F172A),
                                     fontWeight: FontWeight.w800,
+                                    fontSize: compact ? 12 : 14,
                                   ),
                                 ),
                                 onTap: () async {
@@ -4422,28 +4751,34 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                       : (_ticketSeleccionado != null
                             ? Padding(
                                 padding: const EdgeInsets.all(10),
-                                child: ListView(
-                                  shrinkWrap: compact,
-                                  physics: compact
-                                      ? const NeverScrollableScrollPhysics()
-                                      : null,
-                                  children: [
-                                    Builder(
-                                      builder: (context) => Text(
-                                        ServicioIdioma.t(
-                                          context,
-                                          'Productos en factura',
-                                        ),
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w800,
-                                          color: Color(0xFF2563EB),
+                                child: Scrollbar(
+                                  child: ListView(
+                                    shrinkWrap: false,
+                                    physics: compact
+                                        ? const NeverScrollableScrollPhysics()
+                                        : const AlwaysScrollableScrollPhysics(),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 4,
+                                    ),
+                                    children: [
+                                      Builder(
+                                        builder: (context) => Text(
+                                          ServicioIdioma.t(
+                                            context,
+                                            'Productos en factura',
+                                          ),
+                                          style: TextStyle(
+                                            fontSize: compact ? 12 : 15,
+                                            fontWeight: FontWeight.w800,
+                                            color: const Color(0xFF2563EB),
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    ..._lineasPanelTicket(),
-                                  ],
+                                      const SizedBox(height: 8),
+                                      ..._lineasPanelTicket(compact: compact),
+                                    ],
+                                  ),
                                 ),
                               )
                             : Center(
@@ -4474,34 +4809,90 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                     separatorBuilder: (_, __) => const Divider(height: 1),
                     itemBuilder: (ctx, i) {
                       final v = _resultadosBusqueda[i];
-                      return Material(
-                        color: Colors.white,
-                        child: ListTile(
-                          dense: true,
-                          textColor: const Color(0xFF0F172A),
-                          iconColor: const Color(0xFF0F172A),
-                          title: Text(
-                            v.numeroCotizacion,
-                            style: const TextStyle(
-                              color: Color(0xFF0F172A),
-                              fontWeight: FontWeight.w700,
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        child: Material(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          clipBehavior: Clip.antiAlias,
+                          elevation: compact ? 0 : 1,
+                          shadowColor: const Color(0x140F172A),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => _seleccionarTicket(v),
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: compact ? 10 : 14,
+                                vertical: compact ? 8 : 11,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: compact ? 32 : 38,
+                                    height: compact ? 32 : 38,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEFF6FF),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Icon(
+                                      Icons.description_outlined,
+                                      size: 17,
+                                      color: Color(0xFF2563EB),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          v.numeroCotizacion,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: const Color(0xFF0F172A),
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: compact ? 13 : 16,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          v.nombreCliente ?? 'Consumidor Final',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: const Color(0xFF64748B),
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: compact ? 11 : 13,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    formatRd(v.montoTotal),
+                                    style: TextStyle(
+                                      color: const Color(0xFF2563EB),
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: compact ? 13 : 15,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                          subtitle: Text(
-                            v.nombreCliente ?? 'Consumidor Final',
-                            style: const TextStyle(
-                              color: Color(0xFF1E293B),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          trailing: Text(
-                            formatRd(v.montoTotal),
-                            style: const TextStyle(
-                              color: Color(0xFF0F172A),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          onTap: () => _seleccionarTicket(v),
                         ),
                       );
                     },
@@ -4532,12 +4923,12 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                       color: const Color(0xFFF3E8FF),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    child: const Text(
+                                    child: Text(
                                       'CUENTA POR COBRAR',
                                       style: TextStyle(
-                                        fontSize: 10,
+                                        fontSize: compact ? 10 : 12,
 
-                                        color: Color(0xFF7C3AED),
+                                        color: const Color(0xFF7C3AED),
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -4554,16 +4945,16 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                               const SizedBox(height: 8),
                               Text(
                                 c.clienteNombre ?? 'Cliente',
-                                style: const TextStyle(
-                                  fontSize: 18,
+                                style: TextStyle(
+                                  fontSize: compact ? 18 : 22,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               Text(
                                 c.numero ?? 'CXC-${c.id}',
-                                style: const TextStyle(
-                                  color: Color(0xFF1E293B),
-                                  fontSize: 13,
+                                style: TextStyle(
+                                  color: const Color(0xFF1E293B),
+                                  fontSize: compact ? 13 : 16,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -4579,10 +4970,10 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                   child: Text(
                                     'Pronto pago: liquidar ${formatRd(_cxcProntoPago!.montoLiquidacion)} '
                                     '(${_cxcProntoPago!.cuotasPendientes} cuotas · desc. ${formatRd(_cxcProntoPago!.descuentoMonto)})',
-                                    style: const TextStyle(
-                                      fontSize: 12,
+                                    style: TextStyle(
+                                      fontSize: compact ? 12 : 15,
 
-                                      color: Color(0xFF4338CA),
+                                      color: const Color(0xFF4338CA),
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -4604,20 +4995,20 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                   children: [
                                     Text(
                                       'Cuota ${q.numero} de ${q.total}',
-                                      style: const TextStyle(
-                                        fontSize: 13,
+                                      style: TextStyle(
+                                        fontSize: compact ? 13 : 16,
 
-                                        color: Color(0xFF5B21B6),
+                                        color: const Color(0xFF5B21B6),
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
                                       formatRd(q.monto),
-                                      style: const TextStyle(
-                                        fontSize: 22,
+                                      style: TextStyle(
+                                        fontSize: compact ? 22 : 28,
 
-                                        color: Color(0xFF7C3AED),
+                                        color: const Color(0xFF7C3AED),
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -4625,9 +5016,9 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                       q.pendientes > 1
                                           ? 'Monto de esta cuota · ${q.pendientes} pendientes'
                                           : 'Monto de esta cuota',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Color(0xFF1E293B),
+                                      style: TextStyle(
+                                        fontSize: compact ? 11 : 14,
+                                        color: const Color(0xFF1E293B),
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -4638,10 +5029,10 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                 const SizedBox(height: 8),
                                 Text(
                                   '${plan.numeroCuotas} cuotas de ${formatRd(plan.montoPorCuota)}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
+                                  style: TextStyle(
+                                    fontSize: compact ? 12 : 15,
 
-                                    color: Color(0xFF0F172A),
+                                    color: const Color(0xFF0F172A),
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -4649,6 +5040,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                               _posTotRow(
                                 'Saldo total cuenta',
                                 formatRd(c.saldoPendiente),
+                                compact: compact,
                               ),
                               if (pend.isNotEmpty) ...[
                                 const SizedBox(height: 8),
@@ -4657,10 +5049,10 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                     context,
                                     'Cuotas pendientes',
                                   ),
-                                  style: const TextStyle(
-                                    fontSize: 11,
+                                  style: TextStyle(
+                                    fontSize: compact ? 11 : 14,
 
-                                    color: Color(0xFF1E293B),
+                                    color: const Color(0xFF1E293B),
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -4702,7 +5094,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                             '#${cq.numeroCuota}',
                                             style: TextStyle(
                                               fontWeight: FontWeight.w900,
-                                              fontSize: 12,
+                                              fontSize: compact ? 12 : 15,
                                               color: sel
                                                   ? const Color(0xFF6D28D9)
                                                   : const Color(0xFF0F172A),
@@ -4716,17 +5108,17 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                               '${cq.fechaVencimiento.day.toString().padLeft(2, '0')}/'
                                               '${cq.fechaVencimiento.month.toString().padLeft(2, '0')}/'
                                               '${cq.fechaVencimiento.year}',
-                                              style: const TextStyle(
-                                                fontSize: 11,
+                                              style: TextStyle(
+                                                fontSize: compact ? 11 : 14,
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             ),
                                           ),
                                           Text(
                                             formatRd(cq.montoTotal),
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.w800,
-                                              fontSize: 12,
+                                              fontSize: compact ? 12 : 15,
                                             ),
                                           ),
                                         ],
@@ -4741,10 +5133,10 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                   context,
                                   'Monto a abonar (esta cuota)',
                                 ),
-                                style: const TextStyle(
-                                  fontSize: 11,
+                                style: TextStyle(
+                                  fontSize: compact ? 11 : 14,
 
-                                  color: Color(0xFF1E293B),
+                                  color: const Color(0xFF1E293B),
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -4789,9 +5181,9 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                                   context,
                                   'Ticket seleccionado',
                                 ),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFF2563EB),
+                                style: TextStyle(
+                                  fontSize: compact ? 11 : 14,
+                                  color: const Color(0xFF2563EB),
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -4808,16 +5200,16 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                         ),
                         Text(
                           _ticketSeleccionado!.numeroCotizacion,
-                          style: const TextStyle(
-                            fontSize: 20,
+                          style: TextStyle(
+                            fontSize: compact ? 20 : 25,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
                           'Total: ${formatRd(_totalesTicketVivo(_ticketSeleccionado!).total)}',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: Color(0xFF059669),
+                          style: TextStyle(
+                            fontSize: compact ? 16 : 20,
+                            color: const Color(0xFF059669),
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -4826,15 +5218,32 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                             padding: const EdgeInsets.only(top: 2),
                             child: Text(
                               '${FiscalUiLabels.impuesto}: ${formatRd(_totalesTicketVivo(_ticketSeleccionado!).itbis)}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF475569),
+                              style: TextStyle(
+                                fontSize: compact ? 12 : 15,
+                                color: const Color(0xFF475569),
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
                         const SizedBox(height: 8),
-                        ..._lineasPanelTicket(),
+                        Expanded(
+                          child: Scrollbar(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 4,
+                              ),
+                              physics: compact
+                                  ? const NeverScrollableScrollPhysics()
+                                  : const AlwaysScrollableScrollPhysics(),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: _lineasPanelTicket(compact: compact),
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   )
@@ -4859,16 +5268,19 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                   _posTotRow(
                     'Capital e interés',
                     formatRd(_cxcActiva!.saldoCuotasPendiente),
+                    compact: compact,
                   ),
                   if (_cxcActiva!.moraCalculada > 0.001)
                     _posTotRow(
                       'Mora incluida',
                       formatRd(_cxcActiva!.moraCalculada),
+                      compact: compact,
                     ),
                   _posTotRow(
                     'Saldo total CxC',
                     formatRd(_cxcActiva!.saldoPendiente),
                     bold: true,
+                    compact: compact,
                   ),
                   const Divider(height: 14),
                   _posTotRow(
@@ -4880,6 +5292,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                           _cxcActiva!.saldoPendiente,
                     ),
                     bold: true,
+                    compact: compact,
                   ),
                 ] else ...[
                   _posTotRow(
@@ -4889,6 +5302,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                           ? _totalesTicketVivo(_ticketSeleccionado!).sub
                           : 0,
                     ),
+                    compact: compact,
                   ),
                   if (!_modoSimplificado)
                     _posTotRow(
@@ -4898,6 +5312,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                             ? _totalesTicketVivo(_ticketSeleccionado!).itbis
                             : 0,
                       ),
+                      compact: compact,
                     ),
                   const Divider(height: 14),
                   _posTotRow(
@@ -4908,6 +5323,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                           : 0,
                     ),
                     bold: true,
+                    compact: compact,
                   ),
                 ],
               ],
@@ -4973,6 +5389,16 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
       return;
     }
     final d = _lineasDirectoCaja[index];
+    if (d.tieneOferta) {
+      FiscoGestNotifications.show(
+        const SnackBar(
+          content: Text(
+            'Los productos en oferta no admiten descuentos adicionales.',
+          ),
+        ),
+      );
+      return;
+    }
     final p = pct.clamp(0.0, 100.0);
     final bruto = d.precioUnitario * d.cantidad;
     final montoDesc = bruto * (p / 100);
@@ -5008,7 +5434,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
     );
   }
 
-  List<Widget> _lineasPanelTicket() {
+  List<Widget> _lineasPanelTicket({bool compact = true}) {
     final ticket = _ticketSeleccionado;
     if (ticket == null) return const <Widget>[];
     final lines = _ticketEsDirectoCaja && _lineasDirectoCaja.isNotEmpty
@@ -5027,12 +5453,25 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                 : base * tasaComoFraccion(d.tasaImpuesto);
             final totalLin = base + itbis;
             return Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(10),
+              margin: compact
+                  ? const EdgeInsets.only(bottom: 8)
+                  : const EdgeInsets.only(bottom: 10),
+              padding: compact
+                  ? const EdgeInsets.all(10)
+                  : const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(10),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
+                boxShadow: compact
+                    ? null
+                    : const [
+                        BoxShadow(
+                          color: Color(0x0D0F172A),
+                          blurRadius: 6,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -5042,10 +5481,10 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                       Expanded(
                         child: Text(
                           d.nombreProducto ?? 'Item',
-                          style: const TextStyle(
-                            fontSize: 13,
+                          style: TextStyle(
+                            fontSize: compact ? 13 : 17,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: const Color(0xFF0F172A),
                           ),
                         ),
                       ),
@@ -5068,11 +5507,15 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${formatRd(d.precioUnitario)} c/u'
-                    '${d.descuentoPorcentaje > 0 ? ' · Desc. ${d.descuentoPorcentaje.toStringAsFixed(0)}%' : ''}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF64748B),
+                    '${formatRd(d.cantidad > 0 ? base / d.cantidad : d.precioUnitario)} c/u'
+                    '${d.ofertaNombre != null && d.ofertaId != -1
+                        ? ' · ${d.ofertaNombre}'
+                        : d.descuentoPorcentaje > 0
+                        ? ' · Desc. ${d.descuentoPorcentaje.toStringAsFixed(0)}%'
+                        : ''}',
+                    style: TextStyle(
+                      fontSize: compact ? 11 : 13,
+                      color: const Color(0xFF64748B),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -5088,10 +5531,10 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           child: Text(
                             '${d.cantidad}',
-                            style: const TextStyle(
-                              fontSize: 16,
+                            style: TextStyle(
+                              fontSize: compact ? 16 : 20,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF0F172A),
+                              color: const Color(0xFF0F172A),
                             ),
                           ),
                         ),
@@ -5100,51 +5543,71 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                           () => _cambiarCantidadLineaCaja(i, 1),
                         ),
                         const SizedBox(width: 8),
-                        // Descuento %
-                        SizedBox(
-                          width: 72,
-                          child: TextFormField(
-                            key: ValueKey('desc-$i-${d.descuentoPorcentaje}'),
-                            initialValue: d.descuentoPorcentaje > 0
-                                ? d.descuentoPorcentaje.toStringAsFixed(0)
-                                : '',
-                            keyboardType: TextInputType.number,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              labelText: 'Desc %',
-                              labelStyle: const TextStyle(fontSize: 10),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 8,
+                        if (!d.tieneOferta)
+                          SizedBox(
+                            width: 72,
+                            child: TextFormField(
+                              key: ValueKey('desc-$i-${d.descuentoPorcentaje}'),
+                              initialValue: d.descuentoPorcentaje > 0
+                                  ? d.descuentoPorcentaje.toStringAsFixed(0)
+                                  : '',
+                              keyboardType: TextInputType.number,
+                              style: TextStyle(
+                                fontSize: compact ? 12 : 15,
+                                fontWeight: FontWeight.w700,
                               ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: const Color(0xFFF8FAFC),
+                                isDense: true,
+                                labelText: 'Desc %',
+                                labelStyle: TextStyle(
+                                  fontSize: compact ? 10 : 12,
+                                  color: const Color(0xFF64748B),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 8,
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFCBD5E1),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFF2563EB),
+                                    width: 1.5,
+                                  ),
+                                ),
+                                border: const OutlineInputBorder(
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(10),
+                                  ),
+                                ),
                               ),
+                              onFieldSubmitted: (v) {
+                                final pct =
+                                    double.tryParse(
+                                      v.trim().replaceAll(',', '.'),
+                                    ) ??
+                                    0;
+                                _aplicarDescuentoLineaCaja(i, pct);
+                              },
+                              onChanged: (v) {
+                                // solo aplica al perder foco / submit
+                              },
                             ),
-                            onFieldSubmitted: (v) {
-                              final pct =
-                                  double.tryParse(
-                                    v.trim().replaceAll(',', '.'),
-                                  ) ??
-                                  0;
-                              _aplicarDescuentoLineaCaja(i, pct);
-                            },
-                            onChanged: (v) {
-                              // solo aplica al perder foco / submit
-                            },
                           ),
-                        ),
                         const Spacer(),
                       ] else
                         Expanded(
                           child: Text(
                             '${d.cantidad}x',
-                            style: const TextStyle(
-                              fontSize: 12,
+                            style: TextStyle(
+                              fontSize: compact ? 12 : 15,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -5155,18 +5618,18 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                           if (!simple)
                             Text(
                               '${FiscalUiLabels.impuesto} ${formatRd(itbis)}',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: Color(0xFF64748B),
+                              style: TextStyle(
+                                fontSize: compact ? 10 : 12,
+                                color: const Color(0xFF64748B),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                           Text(
                             formatRd(totalLin),
-                            style: const TextStyle(
-                              fontSize: 14,
+                            style: TextStyle(
+                              fontSize: compact ? 14 : 19,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF0F172A),
+                              color: const Color(0xFF1D4ED8),
                             ),
                           ),
                         ],
@@ -5183,21 +5646,26 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
 
   Widget _qtyBtn(IconData icon, VoidCallback onTap) {
     return Material(
-      color: const Color(0xFFE2E8F0),
-      borderRadius: BorderRadius.circular(8),
+      color: const Color(0xFFEFF6FF),
+      borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         child: SizedBox(
           width: 36,
           height: 36,
-          child: Icon(icon, size: 18, color: const Color(0xFF0F172A)),
+          child: Icon(icon, size: 18, color: const Color(0xFF2563EB)),
         ),
       ),
     );
   }
 
-  Widget _posTotRow(String k, String v, {bool bold = false}) {
+  Widget _posTotRow(
+    String k,
+    String v, {
+    bool bold = false,
+    bool compact = true,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -5205,7 +5673,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
           Text(
             k,
             style: TextStyle(
-              fontSize: bold ? 13 : 12,
+              fontSize: bold ? (compact ? 13 : 15) : (compact ? 12 : 13),
               fontWeight: bold ? FontWeight.w900 : FontWeight.w600,
               color: const Color(0xFF0F172A),
             ),
@@ -5214,7 +5682,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
           Text(
             v,
             style: TextStyle(
-              fontSize: bold ? 16 : 13,
+              fontSize: bold ? (compact ? 16 : 18) : (compact ? 13 : 14),
 
               color: bold ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
               fontWeight: FontWeight.w700,

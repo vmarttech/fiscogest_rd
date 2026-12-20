@@ -36,6 +36,16 @@ import 'package:fiscogest_rd/features/ventas/presentation/services/recibo_digita
 import 'package:fiscogest_rd/core/i18n/servicio_idioma.dart';
 import 'package:fiscogest_rd/core/fiscal/fiscal_ui_labels.dart';
 
+String normalizarFormaPagoCaja(String forma) {
+  final v = forma.trim().toLowerCase().replaceAll('í', 'i');
+  if (v.contains('efectivo')) return 'Efectivo';
+  if (v.contains('tarjeta') || v.contains('card')) return 'Tarjeta';
+  if (v.contains('transfer')) return 'Transferencia';
+  if (v.contains('cred')) return 'Credito';
+  if (v.contains('contado')) return 'Contado';
+  return forma.trim();
+}
+
 class NuevaVentaBorradorPage extends ConsumerStatefulWidget {
   const NuevaVentaBorradorPage({super.key});
   static const String routeName = '/ventas/cotizaciones/nueva';
@@ -208,6 +218,9 @@ class _NuevaVentaBorradorPageState
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(ventaBorradorProvider.notifier).establecerConsumidorFinal();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(ventaBorradorProvider.notifier).cargarPromociones();
     });
 
     // Scanner USB: añade producto aunque el buscador no tenga foco
@@ -384,6 +397,12 @@ class _NuevaVentaBorradorPageState
         subtotal: sub,
         nombreProducto: m['productoNombre'] as String?,
         subtotalLinea: sub,
+        ofertaId: (m['ofertaId'] as num?)?.toInt(),
+        ofertaNombre: m['ofertaNombre'] as String?,
+        precioOriginal: (m['precioOriginal'] as num?)?.toDouble(),
+        descuentoPorcentaje:
+            (m['descuentoPorcentaje'] as num?)?.toDouble() ?? 0,
+        montoDescuento: (m['montoDescuento'] as num?)?.toDouble() ?? 0,
       );
     }).toList();
     return RegistrarVentaState(
@@ -625,15 +644,15 @@ class _NuevaVentaBorradorPageState
           if (sesionCaja != null && sesionCaja.estaAbierta) {
             final nFactura = venta.numeroFactura ?? venta.numeroCotizacion;
             await cajaRepo.registrarMovimiento(
-              referencia: nFactura,
+              referencia: 'VENTA-${venta.id ?? ventaId}|$nFactura',
               monto: montoTotal,
               tipo: 'ingreso',
               descripcion: 'Cobro venta $nFactura (modo simple)',
-              formaPago: formaPago,
+              formaPago: normalizarFormaPagoCaja(formaPago),
             );
           } else if (!esMovil &&
               cfgCaja?.cajaExigirSesion == true &&
-              cfgCaja?.modoSimplificado != true) {
+              cfgCaja?.modoSimplificadoActivo != true) {
             throw Exception(
               'La caja está cerrada. Abra un turno antes de cobrar.',
             );
@@ -974,12 +993,16 @@ class _NuevaVentaBorradorPageState
               children: [
                 Icon(icon, size: 16, color: const Color(0xFF64748B)),
                 const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF475569),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF475569),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -1039,49 +1062,69 @@ class _NuevaVentaBorradorPageState
             context.push('/ventas/simulador-credito');
           }),
           const Spacer(),
-          TextButton(
-            onPressed: () {
-              showDialog<void>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: Text(ServicioIdioma.t(ctx, 'Atajos de teclado')),
-                  content: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(ServicioIdioma.t(ctx, 'F3  Descuento general')),
-                      Text(ServicioIdioma.t(ctx, 'F4  Stock')),
-                      Text(ServicioIdioma.t(ctx, 'F5 / F10  Cotización')),
-                      Text(ServicioIdioma.t(ctx, 'F7  Historial cotizaciones')),
-                      Text(ServicioIdioma.t(ctx, 'F8  Historial ventas')),
-                      Text(ServicioIdioma.t(ctx, 'F9  Crédito')),
-                      Text(ServicioIdioma.t(ctx, 'F11 Finalizar')),
+          Flexible(
+            child: TextButton(
+              onPressed: () {
+                showDialog<void>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(ServicioIdioma.t(ctx, 'Atajos de teclado')),
+                    content: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(ServicioIdioma.t(ctx, 'F3  Descuento general')),
+                        Text(ServicioIdioma.t(ctx, 'F4  Stock')),
+                        Text(ServicioIdioma.t(ctx, 'F5 / F10  Cotización')),
+                        Text(
+                          ServicioIdioma.t(ctx, 'F7  Historial cotizaciones'),
+                        ),
+                        Text(ServicioIdioma.t(ctx, 'F8  Historial ventas')),
+                        Text(ServicioIdioma.t(ctx, 'F9  Crédito')),
+                        Text(ServicioIdioma.t(ctx, 'F11 Finalizar')),
+                      ],
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: Text(ServicioIdioma.t(ctx, 'Cerrar')),
+                      ),
                     ],
                   ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: Text(ServicioIdioma.t(ctx, 'Cerrar')),
-                    ),
-                  ],
+                );
+              },
+              child: Builder(
+                builder: (context) => Text(
+                  ServicioIdioma.t(context, 'Atajos de teclado'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF64748B),
+                  ),
                 ),
-              );
-            },
-            child: Builder(
-              builder: (context) => Text(
-                ServicioIdioma.t(context, 'Atajos de teclado'),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
               ),
             ),
           ),
           const SizedBox(width: 8),
-          Builder(
-            builder: (context) => Text(
-              ServicioIdioma.t(
-                context,
-                'F9 Crédito · F10 Cotización · F11 Finalizar',
-              ),
-              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+          Flexible(
+            child: Builder(
+              builder: (context) {
+                final ancho = MediaQuery.sizeOf(context).width;
+                if (ancho < 1080) return const SizedBox.shrink();
+                return Text(
+                  ServicioIdioma.t(
+                    context,
+                    'F9 Crédito · F10 Cotización · F11 Finalizar',
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF94A3B8),
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -1137,8 +1180,9 @@ class _NuevaVentaBorradorPageState
     final esTemaOscuro = theme.brightness == Brightness.dark;
     final simp = ref.watch(modoColmadoProvider);
     final carritoVacio = estado.detalles.isEmpty;
-    final showSub = carritoVacio ? 0.0 : estado.subtotal;
-    final showDesc = carritoVacio ? 0.0 : estado.montoDescuento;
+    final descLinea = _descuentosLinea(estado);
+    final showSub = carritoVacio ? 0.0 : estado.subtotal + descLinea;
+    final showDesc = carritoVacio ? 0.0 : descLinea + estado.montoDescuento;
     final showItbis = carritoVacio ? 0.0 : estado.itbis;
     final showTotal = carritoVacio ? 0.0 : estado.montoTotal;
     final nombreCliente = (estado.clienteNombre ?? '').trim().isEmpty
@@ -1150,53 +1194,65 @@ class _NuevaVentaBorradorPageState
     final tipoVenta = _esCredito ? 'Crédito' : 'Venta normal';
     final disabled = !puedeGenerar || _guardando;
 
-    Widget configRow({
+    Widget configChip({
       required IconData icon,
       required String label,
       required String value,
       VoidCallback? onTap,
       Color? accent,
     }) {
-      final canTap = onTap != null;
       final colorAcento = accent ?? colors.onSurface;
+      final canTap = onTap != null;
       return Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 250),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: colorAcento.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: colorAcento.withValues(alpha: 0.12)),
+            ),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: colorAcento.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(icon, size: 18, color: colorAcento),
+                  child: Icon(icon, size: 15, color: colorAcento),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
+                const SizedBox(width: 8),
+                Flexible(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 10,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: 0.3,
+                          letterSpacing: 0.25,
                           color: colorAcento.withValues(alpha: 0.75),
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Text(
                         value,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w800,
                           color: colorAcento,
                         ),
@@ -1204,12 +1260,14 @@ class _NuevaVentaBorradorPageState
                     ],
                   ),
                 ),
-                if (canTap)
+                if (canTap) ...[
+                  const SizedBox(width: 6),
                   Icon(
                     Icons.chevron_right,
-                    size: 20,
+                    size: 15,
                     color: colorAcento.withValues(alpha: 0.45),
                   ),
+                ],
               ],
             ),
           ),
@@ -1304,17 +1362,13 @@ class _NuevaVentaBorradorPageState
                     'Agrega productos para comenzar una nueva operación.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 18,
                       color: colors.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: PanelProductos(alAgregar: _agregarProductoACotizacion),
           ),
         ],
       );
@@ -1329,7 +1383,7 @@ class _NuevaVentaBorradorPageState
                 Text(
                   'Carrito de compra',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: colors.onSurface,
                   ),
@@ -1338,7 +1392,7 @@ class _NuevaVentaBorradorPageState
                 Text(
                   '${estado.detalles.length} ítem(s)',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: colors.onSurfaceVariant,
                   ),
@@ -1380,25 +1434,47 @@ class _NuevaVentaBorradorPageState
                     (item['montoDescuento'] as num?)?.toDouble() ?? 0.0;
                 final tieneDesc = descP > 0 || descM > 0;
                 return ListTile(
-                  dense: true,
+                  dense: false,
                   title: Text(
                     nombre,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                      fontSize: 18,
                       color: colors.onSurface,
                     ),
                   ),
-                  subtitle: Text(
-                    simp
-                        ? '$cantLabel × ${formatRd(precio)}${tieneDesc ? ' · desc.' : ''}'
-                        : '$cantLabel × ${formatRd(precio)} · ${FiscalUiLabels.impuesto} ${formatRd(itbisLinea)}${tieneDesc ? ' · desc.' : ''}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: colors.onSurfaceVariant,
-                    ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        simp
+                            ? 'Cant. $cantLabel × ${formatRd(precio)}'
+                            : 'Cant. $cantLabel × ${formatRd(precio)} · '
+                                  '${FiscalUiLabels.impuesto} ${formatRd(itbisLinea)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      if (tieneDesc)
+                        Text(
+                          descP > 0
+                              ? 'Oferta ${descP.toStringAsFixed(1)}% · −${formatRd(descM)}'
+                              : 'Oferta · −${formatRd(descM)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF16A34A),
+                          ),
+                        ),
+                    ],
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1406,6 +1482,12 @@ class _NuevaVentaBorradorPageState
                       if (productoId != null) ...[
                         IconButton(
                           tooltip: 'Menos',
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 30,
+                            minHeight: 30,
+                          ),
                           icon: Icon(
                             Icons.remove,
                             size: 16,
@@ -1425,6 +1507,12 @@ class _NuevaVentaBorradorPageState
                         ),
                         IconButton(
                           tooltip: 'Más',
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 30,
+                            minHeight: 30,
+                          ),
                           icon: Icon(
                             Icons.add,
                             size: 16,
@@ -1438,6 +1526,12 @@ class _NuevaVentaBorradorPageState
                         ),
                         IconButton(
                           tooltip: 'Descuento línea',
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 30,
+                            minHeight: 30,
+                          ),
                           icon: Icon(
                             Icons.percent,
                             size: 16,
@@ -1453,17 +1547,28 @@ class _NuevaVentaBorradorPageState
                           ),
                         ),
                       ],
-                      Text(
-                        formatRd(sub + (simp ? 0 : itbisLinea)),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                          color: colors.onSurface,
+                      Flexible(
+                        child: Text(
+                          formatRd(sub + (simp ? 0 : itbisLinea)),
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                            color: colors.onSurface,
+                          ),
                         ),
                       ),
                       if (productoId != null)
                         IconButton(
                           tooltip: 'Quitar',
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 30,
+                            minHeight: 30,
+                          ),
                           icon: Icon(
                             Icons.delete_outline,
                             size: 18,
@@ -1481,10 +1586,6 @@ class _NuevaVentaBorradorPageState
               },
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: PanelProductos(alAgregar: _agregarProductoACotizacion),
-          ),
         ],
       );
     }
@@ -1498,324 +1599,310 @@ class _NuevaVentaBorradorPageState
         ),
         color: esTemaOscuro ? colors.surface : const Color(0xFFF4F6F9),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ═══ CONFIG DRAWER (w-72 ≈ 288) ═══
-          SizedBox(
-            width: 288,
-            child: Container(
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            decoration: BoxDecoration(
               color: colors.surface.withValues(
                 alpha: esTemaOscuro ? 0.96 : 0.72,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(color: colors.outlineVariant),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.tune,
-                          size: 16,
-                          color: colors.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Configuración de operación',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: colors.onSurface,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+              border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+            ),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                configChip(
+                  icon: Icons.person_outline,
+                  label: 'Cliente',
+                  value: nombreCliente,
+                  onTap: _seleccionarCliente,
+                ),
+                configChip(
+                  icon: Icons.badge_outlined,
+                  label: 'Vendedor',
+                  value: _etiquetaVendedorSesion(ref.watch(sesionProvider)),
+                  accent: colors.primary,
+                ),
+                configChip(
+                  icon: Icons.location_on_outlined,
+                  label: 'Dirección',
+                  value: direccion,
+                  onTap: () {},
+                ),
+                configChip(
+                  icon: Icons.sell_outlined,
+                  label: 'Tipo de venta',
+                  value: tipoVenta,
+                  onTap: () {
+                    setState(() {
+                      _esCredito = !_esCredito;
+                    });
+                  },
+                ),
+                configChip(
+                  icon: Icons.request_quote_outlined,
+                  label: 'Historial cotizaciones',
+                  value: 'F7 · Ver listado',
+                  accent: Theme.of(context).colorScheme.primary,
+                  onTap: () => context.push('/ventas/cotizaciones/historial'),
+                ),
+                configChip(
+                  icon: Icons.receipt_long_outlined,
+                  label: 'Historial ventas',
+                  value: 'F8 · Ver listado',
+                  accent: colors.secondary,
+                  onTap: () => context.push('/ventas/historial'),
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 430),
+                  child: PanelProductos(
+                    alAgregar: _agregarProductoACotizacion,
+                    compact: true,
                   ),
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      children: [
-                        configRow(
-                          icon: Icons.person_outline,
-                          label: 'Cliente',
-                          value: nombreCliente,
-                          onTap: _seleccionarCliente,
-                        ),
-                        // Vendedor = solo quien tiene la sesión abierta
-                        configRow(
-                          icon: Icons.badge_outlined,
-                          label: 'Vendedor',
-                          value: _etiquetaVendedorSesion(
-                            ref.watch(sesionProvider),
-                          ),
-                          onTap: null,
-                          accent: colors.primary,
-                        ),
-                        configRow(
-                          icon: Icons.location_on_outlined,
-                          label: 'Dirección',
-                          value: direccion,
-                          onTap: () {},
-                        ),
-                        configRow(
-                          icon: Icons.sell_outlined,
-                          label: 'Tipo de venta',
-                          value: tipoVenta,
-                          onTap: () {
-                            setState(() {
-                              _esCredito = !_esCredito;
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                          child: Text(
-                            'CONSULTAS',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.6,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        configRow(
-                          icon: Icons.request_quote_outlined,
-                          label: 'Historial cotizaciones',
-                          value: 'F7 · Ver listado',
-                          accent: Theme.of(context).colorScheme.primary,
-                          onTap: () =>
-                              context.push('/ventas/cotizaciones/historial'),
-                        ),
-                        configRow(
-                          icon: Icons.receipt_long_outlined,
-                          label: 'Historial ventas',
-                          value: 'F8 · Ver listado',
-                          accent: colors.secondary,
-                          onTap: () => context.push('/ventas/historial'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          VerticalDivider(width: 1, color: colors.outlineVariant),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ═══ CENTRO: CARRITO ═══
+                Expanded(child: cartBody),
 
-          // ═══ CENTRO: CARRITO ═══
-          Expanded(child: cartBody),
+                VerticalDivider(width: 1, color: colors.outlineVariant),
 
-          VerticalDivider(width: 1, color: colors.outlineVariant),
-
-          // ═══ CIERRE (w-80 ≈ 320) ═══
-          SizedBox(
-            width: 320,
-            child: Container(
-              color: colors.surface.withValues(
-                alpha: esTemaOscuro ? 0.96 : 0.72,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(color: colors.outlineVariant),
-                      ),
+                // ═══ CIERRE (w-80 ≈ 320) ═══
+                SizedBox(
+                  width: 320,
+                  child: Container(
+                    color: colors.surface.withValues(
+                      alpha: esTemaOscuro ? 0.96 : 0.72,
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Icon(
-                          Icons.shopping_cart_outlined,
-                          size: 16,
-                          color: colors.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Cierre de operación',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            color: colors.onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _htmlTotRow('Subtotal', formatRd(showSub)),
-                          const SizedBox(height: 12),
-                          _htmlTotRow(
-                            'Descuento',
-                            showDesc > 0
-                                ? '- ${formatRd(showDesc)}'
-                                : formatRd(0),
-                          ),
-                          if (!simp) ...[
-                            const SizedBox(height: 12),
-                            _htmlTotRow(
-                              FiscalUiLabels.impuestoPct('18'),
-                              formatRd(showItbis),
+                        Container(
+                          height: 48,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(color: colors.outlineVariant),
                             ),
-                          ],
-                          const SizedBox(height: 12),
-                          Divider(height: 1, color: colors.outlineVariant),
-                          const SizedBox(height: 12),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
+                          ),
+                          child: Row(
                             children: [
+                              Icon(
+                                Icons.shopping_cart_outlined,
+                                size: 16,
+                                color: colors.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 8),
                               Text(
-                                'TOTAL',
+                                'Cierre de operación',
                                 style: TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                              const Spacer(),
-                              Text(
-                                formatRd(showTotal),
-                                style: TextStyle(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.w800,
-                                  color: colors.primary,
+                                  fontWeight: FontWeight.w900,
+                                  color: colors.onSurface,
                                 ),
                               ),
                             ],
                           ),
-                          const Spacer(),
-                          // Contado (primario sky)
-                          SizedBox(
-                            height: 44,
-                            child: ElevatedButton.icon(
-                              onPressed: disabled
-                                  ? null
-                                  : () {
-                                      setState(() {
-                                        _esCredito = false;
-                                      });
-                                      if (simp ||
-                                          (!_esCredito &&
-                                              (defaultTargetPlatform ==
-                                                      TargetPlatform.android ||
-                                                  defaultTargetPlatform ==
-                                                      TargetPlatform.iOS))) {
-                                        _onGenerarVentaSimplificada();
-                                      } else {
-                                        _guardarCotizacion(esCredito: false);
-                                      }
-                                    },
-                              icon: const Icon(Icons.credit_card, size: 18),
-                              label: Builder(
-                                builder: (context) => Text(
-                                  ServicioIdioma.t(context, 'Contado'),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 14,
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _htmlTotRow('Subtotal', formatRd(showSub)),
+                                const SizedBox(height: 12),
+                                _htmlTotRow(
+                                  'Descuento',
+                                  showDesc > 0
+                                      ? '- ${formatRd(showDesc)}'
+                                      : formatRd(0),
+                                ),
+                                if (!simp) ...[
+                                  const SizedBox(height: 12),
+                                  _htmlTotRow(
+                                    FiscalUiLabels.impuestoPct('18'),
+                                    formatRd(showItbis),
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                Divider(
+                                  height: 1,
+                                  color: colors.outlineVariant,
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Text(
+                                      'TOTAL',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Text(
+                                      formatRd(showTotal),
+                                      style: TextStyle(
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w800,
+                                        color: colors.primary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const Spacer(),
+                                // Contado (primario sky)
+                                SizedBox(
+                                  height: 44,
+                                  child: ElevatedButton.icon(
+                                    onPressed: disabled
+                                        ? null
+                                        : () {
+                                            setState(() {
+                                              _esCredito = false;
+                                            });
+                                            if (simp ||
+                                                (!_esCredito &&
+                                                    (defaultTargetPlatform ==
+                                                            TargetPlatform
+                                                                .android ||
+                                                        defaultTargetPlatform ==
+                                                            TargetPlatform
+                                                                .iOS))) {
+                                              _onGenerarVentaSimplificada();
+                                            } else {
+                                              _guardarCotizacion(
+                                                esCredito: false,
+                                              );
+                                            }
+                                          },
+                                    icon: const Icon(
+                                      Icons.credit_card,
+                                      size: 18,
+                                    ),
+                                    label: Builder(
+                                      builder: (context) => Text(
+                                        ServicioIdioma.t(context, 'Contado'),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: colors.primary,
+                                      foregroundColor: colors.onPrimary,
+                                      disabledBackgroundColor:
+                                          colors.surfaceContainerHighest,
+                                      elevation: 0,
+                                      shadowColor: colors.primary.withValues(
+                                        alpha: 0.22,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(9),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: colors.primary,
-                                foregroundColor: colors.onPrimary,
-                                disabledBackgroundColor:
-                                    colors.surfaceContainerHighest,
-                                elevation: 0,
-                                shadowColor: colors.primary.withValues(
-                                  alpha: 0.22,
+                                if (!simp) ...[
+                                  const SizedBox(height: 10),
+                                  outlineAction(
+                                    icon: Icons.credit_card,
+                                    label: 'Crédito',
+                                    shortcut: 'F9',
+                                    color: colors.secondary,
+                                    foregroundColor: colors.onSecondary,
+                                    onPressed: disabled
+                                        ? null
+                                        : () {
+                                            setState(() {
+                                              _esCredito = true;
+                                            });
+                                            _guardarCotizacion(esCredito: true);
+                                          },
+                                  ),
+                                  const SizedBox(height: 10),
+                                  outlineAction(
+                                    icon: Icons.description_outlined,
+                                    label: 'Crear Cotización',
+                                    shortcut: 'F10',
+                                    color: colors.tertiary,
+                                    foregroundColor: colors.onTertiary,
+                                    onPressed: disabled
+                                        ? null
+                                        : () {
+                                            setState(() {
+                                              _esCredito = false;
+                                            });
+                                            _guardarCotizacion(
+                                              esCredito: false,
+                                            );
+                                          },
+                                  ),
+                                ],
+                                const SizedBox(height: 10),
+                                outlineAction(
+                                  icon: Icons.check,
+                                  label: 'Finalizar operación',
+                                  shortcut: 'F11',
+                                  color: colors.inverseSurface,
+                                  foregroundColor: colors.onInverseSurface,
+                                  onPressed: disabled
+                                      ? null
+                                      : () {
+                                          if (simp ||
+                                              (!_esCredito &&
+                                                  (defaultTargetPlatform ==
+                                                          TargetPlatform
+                                                              .android ||
+                                                      defaultTargetPlatform ==
+                                                          TargetPlatform
+                                                              .iOS))) {
+                                            _onGenerarVentaSimplificada();
+                                          } else {
+                                            _guardarCotizacion(
+                                              esCredito: _esCredito,
+                                            );
+                                          }
+                                        },
                                 ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(9),
-                                ),
-                              ),
+                              ],
                             ),
                           ),
-                          if (!simp) ...[
-                            const SizedBox(height: 10),
-                            outlineAction(
-                              icon: Icons.credit_card,
-                              label: 'Crédito',
-                              shortcut: 'F9',
-                              color: colors.secondary,
-                              foregroundColor: colors.onSecondary,
-                              onPressed: disabled
-                                  ? null
-                                  : () {
-                                      setState(() {
-                                        _esCredito = true;
-                                      });
-                                      _guardarCotizacion(esCredito: true);
-                                    },
-                            ),
-                            const SizedBox(height: 10),
-                            outlineAction(
-                              icon: Icons.description_outlined,
-                              label: 'Crear Cotización',
-                              shortcut: 'F10',
-                              color: colors.tertiary,
-                              foregroundColor: colors.onTertiary,
-                              onPressed: disabled
-                                  ? null
-                                  : () {
-                                      setState(() {
-                                        _esCredito = false;
-                                      });
-                                      _guardarCotizacion(esCredito: false);
-                                    },
-                            ),
-                          ],
-                          const SizedBox(height: 10),
-                          outlineAction(
-                            icon: Icons.check,
-                            label: 'Finalizar operación',
-                            shortcut: 'F11',
-                            color: colors.inverseSurface,
-                            foregroundColor: colors.onInverseSurface,
-                            onPressed: disabled
-                                ? null
-                                : () {
-                                    if (simp ||
-                                        (!_esCredito &&
-                                            (defaultTargetPlatform ==
-                                                    TargetPlatform.android ||
-                                                defaultTargetPlatform ==
-                                                    TargetPlatform.iOS))) {
-                                      _onGenerarVentaSimplificada();
-                                    } else {
-                                      _guardarCotizacion(esCredito: _esCredito);
-                                    }
-                                  },
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  double _descuentosLinea(VentaBorradorState estado) {
+    double total = 0.0;
+    for (final item in estado.detalles) {
+      total += (item['montoDescuento'] as num?)?.toDouble() ?? 0.0;
+    }
+    return total;
   }
 
   Widget _htmlTotRow(String k, String v) {
@@ -2358,7 +2445,7 @@ class _NuevaVentaBorradorPageState
               'Carrito vacío',
               style: AppTypography.bodyMedium.copyWith(
                 fontWeight: FontWeight.w600,
-                fontSize: esPantallaPequena ? 14 : 15,
+                fontSize: esPantallaPequena ? 13.0 : 15.0,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -2375,8 +2462,8 @@ class _NuevaVentaBorradorPageState
       );
     }
 
-    final tamanoCuerpo = esPantallaPequena ? 13.0 : 14.0;
-    final tamanoEtiqueta = esPantallaPequena ? 11.0 : 12.0;
+    final tamanoCuerpo = esPantallaPequena ? 14.0 : 15.5;
+    final tamanoEtiqueta = esPantallaPequena ? 12.0 : 13.5;
 
     return Container(
       width: double.infinity,
@@ -2451,6 +2538,8 @@ class _NuevaVentaBorradorPageState
             final cantLabel = cantidad % 1 == 0
                 ? cantidad.toInt().toString()
                 : cantidad.toStringAsFixed(2);
+            final codigo = (item['productoCodigo'] as String?)?.trim() ?? '';
+            final ofertaNombre = (item['ofertaNombre'] as String?)?.trim();
             return Column(
               children: [
                 Padding(
@@ -2478,9 +2567,25 @@ class _NuevaVentaBorradorPageState
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
+                                if (codigo.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    codigo,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.labelSmall.copyWith(
+                                      fontSize: esPantallaPequena ? 11.5 : 12.5,
+                                      color: AppColors.textSecondary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 2),
                                 Text(
                                   '$cantLabel  ×  ${formatRd(precioUnitario)}',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.ellipsis,
                                   style: AppTypography.bodySmall.copyWith(
                                     fontSize: tamanoEtiqueta,
                                     color: AppColors.textSecondary,
@@ -2491,11 +2596,19 @@ class _NuevaVentaBorradorPageState
                                     padding: const EdgeInsets.only(top: 2),
                                     child: Text(
                                       descPct > 0
-                                          ? 'Desc. línea: ${descPct.toStringAsFixed(1)}%'
-                                          : 'Desc. línea: ${formatRd(descMonto)}',
+                                          ? '${ofertaNombre ?? 'Oferta'} · '
+                                                '${descPct.toStringAsFixed(1)}% · '
+                                                '−${formatRd(descMonto)}'
+                                          : '${ofertaNombre ?? 'Descuento'} · '
+                                                '−${formatRd(descMonto)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: AppTypography.labelSmall.copyWith(
+                                        fontSize: esPantallaPequena
+                                            ? 12.0
+                                            : 13.0,
                                         color: AppColors.success,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
@@ -2503,12 +2616,18 @@ class _NuevaVentaBorradorPageState
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            formatRd(subtotal),
-                            style: AppTypography.bodyMedium.copyWith(
-                              fontWeight: FontWeight.w600,
-                              fontSize: tamanoCuerpo,
-                              color: AppColors.textPrimary,
+                          Flexible(
+                            child: Text(
+                              formatRd(subtotal),
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.right,
+                              style: AppTypography.bodyMedium.copyWith(
+                                fontWeight: FontWeight.w700,
+                                fontSize: tamanoCuerpo,
+                                color: AppColors.textPrimary,
+                              ),
                             ),
                           ),
                         ],
@@ -2538,6 +2657,7 @@ class _NuevaVentaBorradorPageState
                               child: Text(
                                 cantLabel,
                                 style: AppTypography.bodyMedium.copyWith(
+                                  fontSize: esPantallaPequena ? 16.0 : 17.0,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -2609,7 +2729,8 @@ class _NuevaVentaBorradorPageState
     VentaBorradorState estado,
     bool esPantallaPequena,
   ) {
-    final tamanoCuerpo = esPantallaPequena ? 13.0 : 14.0;
+    final tamanoCuerpo = esPantallaPequena ? 14.0 : 15.0;
+    final descLinea = _descuentosLinea(estado);
 
     return Container(
       width: double.infinity,
@@ -2644,14 +2765,18 @@ class _NuevaVentaBorradorPageState
                 'Resumen de la operación',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: esPantallaPequena ? 13.5 : 14.5,
+                  fontSize: esPantallaPequena ? 22.0 : 25.0,
                   color: const Color(0xFF0F172A),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          _filaResumen('Subtotal', formatRd(estado.subtotal), tamanoCuerpo),
+          _filaResumen(
+            'Subtotal',
+            formatRd(estado.subtotal + descLinea),
+            tamanoCuerpo,
+          ),
           if (!(ref.watch(modoColmadoProvider)))
             _filaResumen(
               etiquetaItbisLineas(
@@ -2718,7 +2843,7 @@ class _NuevaVentaBorradorPageState
                 formatRd(estado.montoTotal),
                 style: TextStyle(
                   fontWeight: FontWeight.w900,
-                  fontSize: esPantallaPequena ? 20.0 : 24.0,
+                  fontSize: esPantallaPequena ? 21.0 : 25.0,
                   color: Theme.of(context).colorScheme.primary,
                   letterSpacing: -0.4,
                 ),
@@ -2886,9 +3011,7 @@ class _NuevaVentaBorradorPageState
     final esPlataformaMovil =
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
-    final flujoDirecto =
-        simplificado ||
-        (!_esCredito && (esPantallaPequena || esPlataformaMovil));
+    final flujoDirecto = simplificado || (!_esCredito && esPlataformaMovil);
     final onTap = !puedeGenerar || _guardando || _checkoutAbierto
         ? null
         : flujoDirecto

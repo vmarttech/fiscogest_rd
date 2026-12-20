@@ -13,12 +13,16 @@ final facturasParaNcProvider = FutureProvider.autoDispose<List<Venta>>((
   ref,
 ) async {
   final repo = ref.watch(ventasRepositoryProvider);
-  final list = await repo.listarCotizaciones();
+  final list = await repo.listarVentas();
+  final notas = await ref.watch(notasCreditoDaoProvider).listar();
+  final facturasConNota = notas.map((n) => n.ventaIdOrigen).toSet();
+
   return list.where((v) {
     final ncf = (v.numeroFactura ?? '').trim();
-    return ncf.isNotEmpty &&
-        !ncf.startsWith('B04') &&
-        (v.estadoDocumento == EstadoDocumento.facturado || ncf.isNotEmpty);
+    if (ncf.isEmpty || ncf.startsWith('B04')) return false;
+    if (v.estadoDocumento == EstadoDocumento.anulado) return false;
+    if (v.id != null && facturasConNota.contains(v.id)) return false;
+    return v.estadoDocumento == EstadoDocumento.facturado;
   }).toList();
 });
 
@@ -59,6 +63,7 @@ class _EmitirNcPageState extends ConsumerState<EmitirNcPage> {
 
       ref.invalidate(secuenciasNcfListProvider);
       ref.invalidate(notasCreditoListProvider);
+      ref.invalidate(facturasParaNcProvider);
       if (!mounted) return;
       await showDialog<void>(
         context: context,

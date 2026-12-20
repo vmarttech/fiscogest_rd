@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:fiscogest_rd/features/ventas/domain/entities/venta.dart';
+import 'package:fiscogest_rd/features/ventas/domain/enums/estado_documento.dart';
 import 'package:fiscogest_rd/features/configuracion/domain/entities/configuracion_entity.dart';
 import 'package:fiscogest_rd/features/ventas/domain/entities/detalle_venta.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
@@ -21,6 +22,16 @@ import 'package:fiscogest_rd/features/e_cf/domain/services/codigo_seguridad_ecf.
 /// Comprobante fiscal impreso (B01 crédito fiscal · B02 consumidor final).
 /// Estructura orientada a uso comercial en RD (DGII serie B).
 class ComprobantePdf {
+  /// Permite reimprimir ventas antiguas de la modalidad móvil sin NCF.
+  static bool _esComprobanteSimplificado(
+    Venta venta,
+    ConfiguracionEntity? empresa,
+  ) =>
+      empresa?.modoSimplificadoActivo == true ||
+      (empresa?.modoSimplificado == true &&
+          venta.estadoDocumento == EstadoDocumento.facturado &&
+          (venta.numeroFactura ?? '').trim().isEmpty);
+
   /// Formatos térmicos seleccionables desde Configuración global > Ticket.
   static const double _anchoTicket80 = 80 * PdfPageFormat.mm;
   static const double _anchoTicket58 = 58 * PdfPageFormat.mm;
@@ -153,7 +164,7 @@ class ComprobantePdf {
     AmbienteDgii? ambienteDgii,
   }) async {
     final ncf = (v.numeroFactura ?? '').trim();
-    final simple = empresa?.modoSimplificado == true;
+    final simple = _esComprobanteSimplificado(v, empresa);
     if (ncf.isEmpty && !simple) {
       throw StateError('Sin NCF: no se puede imprimir comprobante fiscal');
     }
@@ -198,7 +209,7 @@ class ComprobantePdf {
     AmbienteDgii? ambienteDgii,
   }) async {
     final ncf = (v.numeroFactura ?? '').trim();
-    final simple = empresa?.modoSimplificado == true;
+    final simple = _esComprobanteSimplificado(v, empresa);
     if (ncf.isEmpty && !simple) {
       throw StateError('Sin NCF: no se puede generar comprobante fiscal');
     }
@@ -261,7 +272,7 @@ class ComprobantePdf {
   }) async {
     _empresa = empresa;
     // Modo simplificado: no mostrar NCF ni desglose ITBIS aunque flags docs digan sí
-    if (empresa?.modoSimplificado == true) {
+    if (empresa?.modoSimplificadoActivo == true) {
       // los checks usan _empresa?.docMostrar* — se anulan abajo con helpers
     }
     emisorNombre = (empresa?.nombreComercial.isNotEmpty == true)
@@ -275,7 +286,7 @@ class ComprobantePdf {
     emisorEmail = empresa?.correo ?? '';
 
     final ncf = (v.numeroFactura ?? '').trim();
-    final simple = empresa?.modoSimplificado == true;
+    final simple = _esComprobanteSimplificado(v, empresa);
     final esB01 = !simple && ncf.startsWith('B01');
     final esB02 = !simple && ncf.startsWith('B02');
     final titulo = simple
@@ -412,7 +423,7 @@ class ComprobantePdf {
                   pw.SizedBox(height: 4),
                   pw.Text(tipoLabel, style: const pw.TextStyle(fontSize: 8)),
                   pw.SizedBox(height: 6),
-                  if ((_empresa?.modoSimplificado != true) &&
+                  if ((_empresa?.modoSimplificadoActivo != true) &&
                       (_empresa?.docMostrarNcf ?? true)) ...[
                     pw.Text(
                       'NCF',
@@ -655,7 +666,7 @@ class ComprobantePdf {
                 style: const pw.TextStyle(fontSize: 9),
               ),
               pw.SizedBox(height: 6),
-              if ((_empresa?.modoSimplificado != true) &&
+              if ((_empresa?.modoSimplificadoActivo != true) &&
                   (_empresa?.docMostrarItbisDesglose ?? true))
                 pw.Text(
                   '$etiq discriminado en esta factura.',
@@ -676,7 +687,7 @@ class ComprobantePdf {
           ),
           child: pw.Column(
             children: [
-              if ((_empresa?.modoSimplificado != true) &&
+              if ((_empresa?.modoSimplificadoActivo != true) &&
                   (_empresa?.docMostrarItbisDesglose ?? true)) ...[
                 _totalRow('Subtotal', _money(subtotal)),
                 if (montoDescuento > 0.001)
@@ -744,7 +755,7 @@ class ComprobantePdf {
   static pw.Widget _footer(pw.Context ctx, String ncf) {
     final pie = (_empresa?.docPiePagina ?? '').trim();
     final ncfTxt =
-        ((_empresa?.modoSimplificado != true) &&
+        ((_empresa?.modoSimplificadoActivo != true) &&
             (_empresa?.docMostrarNcf ?? true))
         ? 'NCF: $ncf · '
         : '';

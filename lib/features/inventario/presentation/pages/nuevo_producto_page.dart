@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
 import 'package:fiscogest_rd/core/ui/scanner/barcode_scanner_page.dart';
@@ -1481,7 +1482,7 @@ class _NuevoProductoPageState extends ConsumerState<NuevoProductoPage> {
                           if (!(ref
                                   .watch(configuracionControllerProvider)
                                   .valueOrNull
-                                  ?.modoSimplificado ==
+                                  ?.modoSimplificadoActivo ==
                               true))
                             imps.when(
                               data: (lista) {
@@ -1873,7 +1874,7 @@ class _CatalogoRapidoDialogState extends State<_CatalogoRapidoDialog> {
           children: [
             TextFormField(
               controller: _nombreCtrl,
-              autofocus: true,
+              autofocus: autofocusEntradaEscritorio,
               maxLength: 60,
               decoration: InputDecoration(
                 labelText: widget.etiqueta,

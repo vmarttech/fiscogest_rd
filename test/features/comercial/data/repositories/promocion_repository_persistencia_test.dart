@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/drift.dart' show Variable;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fiscogest_rd/core/database/app_database.dart';
+import 'package:fiscogest_rd/core/sync/supabase/negocio_local.dart';
 import 'package:fiscogest_rd/features/comercial/data/datasources/promocion_datasource.dart';
 import 'package:fiscogest_rd/features/comercial/data/repositories/promocion_repository_impl.dart';
 import 'package:fiscogest_rd/features/comercial/domain/entities/promocion.dart';
@@ -19,6 +21,11 @@ void main() {
   late PromocionRepositoryImpl repositorio;
 
   setUpAll(() async {
+    // Negocio simulado para que el datasource no lance MissingPluginException.
+    SharedPreferences.setMockInitialValues({
+      'supabase_negocio_id': NegocioLocal.idPrueba,
+    });
+
     directorioTemporal = await Directory.systemTemp.createTemp(
       'fiscogest_promociones_test_',
     );
@@ -103,8 +110,8 @@ void main() {
     final id = await db.customInsert(
       '''
       INSERT INTO promociones_comerciales (
-        nombre, descripcion, tipo, valor, activa
-      ) VALUES (?, ?, ?, ?, ?)
+        nombre, descripcion, tipo, valor, activa, negocio_id
+      ) VALUES (?, ?, ?, ?, ?, ?)
       ''',
       variables: [
         Variable.withString('Promoción antigua'),
@@ -112,6 +119,7 @@ void main() {
         Variable.withString('porcentaje'),
         Variable.withReal(10),
         Variable.withInt(1),
+        Variable.withString(NegocioLocal.idPrueba),
       ],
     );
 

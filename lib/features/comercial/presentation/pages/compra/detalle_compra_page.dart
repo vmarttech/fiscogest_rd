@@ -106,7 +106,7 @@ class _DetalleCompraPageState extends ConsumerState<DetalleCompraPage> {
         ref
             .watch(configuracionControllerProvider)
             .valueOrNull
-            ?.modoSimplificado ??
+            ?.modoSimplificadoActivo ??
         false;
 
     return AppScaffold(

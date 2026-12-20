@@ -602,23 +602,42 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         Row(
                           children: [
                             Expanded(
-                              child: CheckboxListTile(
-                                contentPadding: EdgeInsets.zero,
-                                dense: true,
-                                value: _rememberMe,
-                                onChanged: _cargando
-                                    ? null
-                                    : (v) => setState(
-                                        () => _rememberMe = v ?? false,
+                              child: Material(
+                                color: Colors.white.withValues(alpha: 0.06),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  side: BorderSide(
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                  ),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: CheckboxListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  dense: true,
+                                  value: _rememberMe,
+                                  onChanged: _cargando
+                                      ? null
+                                      : (v) => setState(
+                                          () => _rememberMe = v ?? false,
+                                        ),
+                                  controlAffinity:
+                                      ListTileControlAffinity.leading,
+                                  activeColor: const Color(0xFF2DD4BF),
+                                  checkColor: const Color(0xFF073B38),
+                                  side: BorderSide(
+                                    color: Colors.white.withValues(alpha: 0.6),
+                                  ),
+                                  title: Text(
+                                    ServicioIdioma.t(
+                                      context,
+                                      'Recordar usuario',
+                                    ),
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.85,
                                       ),
-                                controlAffinity:
-                                    ListTileControlAffinity.leading,
-                                activeColor: const Color(0xFF2DD4BF),
-                                title: Text(
-                                  ServicioIdioma.t(context, 'Recordar usuario'),
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.85),
-                                    fontSize: 14,
+                                      fontSize: 14,
+                                    ),
                                   ),
                                 ),
                               ),

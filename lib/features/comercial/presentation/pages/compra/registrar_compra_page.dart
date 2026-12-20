@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fiscogest_rd/core/ui/ui.dart';
@@ -135,7 +136,7 @@ class _RegistrarCompraPageState extends ConsumerState<RegistrarCompraPage> {
         ref
             .watch(configuracionControllerProvider)
             .valueOrNull
-            ?.modoSimplificado ??
+            ?.modoSimplificadoActivo ??
         false;
     return simplificado ? 0.0 : 0.18;
   }
@@ -451,7 +452,7 @@ class _RegistrarCompraPageState extends ConsumerState<RegistrarCompraPage> {
         ref
             .watch(configuracionControllerProvider)
             .valueOrNull
-            ?.modoSimplificado ??
+            ?.modoSimplificadoActivo ??
         false;
     final desktop = AppBreakpoints.isDesktop(context);
     final maxW = desktop ? 900 : (esPequena ? 640 : 760);
@@ -867,7 +868,7 @@ class _SelectorProductoCompraDialogState
           children: [
             TextField(
               controller: _buscador,
-              autofocus: true,
+              autofocus: autofocusEntradaEscritorio,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: ServicioIdioma.t(

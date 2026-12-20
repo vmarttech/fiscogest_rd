@@ -1,3 +1,4 @@
+import 'package:fiscogest_rd/core/navigation/teclado_global.dart';
 import 'package:flutter/material.dart';
 import 'package:fiscogest_rd/core/ui/app_formatters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -252,7 +253,7 @@ class _SheetAnotarFiaoState extends ConsumerState<SheetAnotarFiao> {
                 Expanded(
                   child: TextField(
                     controller: _nombre,
-                    autofocus: true,
+                    autofocus: autofocusEntradaEscritorio,
                     textCapitalization: TextCapitalization.words,
                     onChanged: (_) {
                       // Si editan el nombre a mano, soltar vínculo de cliente

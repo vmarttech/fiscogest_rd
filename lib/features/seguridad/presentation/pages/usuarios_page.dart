@@ -102,144 +102,184 @@ class UsuariosPage extends ConsumerWidget {
                     ),
                   );
                 }
-                return GridView.builder(
-                  padding: EdgeInsets.fromLTRB(
-                    mobile ? 16 : 24,
-                    4,
-                    mobile ? 16 : 24,
-                    24,
-                  ),
-                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: mobile ? 720 : 520,
-                    mainAxisExtent: 112,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
-                  itemCount: visibles.length,
-                  itemBuilder: (ctx, i) {
-                    final u = visibles[i];
-                    final activo = u.estado.toLowerCase() == 'activo';
-                    return Material(
-                      color: AppColors.white,
+                Widget tarjetaUsuario(UsuarioData u) {
+                  final activo = u.estado.toLowerCase() == 'activo';
+                  return Material(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
                       borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => _abrirFormulario(context, ref, u),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Row(
-                            children: [
-                              CircleAvatar(
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary.withValues(alpha: 0.12),
-                                child: Icon(
-                                  Icons.person_outline,
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      u.username,
-                                      style: AppTypography.bodyLarge.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${u.nombre}${u.apellido != null && u.apellido!.isNotEmpty ? ' ${u.apellido}' : ''} · ${u.rol}',
-                                      style: AppTypography.bodySmall.copyWith(
-                                        color: AppColors.textSecondary,
-                                      ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color:
-                                      (activo
-                                              ? AppColors.success
-                                              : AppColors.error)
-                                          .withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  u.estado,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: activo
-                                        ? AppColors.success
-                                        : AppColors.error,
-                                  ),
-                                ),
-                              ),
-                              if (esAdmin)
-                                IconButton(
-                                  tooltip: activo ? 'Desactivar' : 'Activar',
-                                  onPressed: () async {
-                                    final dao = UsuariosDao(
-                                      ref.read(databaseProvider),
-                                    );
-                                    await dao.cambiarEstado(
-                                      u.id,
-                                      activo ? 'Inactivo' : 'Activo',
-                                    );
-                                    // AUTHZ comercial: Supabase es la fuente de verdad
-                                    try {
-                                      final actualizado = await dao
-                                          .obtenerPorId(u.id);
-                                      if (actualizado != null) {
-                                        await UsuarioSync(
-                                          ref.read(databaseProvider),
-                                        ).pushUsuario(actualizado);
-                                      }
-                                    } catch (_) {}
-                                    // Si desactivamos al usuario de ESTA sesión → expulsar
-                                    final ses = ref.read(sesionProvider);
-                                    if (activo &&
-                                        ses != null &&
-                                        ses.id == u.id) {
-                                      unawaited(SesionPersistente.limpiar());
-                                      ref.read(sesionProvider.notifier).state =
-                                          null;
-                                      if (context.mounted) {
-                                        context.go('/login');
-                                      }
-                                      return;
-                                    }
-                                    ref.invalidate(_usuariosListaProvider);
-                                  },
-                                  icon: Icon(
-                                    activo
-                                        ? Icons.block_outlined
-                                        : Icons.check_circle_outline,
-                                    color: activo
-                                        ? AppColors.error
-                                        : AppColors.success,
-                                  ),
-                                ),
-                            ],
-                          ),
+                      onTap: () => _abrirFormulario(context, ref, u),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
                         ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withValues(alpha: 0.12),
+                                  child: Icon(
+                                    Icons.person_outline,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        u.username,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.bodyLarge.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${u.nombre}${u.apellido != null && u.apellido!.isNotEmpty ? ' ${u.apellido}' : ''} · ${u.rol}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.bodySmall.copyWith(
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 90,
+                                  ),
+                                  child: Text(
+                                    u.estado,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: activo
+                                          ? AppColors.success
+                                          : AppColors.error,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              alignment: WrapAlignment.end,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      _abrirFormulario(context, ref, u),
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    ServicioIdioma.t(context, 'Editar'),
+                                  ),
+                                ),
+                                if (esAdmin)
+                                  IconButton(
+                                    tooltip: activo ? 'Desactivar' : 'Activar',
+                                    onPressed: () async {
+                                      final dao = UsuariosDao(
+                                        ref.read(databaseProvider),
+                                      );
+                                      await dao.cambiarEstado(
+                                        u.id,
+                                        activo ? 'Inactivo' : 'Activo',
+                                      );
+                                      // AUTHZ comercial: Supabase es la fuente de verdad
+                                      try {
+                                        final actualizado = await dao
+                                            .obtenerPorId(u.id);
+                                        if (actualizado != null) {
+                                          await UsuarioSync(
+                                            ref.read(databaseProvider),
+                                          ).pushUsuario(actualizado);
+                                        }
+                                      } catch (_) {}
+                                      // Si desactivamos al usuario de ESTA sesión → expulsar
+                                      final ses = ref.read(sesionProvider);
+                                      if (activo &&
+                                          ses != null &&
+                                          ses.id == u.id) {
+                                        unawaited(SesionPersistente.limpiar());
+                                        ref
+                                                .read(sesionProvider.notifier)
+                                                .state =
+                                            null;
+                                        if (context.mounted) {
+                                          context.go('/login');
+                                        }
+                                        return;
+                                      }
+                                      ref.invalidate(_usuariosListaProvider);
+                                    },
+                                    icon: Icon(
+                                      activo
+                                          ? Icons.block_outlined
+                                          : Icons.check_circle_outline,
+                                      color: activo
+                                          ? AppColors.error
+                                          : AppColors.success,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                final margen = mobile ? 16.0 : 24.0;
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    final ancho = constraints.maxWidth - margen * 2;
+                    final columnas = (ancho / 400).floor().clamp(1, 3);
+                    final filas = (visibles.length / columnas).ceil();
+                    return ListView.separated(
+                      padding: EdgeInsets.fromLTRB(margen, 4, margen, 24),
+                      itemCount: filas,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (context, fila) => Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (
+                            var columna = 0;
+                            columna < columnas;
+                            columna++
+                          ) ...[
+                            if (columna > 0) const SizedBox(width: 12),
+                            Expanded(
+                              child: fila * columnas + columna < visibles.length
+                                  ? tarjetaUsuario(
+                                      visibles[fila * columnas + columna],
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ],
                       ),
                     );
                   },
@@ -260,6 +300,7 @@ class UsuariosPage extends ConsumerWidget {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _FormUsuarioSheet(existente: existente),
     );
@@ -390,7 +431,7 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
       }
       if (!mounted) return;
       // Freno comercial: Admin = acceso total al negocio. Confirmar siempre.
-      if (esAdminActual && _rol == 'Admin') {
+      if (esAdminActual && normalizarRol(_rol) == 'Admin') {
         final ok =
             await showDialog<bool>(
               context: context,
@@ -585,35 +626,39 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
     final denegado = _permisosDenegadosExtras.contains(item.codigo);
     final activo = concedido || (heredado && !denegado);
 
-    return CheckboxListTile(
-      dense: true,
-      contentPadding: EdgeInsets.zero,
-      controlAffinity: ListTileControlAffinity.leading,
-      value: activo,
-      onChanged: esRolAdmin
-          ? null
-          : (v) {
-              setState(() {
-                if (v == true) {
-                  _permisosExtras.remove('!${item.codigo}');
-                  _permisosExtras.add(item.codigo);
-                } else {
-                  _permisosExtras.remove(item.codigo);
-                  if (heredado) {
-                    _permisosExtras.add('!${item.codigo}');
+    return Material(
+      type: MaterialType.transparency,
+      child: CheckboxListTile(
+        tileColor: AppColors.white,
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        value: activo,
+        onChanged: esRolAdmin
+            ? null
+            : (v) {
+                setState(() {
+                  if (v == true) {
+                    _permisosExtras.remove('!${item.codigo}');
+                    _permisosExtras.add(item.codigo);
+                  } else {
+                    _permisosExtras.remove(item.codigo);
+                    if (heredado) {
+                      _permisosExtras.add('!${item.codigo}');
+                    }
                   }
-                }
-              });
-            },
-      title: Text(item.titulo),
-      subtitle: Text(
-        denegado
-            ? 'Bloqueado para esta cuenta'
-            : concedido
-            ? 'Concedido para esta cuenta'
-            : heredado
-            ? 'Heredado por el rol; toque para bloquearlo'
-            : item.descripcion,
+                });
+              },
+        title: Text(item.titulo),
+        subtitle: Text(
+          denegado
+              ? 'Bloqueado para esta cuenta'
+              : concedido
+              ? 'Concedido para esta cuenta'
+              : heredado
+              ? 'Heredado por el rol; toque para bloquearlo'
+              : item.descripcion,
+        ),
       ),
     );
   }
@@ -621,136 +666,237 @@ class _FormUsuarioSheetState extends ConsumerState<_FormUsuarioSheet> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final size = MediaQuery.sizeOf(context);
+    final maxHeight =
+        (size.height - bottom - MediaQuery.paddingOf(context).top - 12)
+            .clamp(0.0, size.height)
+            .toDouble();
     final esNuevo = widget.existente == null;
     final esAdminActual = ref.watch(sesionProvider)?.esAdmin ?? false;
+    final primary = Theme.of(context).colorScheme.primary;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
-      child: Container(
-        margin: const EdgeInsets.all(12),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                esNuevo ? 'Nuevo usuario' : 'Editar usuario',
-                style: AppTypography.h4.copyWith(fontWeight: FontWeight.w800),
+      child: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 560, maxHeight: maxHeight),
+            child: Material(
+              color: AppColors.white,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(22),
               ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _userCtrl,
-                readOnly: !esAdminActual && !esNuevo,
-                decoration: InputDecoration(
-                  labelText: ServicioIdioma.t(context, 'Usuario *'),
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _nombreCtrl,
-                maxLength: 80,
-                decoration: InputDecoration(
-                  labelText: ServicioIdioma.t(context, 'Nombre *'),
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _passCtrl,
-                obscureText: _ocultar,
-                decoration: InputDecoration(
-                  labelText: esNuevo
-                      ? 'Contraseña *'
-                      : 'Nueva contraseña (opcional)',
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _ocultar
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
+              clipBehavior: Clip.antiAlias,
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 10, 8, 8),
+                      child: Row(
+                        children: [
+                          Icon(
+                            esNuevo
+                                ? Icons.person_add_outlined
+                                : Icons.edit_outlined,
+                            color: primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              ServicioIdioma.t(
+                                context,
+                                esNuevo ? 'Nuevo usuario' : 'Editar usuario',
+                              ),
+                              style: AppTypography.h4.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: ServicioIdioma.t(context, 'Cerrar'),
+                            onPressed: _guardando
+                                ? null
+                                : () => Navigator.pop(context),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
+                      ),
                     ),
-                    onPressed: () => setState(() {
-                      _ocultar = !_ocultar;
-                    }),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              if (esAdminActual) ...[
-                DropdownButtonFormField<String>(
-                  initialValue: rolesPermitidos.contains(_rol)
-                      ? _rol
-                      : 'Vendedor',
-                  decoration: InputDecoration(
-                    labelText: ServicioIdioma.t(context, 'Rol *'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: rolesPermitidos
-                      .map((r) => DropdownMenuItem(value: r, child: Text(r)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) {
-                      setState(() {
-                        _rol = v;
-                      });
-                    }
-                  },
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  initialValue: _estado,
-                  decoration: InputDecoration(
-                    labelText: ServicioIdioma.t(context, 'Estado'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'Activo', child: Text('Activo')),
-                    DropdownMenuItem(
-                      value: 'Inactivo',
-                      child: Text('Inactivo'),
+                    const Divider(height: 1),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextField(
+                              controller: _userCtrl,
+                              readOnly: !esAdminActual && !esNuevo,
+                              decoration: InputDecoration(
+                                labelText: ServicioIdioma.t(
+                                  context,
+                                  'Usuario *',
+                                ),
+                                border: const OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            TextField(
+                              controller: _nombreCtrl,
+                              maxLength: 80,
+                              decoration: InputDecoration(
+                                labelText: ServicioIdioma.t(
+                                  context,
+                                  'Nombre *',
+                                ),
+                                border: const OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            TextField(
+                              controller: _passCtrl,
+                              obscureText: _ocultar,
+                              decoration: InputDecoration(
+                                labelText: esNuevo
+                                    ? 'Contraseña *'
+                                    : 'Nueva contraseña (opcional)',
+                                border: const OutlineInputBorder(),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _ocultar
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                  ),
+                                  onPressed: () => setState(() {
+                                    _ocultar = !_ocultar;
+                                  }),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            if (esAdminActual) ...[
+                              DropdownButtonFormField<String>(
+                                initialValue: rolesPermitidos.contains(_rol)
+                                    ? _rol
+                                    : 'Vendedor',
+                                decoration: InputDecoration(
+                                  labelText: ServicioIdioma.t(context, 'Rol *'),
+                                  border: const OutlineInputBorder(),
+                                ),
+                                items: rolesPermitidos
+                                    .map(
+                                      (r) => DropdownMenuItem(
+                                        value: r,
+                                        child: Text(r),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (v) {
+                                  if (v != null) {
+                                    setState(() {
+                                      _rol = v;
+                                    });
+                                  }
+                                },
+                              ),
+                              const SizedBox(height: 10),
+                              DropdownButtonFormField<String>(
+                                initialValue: _estado,
+                                decoration: InputDecoration(
+                                  labelText: ServicioIdioma.t(
+                                    context,
+                                    'Estado',
+                                  ),
+                                  border: const OutlineInputBorder(),
+                                ),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 'Activo',
+                                    child: Text('Activo'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'Inactivo',
+                                    child: Text('Inactivo'),
+                                  ),
+                                ],
+                                onChanged: (v) {
+                                  if (v != null) {
+                                    setState(() {
+                                      _estado = v;
+                                    });
+                                  }
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                              _buildEditorPermisos(),
+                            ],
+                            if (_error != null) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                _error!,
+                                style: const TextStyle(color: AppColors.error),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: _guardando
+                                  ? null
+                                  : () => Navigator.pop(context),
+                              child: Text(
+                                ServicioIdioma.t(context, 'Cancelar'),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: _guardando ? null : _guardar,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: primary,
+                                foregroundColor: Colors.white,
+                              ),
+                              child: _guardando
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : Text(
+                                      ServicioIdioma.t(
+                                        context,
+                                        esNuevo ? 'Crear usuario' : 'Guardar',
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-                  onChanged: (v) {
-                    if (v != null) {
-                      setState(() {
-                        _estado = v;
-                      });
-                    }
-                  },
                 ),
-                const SizedBox(height: 12),
-                _buildEditorPermisos(),
-              ],
-              if (_error != null) ...[
-                const SizedBox(height: 10),
-                Text(_error!, style: const TextStyle(color: AppColors.error)),
-              ],
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _guardando ? null : _guardar,
-                style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                child: _guardando
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(esNuevo ? 'Crear usuario' : 'Guardar cambios'),
               ),
-            ],
+            ),
           ),
         ),
       ),

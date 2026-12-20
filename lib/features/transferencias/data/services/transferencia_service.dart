@@ -2,7 +2,6 @@ import 'package:fiscogest_rd/core/database/app_database.dart';
 import 'package:fiscogest_rd/features/almacenes/data/dao/almacenes_dao.dart';
 import 'package:fiscogest_rd/features/almacenes/data/dao/stock_almacen_dao.dart';
 import 'package:fiscogest_rd/features/inventario/data/dao/productos_dao.dart';
-import 'package:fiscogest_rd/features/inventario/domain/usecases/registrar_transferencia.dart';
 import 'package:fiscogest_rd/features/inventario/domain/interfaces/ikardex_repository.dart';
 import 'package:fiscogest_rd/features/inventario/domain/entities/kardex.dart';
 import 'package:fiscogest_rd/features/inventario/domain/enums/tipo_movimiento.dart';
@@ -12,10 +11,9 @@ import 'package:fiscogest_rd/features/transferencias/domain/entities/transferenc
 class TransferenciaService {
   TransferenciaService(this._db, this._kardexRepo)
     : _almacenes = AlmacenesDao(_db),
-        _stock = StockAlmacenDao(_db),
-        _productos = ProductosDao(_db),
-        _transf = TransferenciasDao(_db),
-        _registrarKardex = RegistrarTransferencia(_kardexRepo);
+      _stock = StockAlmacenDao(_db),
+      _productos = ProductosDao(_db),
+      _transf = TransferenciasDao(_db);
 
   final AppDatabase _db;
   final IKardexRepository _kardexRepo;
@@ -23,7 +21,6 @@ class TransferenciaService {
   final StockAlmacenDao _stock;
   final ProductosDao _productos;
   final TransferenciasDao _transf;
-  final RegistrarTransferencia _registrarKardex;
 
   Future<void> preparar() async {
     await _almacenes.asegurarPrincipal();
@@ -62,8 +59,11 @@ class TransferenciaService {
     }
 
     final producto = await _productos.obtenerPorId(productoId);
+    if (producto == null) {
+      throw Exception('El producto no existe.');
+    }
     final costoUnitario =
-        producto?.costoPromedio ?? (producto?.precioCompra ?? 0.0);
+        producto.costoPromedio ?? producto.precioCompra ?? 0.0;
 
     late Transferencia creada;
     await _db.transaction(() async {
@@ -86,7 +86,19 @@ class TransferenciaService {
         saldoDestinoAntes + cantidad,
       );
 
-      final docRef = 'TRF-${DateTime.now().millisecondsSinceEpoch}';
+      final ahora = DateTime.now();
+      final id = await _transf.insertar(
+        Transferencia(
+          almacenOrigenId: origenId,
+          almacenDestinoId: destinoId,
+          productoId: productoId,
+          cantidad: cantidad,
+          nota: nota,
+          fecha: ahora,
+          estado: 'Completa',
+        ),
+      );
+      final docRef = 'TRF-$id';
       final observacionSalida =
           'Salida por transferencia hacia ${destino.nombre} — ${nota ?? ''}'
               .trim();
@@ -94,14 +106,21 @@ class TransferenciaService {
           'Entrada por transferencia desde ${origen.nombre} — ${nota ?? ''}'
               .trim();
 
-      await _registrarKardex.ejecutar(
-        productoId: productoId,
-        cantidad: cantidad,
-        saldoAnterior: saldoOrigenAntes,
-        saldoNuevo: saldoOrigenAntes - cantidad,
-        costoUnitario: costoUnitario,
-        usuarioId: usuarioId,
-        observacion: observacionSalida,
+      await _kardexRepo.registrarMovimiento(
+        Kardex(
+          id: null,
+          productoId: productoId,
+          tipoMovimiento: TipoMovimiento.salida,
+          cantidad: cantidad,
+          saldoAnterior: saldoOrigenAntes,
+          saldoNuevo: saldoOrigenAntes - cantidad,
+          costoUnitario: costoUnitario,
+          totalMovimiento: cantidad * costoUnitario,
+          fechaMovimiento: ahora,
+          documentoReferencia: docRef,
+          observacion: observacionSalida,
+          usuarioId: usuarioId,
+        ),
       );
 
       await _kardexRepo.registrarMovimiento(
@@ -114,24 +133,13 @@ class TransferenciaService {
           saldoNuevo: saldoDestinoAntes + cantidad,
           costoUnitario: costoUnitario,
           totalMovimiento: cantidad * costoUnitario,
-          fechaMovimiento: DateTime.now(),
+          fechaMovimiento: ahora,
           documentoReferencia: docRef,
           observacion: observacionEntrada,
           usuarioId: usuarioId,
         ),
       );
 
-      final ahora = DateTime.now();
-      final id = await _transf.insertar(
-        Transferencia(
-          almacenOrigenId: origenId,
-          almacenDestinoId: destinoId,
-          productoId: productoId,
-          cantidad: cantidad,
-          nota: nota,
-          fecha: ahora,
-        ),
-      );
       creada = Transferencia(
         id: id,
         almacenOrigenId: origenId,
@@ -144,7 +152,7 @@ class TransferenciaService {
         origenNombre: origen.nombre,
         destinoNombre: destino.nombre,
         productoCodigo: productoCodigo,
-        productoNombre: productoNombre ?? producto?.nombre,
+        productoNombre: productoNombre ?? producto.nombre,
       );
     });
     return creada;

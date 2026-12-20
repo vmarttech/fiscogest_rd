@@ -165,7 +165,7 @@ class AppDatabase extends _$AppDatabase {
   static final AppDatabase _instance = AppDatabase._internal();
   CuentasCobrarDao get cuentasCobrarDao => CuentasCobrarDao(this);
   @override
-  int get schemaVersion => 103;
+  int get schemaVersion => 104;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (Migrator m) async {
@@ -368,8 +368,7 @@ class AppDatabase extends _$AppDatabase {
         WHERE activo = 1;
       ''');
       await m.database.customStatement('''
-        CREATE TABLE IF NOT EXISTS promociones_comerciales (
-          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        CREATE TABLE IF NOT EXISTS promociones_comerciales (          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
           nombre TEXT NOT NULL,
           descripcion TEXT NOT NULL,
           tipo TEXT NOT NULL,
@@ -378,21 +377,25 @@ class AppDatabase extends _$AppDatabase {
           fecha_fin TEXT NULL,
           activa INTEGER NOT NULL DEFAULT 1,
           minimo_cantidad INTEGER NULL,
-          minimo_monto REAL NULL
+          minimo_monto REAL NULL,
+          negocio_id TEXT NULL
+
         );
       ''');
       await m.database.customStatement('''
-        CREATE TABLE IF NOT EXISTS promocion_productos (
-          promocion_id INTEGER NOT NULL,
+        CREATE TABLE IF NOT EXISTS promocion_productos (          promocion_id INTEGER NOT NULL,
           producto_id INTEGER NOT NULL,
+          negocio_id TEXT NULL,
           PRIMARY KEY (promocion_id, producto_id)
+
         );
       ''');
       await m.database.customStatement('''
-        CREATE TABLE IF NOT EXISTS promocion_categorias (
-          promocion_id INTEGER NOT NULL,
+        CREATE TABLE IF NOT EXISTS promocion_categorias (          promocion_id INTEGER NOT NULL,
           categoria_id INTEGER NOT NULL,
+          negocio_id TEXT NULL,
           PRIMARY KEY (promocion_id, categoria_id)
+
         );
       ''');
       await m.database.customStatement(_crearTablaManifiestoAlmacen);
@@ -400,6 +403,24 @@ class AppDatabase extends _$AppDatabase {
       await m.database.customStatement(_crearColaSincronizacion);
     },
     onUpgrade: (Migrator m, int from, int to) async {
+      // v104: negocio_id en tablas de promoción (filtrado multi-tenant local).
+      if (from < 104) {
+        for (final tabla in const [
+          'promociones_comerciales',
+          'promocion_productos',
+          'promocion_categorias',
+        ]) {
+          final columnas = await m.database
+              .customSelect('PRAGMA table_info($tabla)')
+              .get();
+          final existe = columnas.any((c) => c.data['name'] == 'negocio_id');
+          if (!existe) {
+            await m.database.customStatement(
+              'ALTER TABLE $tabla ADD COLUMN negocio_id TEXT NULL',
+            );
+          }
+        }
+      }
       if (from < 103) {
         try {
           await m.addColumn(usuariosTable, usuariosTable.permisosAdicionales);
@@ -820,8 +841,7 @@ class AppDatabase extends _$AppDatabase {
 
       if (from < 70) {
         await m.database.customStatement('''
-        CREATE TABLE IF NOT EXISTS promociones_comerciales (
-          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        CREATE TABLE IF NOT EXISTS promociones_comerciales (          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
           nombre TEXT NOT NULL,
           descripcion TEXT NOT NULL,
           tipo TEXT NOT NULL,
@@ -830,24 +850,28 @@ class AppDatabase extends _$AppDatabase {
           fecha_fin TEXT NULL,
           activa INTEGER NOT NULL DEFAULT 1,
           minimo_cantidad INTEGER NULL,
-          minimo_monto REAL NULL
+          minimo_monto REAL NULL,
+          negocio_id TEXT NULL
+
         );
       ''');
       }
 
       if (from < 71) {
         await m.database.customStatement('''
-          CREATE TABLE IF NOT EXISTS promocion_productos (
-            promocion_id INTEGER NOT NULL,
+          CREATE TABLE IF NOT EXISTS promocion_productos (            promocion_id INTEGER NOT NULL,
             producto_id INTEGER NOT NULL,
+            negocio_id TEXT NULL,
             PRIMARY KEY (promocion_id, producto_id)
+
           );
         ''');
         await m.database.customStatement('''
-          CREATE TABLE IF NOT EXISTS promocion_categorias (
-            promocion_id INTEGER NOT NULL,
+          CREATE TABLE IF NOT EXISTS promocion_categorias (            promocion_id INTEGER NOT NULL,
             categoria_id INTEGER NOT NULL,
+            negocio_id TEXT NULL,
             PRIMARY KEY (promocion_id, categoria_id)
+
           );
         ''');
       }

@@ -155,7 +155,7 @@ class VistaCarrito extends ConsumerWidget {
               if (!(ref
                       .watch(configuracionControllerProvider)
                       .valueOrNull
-                      ?.modoSimplificado ??
+                      ?.modoSimplificadoActivo ??
                   false))
                 _FilaTotal(
                   etiqueta: FiscalUiLabels.impuesto,

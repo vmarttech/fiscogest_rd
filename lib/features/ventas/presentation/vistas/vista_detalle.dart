@@ -815,7 +815,7 @@ class _MostrarDetalleVenta extends ConsumerWidget {
                       if (!(ref
                               .watch(configuracionControllerProvider)
                               .valueOrNull
-                              ?.modoSimplificado ??
+                              ?.modoSimplificadoActivo ??
                           false))
                         _FilaResumen(
                           etiquetaItbisLineas(
