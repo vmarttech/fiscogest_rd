@@ -96,6 +96,88 @@ class AppShell extends ConsumerWidget {
     final currentPath = GoRouterState.of(context).uri.path;
     // Tablet horizontal y ≥900: mismo chrome que escritorio (evita desbordes del layout móvil).
     final isDesktop = AppBreakpoints.useWideChrome(context);
+    final ocultarMenuFijo =
+        isDesktop && _esRutaTrabajoAmplia(currentPath);
+
+    // Caja / Ventas en escritorio: sin sidebar fija, máximo espacio útil.
+    if (ocultarMenuFijo) {
+      return Scaffold(
+        backgroundColor: AppColors.pageBackground,
+        drawer: Builder(
+          builder: (drawerCtx) {
+            return SizedBox(
+              width: 280,
+              child: _buildMenu(
+              width: 280,
+              currentPath: currentPath,
+              context: drawerCtx,
+              nombreEmpresa: nombreEmpresa,
+              logoUrl: (cfg?.logoUrl.trim().isNotEmpty == true)
+                  ? cfg!.logoUrl.trim()
+                  : '',
+              modoSimplificado: modoSimplificado,
+              esAdmin: esAdmin,
+              esVendedor: esVendedor,
+              esCajero: esCajero,
+              operadorLabel: operadorLabel,
+              rolUsuario: sesion?.rol ?? '',
+              sesionActual: sesion,
+              usernameSesion: sesion?.username ?? '',
+              onLogout: () {
+                UpdateChecker.promptsEnabled = false;
+                unawaited(SesionPersistente.limpiar());
+                ref.read(sesionProvider.notifier).state = null;
+                SesionNube.clear();
+                context.go('/login');
+              },
+              permiteFiscalLicencia: false,
+              permiteFiaoLicencia: permiteFiaoLicencia,
+              permiteCreditoFormalLicencia: permiteCreditoFormalLicencia,
+              permiteAlmacenesLicencia: permiteAlmacenesLicencia,
+              permiteCajaSeparadaLicencia: permiteCajaSeparadaLicencia,
+              permiteReportesLicencia: permiteReportesLicencia,
+              permiteUsuariosExtraLicencia: false,
+              pedidosPendientes: pedidosPendientes,
+              isPermanent: false,
+              hideBrandHeader: false,
+            ),
+            );
+          },
+        ),
+        body: Builder(
+          builder: (scaffoldContext) {
+            void abrirMenu() =>
+                Scaffold.maybeOf(scaffoldContext)?.openDrawer();
+
+            return ShellDrawerScope(
+              openDrawer: abrirMenu,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildDesktopHeader(
+                    context: context,
+                    ref: ref,
+                    nombreEmpresa: nombreEmpresa,
+                    rncEmpresa: rncEmpresa,
+                    direccionEmpresa: direccionEmpresa,
+                    operadorLabel: operadorLabel,
+                    onOpenMenu: abrirMenu,
+                    onLogout: () {
+                      UpdateChecker.promptsEnabled = false;
+                      unawaited(SesionPersistente.limpiar());
+                      ref.read(sesionProvider.notifier).state = null;
+                      SesionNube.clear();
+                      context.go('/login');
+                    },
+                  ),
+                  Expanded(child: child),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    }
 
     // ─────────────────────────────────────────────
     // ESCRITORIO → Menú fijo + Header
@@ -253,6 +335,14 @@ class AppShell extends ConsumerWidget {
     );
   }
 
+  static bool _esRutaTrabajoAmplia(String path) {
+    return path == '/ventas' ||
+        path.startsWith('/ventas/cotizaciones') ||
+        path.startsWith('/ventas/cobro') ||
+        path.startsWith('/ventas/fios') ||
+        path.startsWith('/ventas/historial');
+  }
+
   // ─────────────────────────────────────────────
   // HEADER SUPERIOR (solo escritorio)
   // ─────────────────────────────────────────────
@@ -264,6 +354,7 @@ class AppShell extends ConsumerWidget {
     required String direccionEmpresa,
     required String operadorLabel,
     required VoidCallback onLogout,
+    VoidCallback? onOpenMenu,
   }) {
     final rnc = rncEmpresa;
     final ingles = ServicioIdioma.actual(context) == IdiomaApp.en;
@@ -283,6 +374,28 @@ class AppShell extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         children: [
+          if (onOpenMenu != null) ...[
+            IconButton(
+              tooltip: 'Menú',
+              onPressed: onOpenMenu,
+              icon: const Icon(
+                Icons.menu_rounded,
+                size: 22,
+                color: Colors.white,
+              ),
+              style: IconButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: Colors.white.withValues(alpha: 0.10),
+                side: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.18),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+          ],
           // Company chip (HTML enterprise)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -570,6 +683,23 @@ class AppShell extends ConsumerWidget {
                       if (!isPermanent) ...[
                         const SizedBox(width: 4),
                         ServicioIdioma.boton(context),
+                        const SizedBox(width: 6),
+                        IconButton(
+                          tooltip: 'Cerrar menú',
+                          onPressed: () =>
+                              Scaffold.of(context).closeDrawer(),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            size: 20,
+                            color: Colors.white,
+                          ),
+                          style: IconButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            backgroundColor: Colors.white.withValues(
+                              alpha: 0.08,
+                            ),
+                          ),
+                        ),
                       ],
                     ],
                   ),

@@ -59,21 +59,38 @@ class AppScaffold extends StatelessWidget {
 
   static bool esRutaPrincipal(String path) => esRutaPrincipalApp(path);
 
+  static bool esRutaTrabajoAmplia(String path) {
+    return path == '/ventas' ||
+        path.startsWith('/ventas/cotizaciones') ||
+        path.startsWith('/ventas/cobro') ||
+        path.startsWith('/ventas/fios') ||
+        path.startsWith('/ventas/historial');
+  }
+
+
   @override
   Widget build(BuildContext context) {
+    final rutaActual = GoRouterState.of(context).uri.path;
+    final pantallaTrabajoAmplia =
+        AppBreakpoints.useWideChrome(context) &&
+        esRutaTrabajoAmplia(rutaActual);
+
     final Widget? contenido = padding != null && body != null
         ? Padding(padding: padding!, child: body!)
         : body;
 
     final Widget? bodyWidget = contenido == null
         ? null
-        : (useAppPage
+        : ((useAppPage && !pantallaTrabajoAmplia)
               ? AppPage(maxWidth: contentMaxWidth, child: contenido)
               : contenido);
 
+    final mostrarAppBar =
+        showAppBar && (appBar != null || !pantallaTrabajoAmplia);
+
     return Scaffold(
       backgroundColor: backgroundColor ?? const Color(0xFFEEF2F6),
-      appBar: showAppBar ? (appBar ?? _buildAppBar(context)) : null,
+      appBar: mostrarAppBar ? (appBar ?? _buildAppBar(context)) : null,
       body: bodyWidget == null ? null : AppAtmosphere(child: bodyWidget),
       floatingActionButton: floatingActionButton,
       bottomNavigationBar: bottomBar,
