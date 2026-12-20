@@ -399,9 +399,12 @@ class CuentasCobrarDao extends DatabaseAccessor<AppDatabase>
     var restante = monto;
     var aplicado = 0.0;
     final rows = await customSelect(
-      'SELECT id, monto_generado, monto_pagado FROM moras_cuotas '
-      'WHERE cuenta_cobrar_id = ? AND monto_generado > monto_pagado '
-      'ORDER BY cuota_id',
+      'SELECT m.id, m.monto_generado, m.monto_pagado '
+      'FROM moras_cuotas m '
+      'JOIN cuotas_cuenta_table q ON q.id = m.cuota_id '
+      'WHERE m.cuenta_cobrar_id = ? '
+      'AND m.monto_generado > m.monto_pagado '
+      'ORDER BY q.fecha_vencimiento ASC, q.numero ASC',
       variables: [Variable.withInt(cuentaId)],
     ).get();
     for (final row in rows) {

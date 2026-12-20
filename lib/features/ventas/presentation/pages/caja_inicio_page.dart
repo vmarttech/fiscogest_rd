@@ -1801,6 +1801,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
         final metodo = _formaPagoNombre();
         final cuota = _cuotaActualCxc(c);
         final saldoAnt = c.saldoPendiente;
+        final acuerdoProntoPago = _cxcProntoPago;
         final recibido = double.tryParse(
           _recibidoCtrl.text.trim().replaceAll(',', '.'),
         );
@@ -1817,7 +1818,7 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                   monto: monto,
                   metodoPago: metodo,
                   fecha: DateTime.now(),
-                  nota: _cxcProntoPago != null
+                  nota: acuerdoProntoPago != null
                       ? 'Liquidación pronto pago · Caja'
                       : 'Abono cuota ${cuota.numero}/${cuota.total} · Caja',
                 ),
@@ -1833,15 +1834,6 @@ class _CajaInicioPageState extends ConsumerState<CajaInicioPage> {
                 formaPago: metodo,
               );
         });
-
-        if (_cxcProntoPago != null &&
-            monto + 0.01 >= _cxcProntoPago!.montoLiquidacion) {
-          try {
-            await ProntoPagoAcuerdosDao(
-              ref.read(databaseProvider),
-            ).marcarAplicado(_cxcProntoPago!.id);
-          } catch (_) {}
-        }
 
         if (!mounted) return;
 

@@ -43,6 +43,7 @@ class _DetalleCuentaCobrarPageState
   bool _cargando = true;
   String? _error;
   bool _pagando = false;
+  bool _aplicandoAcuerdo = false;
   bool _imprimiendoCronograma = false;
   bool _imprimiendoEstadoCuenta = false;
 
@@ -309,6 +310,167 @@ class _DetalleCuentaCobrarPageState
         });
       }
     }
+  }
+
+  Future<void> _aplicarAcuerdoManual() async {
+    final acuerdo = _acuerdoActivo;
+    final cuenta = _cuenta;
+    if (acuerdo == null || cuenta?.id == null) return;
+    final cuentaId = cuenta!.id!;
+
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Aplicar acuerdo de pronto pago'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _resumenAcuerdoLinea(
+                'Capital pendiente',
+                formatRd(acuerdo.capitalPendiente),
+              ),
+              _resumenAcuerdoLinea(
+                'Interés pendiente',
+                formatRd(acuerdo.interesPendiente),
+              ),
+              _resumenAcuerdoLinea(
+                'Descuento',
+                '${acuerdo.descuentoInteresPct.toStringAsFixed(0)}% · '
+                '${formatRd(acuerdo.descuentoMonto)}',
+              ),
+              _resumenAcuerdoLinea(
+                'Interés tras descuento',
+                formatRd(acuerdo.interesTrasDescuento),
+              ),
+              _resumenAcuerdoLinea(
+                'Liquidación acordada',
+                formatRd(acuerdo.montoLiquidacion),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFBEB),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFFCD34D)),
+                ),
+                child: const Text(
+                  'Acción manual del gestor de crédito. El sistema no condona '
+                  'intereses ni ajusta saldos por reglas del negocio: verifique '
+                  'el cobro en Caja y aplique la política de descuento que '
+                  'corresponda a este cliente.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: Color(0xFF92400E),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFB45309),
+            ),
+            child: const Text('Aplicar manualmente'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmado != true || !mounted) return;
+
+    setState(() => _aplicandoAcuerdo = true);
+    try {
+      final dao = ProntoPagoAcuerdosDao(ref.read(databaseProvider));
+      await dao.marcarAplicado(acuerdo.id);
+
+      try {
+        await ref
+            .read(bitacoraOperacionesServiceProvider)
+            .registrar(
+              accion: 'pronto_pago_aplicado_manual',
+              entidad: 'cuenta_por_cobrar',
+              entidadId: cuentaId,
+              usuarioId: ref.read(sesionUsuarioIdProvider),
+              resumen:
+                  'Aplicación manual de acuerdo pronto pago: '
+                  '${formatRd(acuerdo.montoLiquidacion)}',
+              datos: {
+                'capital': acuerdo.capitalPendiente,
+                'interesPendiente': acuerdo.interesPendiente,
+                'descuentoPct': acuerdo.descuentoInteresPct,
+                'descuentoMonto': acuerdo.descuentoMonto,
+                'interesTrasDescuento': acuerdo.interesTrasDescuento,
+                'liquidacion': acuerdo.montoLiquidacion,
+              },
+            );
+      } catch (_) {}
+
+      if (!mounted) return;
+      FiscoGestNotifications.show(
+        const SnackBar(
+          content: Text(
+            'Acuerdo aplicado manualmente. El saldo e intereses deben '
+            'ajustarse según las reglas del negocio y el cobro de Caja.',
+          ),
+          backgroundColor: AppColors.warning,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      await _cargar();
+    } catch (e) {
+      if (!mounted) return;
+      FiscoGestNotifications.show(
+        SnackBar(
+          content: Text('Error al aplicar acuerdo: $e'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _aplicandoAcuerdo = false);
+      }
+    }
+  }
+
+  Widget _resumenAcuerdoLinea(String etiqueta, String valor) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              etiqueta,
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF475569),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            valor,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -786,12 +948,16 @@ class _DetalleCuentaCobrarPageState
                 ),
               ];
               if (wide) {
-                return Row(
+                final columnas = constraints.maxWidth >= 1200 ? 3 : 2;
+                final anchoTarjeta =
+                    (constraints.maxWidth - (columnas - 1) * 10) / columnas;
+
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
                   children: [
-                    for (var i = 0; i < items.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 10),
-                      Expanded(child: items[i]),
-                    ],
+                    for (final item in items)
+                      SizedBox(width: anchoTarjeta, child: item),
                   ],
                 );
               }
@@ -836,6 +1002,70 @@ class _DetalleCuentaCobrarPageState
                   style: const TextStyle(
                     fontSize: 12,
                     color: Color(0xFF334155),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    Text(
+                      'Capital: ${formatRd(acuerdoActivo.capitalPendiente)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1E40AF),
+                      ),
+                    ),
+                    Text(
+                      'Interés con descuento: ${formatRd(acuerdoActivo.interesTrasDescuento)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF065F46),
+                      ),
+                    ),
+                    Text(
+                      'Descuento: ${acuerdoActivo.descuentoInteresPct.toStringAsFixed(0)}%',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFB45309),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton.icon(
+                    onPressed: _aplicandoAcuerdo
+                        ? null
+                        : _aplicarAcuerdoManual,
+                    icon: _aplicandoAcuerdo
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(
+                            Icons.assignment_turned_in_outlined,
+                            size: 16,
+                          ),
+                    label: Text(
+                      _aplicandoAcuerdo
+                          ? 'Aplicando…'
+                          : 'Aplicar acuerdo manualmente',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFB45309),
+                      side: const BorderSide(color: Color(0xFFFCD34D)),
+                      backgroundColor: const Color(0xFFFFFBEB),
+                    ),
                   ),
                 ),
               ],
@@ -1434,8 +1664,8 @@ class _DetalleCuentaCobrarPageState
   );
 
   int desktopMaxWidth(BuildContext context) {
-    if (AppBreakpoints.isDesktop(context)) return 1100;
-    if (AppBreakpoints.isTablet(context)) return 900;
+    if (AppBreakpoints.isDesktop(context)) return 1440;
+    if (AppBreakpoints.isTablet(context)) return 1120;
     return 560;
   }
 

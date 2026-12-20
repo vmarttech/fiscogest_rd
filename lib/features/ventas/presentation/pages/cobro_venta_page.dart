@@ -1062,6 +1062,7 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
     });
     try {
       final metodo = _formaPago.nombre;
+      final acuerdoProntoPago = _cxcProntoPago;
       await ref.read(databaseProvider).transaction(() async {
         await ref
             .read(cuentaPorCobrarRepositoryProvider)
@@ -1071,7 +1072,7 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
                 monto: monto,
                 metodoPago: metodo,
                 fecha: DateTime.now(),
-                nota: _cxcProntoPago != null
+                nota: acuerdoProntoPago != null
                     ? 'Liquidación pronto pago · Caja'
                     : 'Abono · Caja',
               ),
@@ -1087,14 +1088,6 @@ class _CobroVentaPageState extends ConsumerState<CobroVentaPage> {
               formaPago: metodo,
             );
       });
-      if (_cxcProntoPago != null &&
-          monto + 0.01 >= _cxcProntoPago!.montoLiquidacion) {
-        try {
-          await ProntoPagoAcuerdosDao(
-            ref.read(databaseProvider),
-          ).marcarAplicado(_cxcProntoPago!.id);
-        } catch (_) {}
-      }
       try {
         ref.invalidate(listadoCuentasCobrarProvider(0));
       } catch (_) {}

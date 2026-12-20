@@ -76,6 +76,8 @@ class CreditoInicioPage extends ConsumerWidget {
     final totalesAsync = ref.watch(creditoTotalesProvider);
     final cuentasAsync = ref.watch(cuentasCobrarListaProvider);
     final solsAsync = ref.watch(solicitudesCreditoProvider);
+    final cuentasVisibles =
+        cuentasAsync.valueOrNull ?? const <CuentaPorCobrarBusqueda>[];
 
     final porCobrarStr = totalesAsync.when(
       data: (t) => formatRd(t.porCobrar),
@@ -115,7 +117,7 @@ class CreditoInicioPage extends ConsumerWidget {
               32,
             ),
             child: AppLayout.centerConstrained(
-              maxWidth: desktop ? 1180 : 720,
+              maxWidth: desktop ? 1440 : 720,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -216,6 +218,10 @@ class CreditoInicioPage extends ConsumerWidget {
                         ),
                       ],
                     ),
+                  if (desktop) ...[
+                    _CarteraResumen(items: cuentasVisibles),
+                    const SizedBox(height: 16),
+                  ],
                   const SizedBox(height: 22),
 
                   if (desktop)
@@ -536,15 +542,21 @@ class _CxcPanel extends StatelessWidget {
               ),
             ),
             data: (lista) {
-              final activas =
-                  lista
-                      .where((x) => x.cuenta.estado != EstadoCredito.pagado)
-                      .toList()
-                    ..sort(
-                      (a, b) => a.cuenta.fechaVencimiento.compareTo(
-                        b.cuenta.fechaVencimiento,
-                      ),
-                    );
+              final ahora = DateTime.now();
+              final activas = lista
+                  .where(
+                    (x) =>
+                        x.cuenta.estado != EstadoCredito.pagado &&
+                        !x.cuenta.estaPagada,
+                  )
+                  .toList()
+                ..sort((a, b) {
+                  final atrasoA = a.cuenta.diasVencido(ahora);
+                  final atrasoB = b.cuenta.diasVencido(ahora);
+                  if (atrasoA != atrasoB) return atrasoB.compareTo(atrasoA);
+                  return a.cuenta.fechaProximoVencimiento
+                      .compareTo(b.cuenta.fechaProximoVencimiento);
+                });
               final top = activas.take(5).toList();
               if (top.isEmpty) {
                 return const Padding(
@@ -1205,6 +1217,201 @@ class _AccionTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+// ── Resumen visual de cartera en escritorio ─────────────────
+class _CarteraResumen extends StatelessWidget {
+  const _CarteraResumen({required this.items});
+
+  final List<CuentaPorCobrarBusqueda> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final hoy = DateTime.now();
+    double vencidoMonto = 0;
+    double proximoMonto = 0;
+    int vencidas = 0;
+    int proximas = 0;
+    int cuotasPendientes = 0;
+    final Set<int> clientesConDeuda = {};
+
+    for (final item in items) {
+      final cuenta = item.cuenta;
+      if (cuenta.estaPagada || cuenta.saldoPendiente <= 0.001) continue;
+
+      clientesConDeuda.add(cuenta.clienteId);
+      final atraso = cuenta.diasVencido(hoy);
+
+      if (atraso > 0) {
+        vencidas++;
+        vencidoMonto += cuenta.saldoPendiente;
+      } else {
+        final proxima = cuenta.fechaProximoVencimiento;
+        final dias = DateTime(proxima.year, proxima.month, proxima.day)
+            .difference(DateTime(hoy.year, hoy.month, hoy.day))
+            .inDays;
+        if (dias >= 0 && dias <= 7) {
+          proximas++;
+          proximoMonto += cuenta.saldoPendiente;
+        }
+      }
+
+      cuotasPendientes +=
+          cuenta.planPago?.cuotas.where((q) => !q.pagada).length ??
+          0;
+    }
+
+    final tiles = [
+      _ResumenTile(
+        icon: Icons.event_busy_outlined,
+        title: 'CUENTAS VENCIDAS',
+        value: '$vencidas',
+        money: formatRd(vencidoMonto),
+        bg: const Color(0xFFFFE4E6),
+        fg: const Color(0xFFBE123C),
+      ),
+      _ResumenTile(
+        icon: Icons.schedule,
+        title: 'VENCEN EN 7 DÍAS',
+        value: '$proximas',
+        money: formatRd(proximoMonto),
+        bg: const Color(0xFFFFF7ED),
+        fg: const Color(0xFFB45309),
+      ),
+      _ResumenTile(
+        icon: Icons.payment_outlined,
+        title: 'CUOTAS PENDIENTES',
+        value: '$cuotasPendientes',
+        money: 'cuotas activas',
+        bg: const Color(0xFFEFF6FF),
+        fg: const Color(0xFF2563EB),
+      ),
+      _ResumenTile(
+        icon: Icons.groups_outlined,
+        title: 'CLIENTES CON DEUDA',
+        value: '${clientesConDeuda.length}',
+        money: 'cartera activa',
+        bg: const Color(0xFFF5F3FF),
+        fg: const Color(0xFF7C3AED),
+      ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.035),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < tiles.length; i++) ...[
+            if (i > 0) const SizedBox(width: 12),
+            Expanded(child: tiles[i]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ResumenTile extends StatelessWidget {
+  const _ResumenTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.money,
+    required this.bg,
+    required this.fg,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final String money;
+  final Color bg;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.65),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: fg, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: fg.withValues(alpha: 0.85),
+                    letterSpacing: 0.25,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      value,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        color: fg,
+                        height: 1.0,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        money,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: fg.withValues(alpha: 0.78),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

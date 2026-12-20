@@ -81,6 +81,7 @@ class _CuentasCobrarPageState extends ConsumerState<CuentasCobrarPage> {
   static final _fmtFecha = DateFormat('dd/MM/yyyy');
   final _busquedaController = TextEditingController();
   String _textoBusqueda = '';
+  EstadoCredito? _filtroEstado;
 
   @override
   void dispose() {
@@ -143,7 +144,7 @@ class _CuentasCobrarPageState extends ConsumerState<CuentasCobrarPage> {
                   alignment: Alignment.topCenter,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: mobile ? double.infinity : 920,
+                      maxWidth: mobile ? double.infinity : 1440,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -154,7 +155,7 @@ class _CuentasCobrarPageState extends ConsumerState<CuentasCobrarPage> {
                           data: (t) => LayoutBuilder(
                             builder: (context, c) {
                               final w = c.maxWidth;
-                              final cols = mobile ? 2 : (w > 720 ? 3 : 2);
+                              final cols = mobile ? 2 : (w > 720 ? 4 : 2);
                               const gap = 10.0;
                               final tileW = cols == 1
                                   ? w
@@ -182,6 +183,16 @@ class _CuentasCobrarPageState extends ConsumerState<CuentasCobrarPage> {
                                     child: _Kpi(
                                       label: 'Clientes',
                                       value: '${t.clientes}',
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: tileW,
+                                    child: _Kpi(
+                                      label: 'Al dia',
+                                      value: formatRd(
+                                        (t.porCobrar - t.vencido)
+                                            .clamp(0.0, double.infinity),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -252,6 +263,54 @@ class _CuentasCobrarPageState extends ConsumerState<CuentasCobrarPage> {
                             ),
                           ),
                         ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              ChoiceChip(
+                                label: const Text('Todos'),
+                                selected: _filtroEstado == null,
+                                onSelected: (_) =>
+                                    setState(() => _filtroEstado = null),
+                              ),
+                              ChoiceChip(
+                                label: const Text('Vencido'),
+                                selected: _filtroEstado == EstadoCredito.vencido,
+                                onSelected: (_) => setState(
+                                  () => _filtroEstado = EstadoCredito.vencido,
+                                ),
+                              ),
+                              ChoiceChip(
+                                label: const Text('Proximo'),
+                                selected:
+                                    _filtroEstado ==
+                                    EstadoCredito.proximoAVencer,
+                                onSelected: (_) => setState(
+                                  () =>
+                                      _filtroEstado =
+                                      EstadoCredito.proximoAVencer,
+                                ),
+                              ),
+                              ChoiceChip(
+                                label: const Text('Al dia'),
+                                selected: _filtroEstado == EstadoCredito.alDia,
+                                onSelected: (_) => setState(
+                                  () => _filtroEstado = EstadoCredito.alDia,
+                                ),
+                              ),
+                              ChoiceChip(
+                                label: const Text('Pagado'),
+                                selected:
+                                    _filtroEstado == EstadoCredito.pagado,
+                                onSelected: (_) => setState(
+                                  () => _filtroEstado = EstadoCredito.pagado,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                         const SizedBox(height: 10),
                         Expanded(
                           child: async.when(
@@ -274,7 +333,12 @@ class _CuentasCobrarPageState extends ConsumerState<CuentasCobrarPage> {
                                 consulta,
                               );
                               final filtradas = lista.where((item) {
-                                final nombre = (item.cuenta.clienteNombre ?? '')
+                                final cuenta = item.cuenta;
+                                if (_filtroEstado != null &&
+                                    cuenta.estadoActual() != _filtroEstado) {
+                                  return false;
+                                }
+                                final nombre = (cuenta.clienteNombre ?? '')
                                     .toLowerCase();
                                 final documento = _normalizarDocumento(
                                   item.documentoCliente,
@@ -283,7 +347,17 @@ class _CuentasCobrarPageState extends ConsumerState<CuentasCobrarPage> {
                                     nombre.contains(consulta) ||
                                     (consultaDocumento.isNotEmpty &&
                                         documento.contains(consultaDocumento));
-                              }).toList();
+                              }).toList()
+                                ..sort((a, b) {
+                                  final ahora = DateTime.now();
+                                  final atrasoA = a.cuenta.diasVencido(ahora);
+                                  final atrasoB = b.cuenta.diasVencido(ahora);
+                                  if (atrasoA != atrasoB) {
+                                    return atrasoB.compareTo(atrasoA);
+                                  }
+                                  return a.cuenta.fechaProximoVencimiento
+                                      .compareTo(b.cuenta.fechaProximoVencimiento);
+                                });
                               if (lista.isEmpty) {
                                 return AppCard(
                                   child: Center(
@@ -318,10 +392,12 @@ class _CuentasCobrarPageState extends ConsumerState<CuentasCobrarPage> {
                                   padding: EdgeInsets.all(mobile ? 4 : 8),
                                   gridDelegate:
                                       SliverGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: mobile ? 2 : 3,
+                                        crossAxisCount: mobile
+                                            ? 2
+                                            : (desktop ? 4 : 3),
                                         crossAxisSpacing: 12,
                                         mainAxisSpacing: 12,
-                                        mainAxisExtent: mobile ? 250 : 230,
+                                        mainAxisExtent: mobile ? 250 : 245,
                                       ),
                                   itemCount: filtradas.length,
                                   itemBuilder: (_, i) {
@@ -340,8 +416,17 @@ class _CuentasCobrarPageState extends ConsumerState<CuentasCobrarPage> {
                                       color: AppColors.white,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: AppRadius.allL,
-                                        side: const BorderSide(
-                                          color: AppColors.border,
+                                        side: BorderSide(
+                                          color: estadoActual ==
+                                                  EstadoCredito.vencido
+                                              ? AppColors.error.withValues(
+                                                  alpha: 0.35,
+                                                )
+                                              : estadoActual ==
+                                                    EstadoCredito.proximoAVencer
+                                              ? const Color(0xFFF59E0B)
+                                                    .withValues(alpha: 0.35)
+                                              : AppColors.border,
                                         ),
                                       ),
                                       clipBehavior: Clip.antiAlias,
