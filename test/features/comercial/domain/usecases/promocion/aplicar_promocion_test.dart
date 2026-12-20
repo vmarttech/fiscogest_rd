@@ -140,7 +140,7 @@ void main() {
       expect(resultado.montoDescuento, 10);
     });
 
-    test('con ambos filtros acepta coincidencia por producto o categoría', () {
+    test('con productos elegidos ignora completamente las categorías', () {
       final resultado = aplicador.ejecutar(
         promocion: crearPromocion(productoIds: [1], categoriaIds: [7]),
         lineas: const [
@@ -166,7 +166,7 @@ void main() {
       );
 
       // Participan las dos primeras líneas, no la tercera.
-      expect(resultado.montoDescuento, 30);
+      expect(resultado.montoDescuento, 10);
     });
 
     test('no aplica si ningún producto coincide con los filtros', () {

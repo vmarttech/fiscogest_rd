@@ -457,16 +457,13 @@ class _OfertasPromocionesPageState
         .map((x) => x.nombre)
         .toList();
 
-    final partes = <String>[];
     if (nombresProductos.isNotEmpty) {
-      partes.add('Productos: ${nombresProductos.join(', ')}');
+      return 'Productos: ${nombresProductos.join(', ')}';
     }
     if (nombresCategorias.isNotEmpty) {
-      partes.add('Categorías: ${nombresCategorias.join(', ')}');
+      return 'Categorías: ${nombresCategorias.join(', ')}';
     }
-    return partes.isEmpty
-        ? 'Alcance: selección no disponible'
-        : partes.join(' · ');
+    return 'Alcance: selección no disponible';
   }
 
   String _periodo(Promocion p) {

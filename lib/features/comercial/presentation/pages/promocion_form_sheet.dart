@@ -56,6 +56,10 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
     _buscarCategoria = TextEditingController();
     _productosMarcados = {...p?.productoIds ?? const <int>[]};
     _categoriasMarcadas = {...p?.categoriaIds ?? const <int>[]};
+    // Una promoción antigua con ambos no hereda la categoría completa.
+    if (_productosMarcados.isNotEmpty && _categoriasMarcadas.isNotEmpty) {
+      _categoriasMarcadas.clear();
+    }
     _tipo = p?.tipo ?? 'porcentaje';
     _activa = p?.activa ?? true;
     _inicio = p?.fechaInicio;
@@ -144,7 +148,9 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
             ? null
             : double.parse(_minimoMonto.text.replaceAll(',', '.')),
         productoIds: _productosMarcados.toList(),
-        categoriaIds: _categoriasMarcadas.toList(),
+        categoriaIds: _productosMarcados.isEmpty
+            ? _categoriasMarcadas.toList()
+            : const <int>[],
       ),
     );
   }
@@ -416,7 +422,7 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
                 Text(
                   ServicioIdioma.t(
                     context,
-                    'Si no eliges productos ni categorías, aplica a todos.',
+                    'Elige productos o categorías: si hay productos, la oferta no se extiende a toda la categoría.',
                   ),
                   style: const TextStyle(fontSize: 12),
                 ),
@@ -516,6 +522,7 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
                         (p) => CheckboxListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
+                          enabled: _categoriasMarcadas.isEmpty,
                           value: _productosMarcados.contains(p.id),
                           title: Text(
                             p.nombre,
@@ -528,6 +535,7 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
                           onChanged: (marcado) {
                             setState(() {
                               if (marcado == true) {
+                                _categoriasMarcadas.clear();
                                 _productosMarcados.add(p.id!);
                               } else {
                                 _productosMarcados.remove(p.id);
@@ -592,6 +600,7 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
                         (c) => CheckboxListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
+                          enabled: _productosMarcados.isEmpty,
                           value: _categoriasMarcadas.contains(c.id),
                           title: Text(
                             c.nombre,
@@ -600,6 +609,7 @@ class _PromocionFormSheetState extends State<PromocionFormSheet> {
                           onChanged: (marcado) {
                             setState(() {
                               if (marcado == true) {
+                                _productosMarcados.clear();
                                 _categoriasMarcadas.add(c.id!);
                               } else {
                                 _categoriasMarcadas.remove(c.id);

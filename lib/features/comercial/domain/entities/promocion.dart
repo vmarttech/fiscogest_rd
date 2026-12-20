@@ -56,10 +56,8 @@ class Promocion {
     final coincideCategoria =
         idCategoria != null && categoriaIds.contains(idCategoria);
 
-    // Sin filtros de un lado, ese lado no excluye; con ambos, basta una coincidencia.
-    if (tieneProductos && tieneCategorias) {
-      return coincideProducto || coincideCategoria;
-    }
+    // Prioridad estricta: si hay productos elegidos, solo esos productos participan;
+    // las categorías no extienden la oferta a otros productos de la categoría.
     if (tieneProductos) return coincideProducto;
     return coincideCategoria;
   }
