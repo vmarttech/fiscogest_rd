@@ -33,6 +33,7 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
   final FocusNode _focusBuscador = FocusNode(debugLabel: 'buscador-productos');
   List<Producto> _resultados = [];
   String _ultimoTexto = '';
+  String _modoBusqueda = 'scan';
   final LayerLink _linkBuscador = LayerLink();
   OverlayEntry? _resultadosOverlay;
 
@@ -223,6 +224,99 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
     }
   }
 
+  Widget _buildModosBusqueda(ColorScheme colors) {
+    Widget boton({
+      required IconData icon,
+      required String etiqueta,
+      required String modo,
+      required bool destacado,
+    }) {
+      final activo = _modoBusqueda == modo;
+      final label = Text(
+        etiqueta,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w800,
+          color: destacado
+              ? colors.onPrimary
+              : (activo ? colors.primary : colors.onSurfaceVariant),
+        ),
+      );
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: destacado
+              ? FilledButton.icon(
+                  onPressed: () {
+                    setState(() => _modoBusqueda = modo);
+                    _escanearCodigoBarras();
+                  },
+                  icon: Icon(icon, size: 14, color: colors.onPrimary),
+                  label: label,
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    minimumSize: const Size(0, 38),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                )
+              : OutlinedButton.icon(
+                  onPressed: () {
+                    setState(() => _modoBusqueda = modo);
+                    if (modo == 'producto') {
+                      _focusBuscador.requestFocus();
+                    } else if (modo == 'ticket') {
+                      _buscador.clear();
+                      _buscar('');
+                      _focusBuscador.unfocus();
+                    }
+                  },
+                  icon: Icon(
+                    icon,
+                    size: 14,
+                    color: activo ? colors.primary : colors.onSurfaceVariant,
+                  ),
+                  label: label,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    minimumSize: const Size(0, 38),
+                    side: BorderSide(
+                      color: activo ? colors.primary : colors.outlineVariant,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        boton(
+          icon: Icons.receipt_long_outlined,
+          etiqueta: 'Ticket',
+          modo: 'ticket',
+          destacado: false,
+        ),
+        boton(
+          icon: Icons.inventory_2_outlined,
+          etiqueta: 'Producto',
+          modo: 'producto',
+          destacado: false,
+        ),
+        boton(
+          icon: Icons.qr_code_scanner,
+          etiqueta: 'Escáner',
+          modo: 'scan',
+          destacado: true,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final productosAsync = ref.watch(productoControllerProvider);
@@ -232,7 +326,13 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
 
       return CompositedTransformTarget(
         link: _linkBuscador,
-        child: TextField(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildModosBusqueda(colors),
+            const SizedBox(height: 8),
+            TextField(
           controller: _buscador,
           focusNode: _focusBuscador,
           onTapOutside: (_) => _ocultarTecladoBusqueda(),
@@ -274,7 +374,9 @@ class _PanelProductosState extends ConsumerState<PanelProductos> {
               _agregarProducto(_resultados.first);
             }
           },
-        ),
+            ),
+            ],
+          ),
       );
     }
 

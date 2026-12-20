@@ -122,8 +122,10 @@ class CreditoInicioPage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (desktop)
-                    const EnterprisePageHeader(
-                      title: 'Gestión de Crédito y Cuentas por Cobrar',
+                    _CreditoHero(
+                      totalLabel: porCobrarStr,
+                      vencidoLabel: vencidoStr,
+                      items: cuentasVisibles,
                     ),
 
                   // ── KPIs (estilo mockup: vencido en rosa claro) ──
@@ -219,6 +221,8 @@ class CreditoInicioPage extends ConsumerWidget {
                       ],
                     ),
                   if (desktop) ...[
+                    _CarteraDistribucion(items: cuentasVisibles),
+                    const SizedBox(height: 12),
                     _CarteraResumen(items: cuentasVisibles),
                     const SizedBox(height: 16),
                   ],
@@ -312,6 +316,237 @@ class CreditoInicioPage extends ConsumerWidget {
   }
 }
 
+// ── Hero analítico ───────────────────────────
+class _CreditoHero extends StatelessWidget {
+  const _CreditoHero({
+    required this.totalLabel,
+    required this.vencidoLabel,
+    required this.items,
+  });
+
+  final String totalLabel;
+  final String vencidoLabel;
+  final List<CuentaPorCobrarBusqueda> items;
+
+  Widget _stat({
+    required IconData icon,
+    required String value,
+    required String label,
+    required Color tileColor,
+    required Color borderColor,
+    required Color iconColor,
+    required Color labelColor,
+    required Color valueColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: tileColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 15, color: iconColor),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.28,
+                  color: labelColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              color: valueColor,
+              height: 1.1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final esOscuro = theme.brightness == Brightness.dark;
+
+    final coloresFondo = [
+      scheme.primary,
+      scheme.secondary,
+      scheme.tertiary,
+    ];
+    final tituloColor = scheme.onPrimary;
+    final subtituloColor = scheme.onPrimary.withValues(alpha: 0.84);
+    final tileColor = scheme.onPrimary.withValues(alpha: 0.15);
+    final tileBorde = scheme.onPrimary.withValues(alpha: 0.26);
+    final iconTileColor = scheme.onPrimary;
+    final valorColor = scheme.onPrimary;
+    final etiquetaColor = scheme.onPrimary.withValues(alpha: 0.80);
+
+    final activas = items
+        .where(
+          (e) => !e.cuenta.estaPagada && e.cuenta.saldoPendiente > 0.001,
+        )
+        .length;
+    final cuotasPendientes = items.fold<int>(
+      0,
+      (s, e) =>
+          s +
+          (e.cuenta.planPago?.cuotas.where((q) => !q.pagada).length ?? 0),
+    );
+
+    final stats = [
+      _stat(
+        icon: Icons.account_balance_wallet_outlined,
+        value: totalLabel,
+        label: 'POR COBRAR',
+        tileColor: tileColor,
+        borderColor: tileBorde,
+        iconColor: iconTileColor,
+        labelColor: etiquetaColor,
+        valueColor: valorColor,
+      ),
+      _stat(
+        icon: Icons.person_outline,
+        value: '$activas',
+        label: 'CUENTAS ACTIVAS',
+        tileColor: tileColor,
+        borderColor: tileBorde,
+        iconColor: iconTileColor,
+        labelColor: etiquetaColor,
+        valueColor: valorColor,
+      ),
+      _stat(
+        icon: Icons.repeat_outlined,
+        value: '$cuotasPendientes',
+        label: 'CUOTAS PENDIENTES',
+        tileColor: tileColor,
+        borderColor: tileBorde,
+        iconColor: iconTileColor,
+        labelColor: etiquetaColor,
+        valueColor: valorColor,
+      ),
+      _stat(
+        icon: Icons.warning_amber_rounded,
+        value: vencidoLabel,
+        label: 'VENCIDO',
+        tileColor: tileColor,
+        borderColor: tileBorde,
+        iconColor: iconTileColor,
+        labelColor: etiquetaColor,
+        valueColor: valorColor,
+      ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: coloresFondo,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.primary.withValues(
+              alpha: esOscuro ? 0.32 : 0.20,
+            ),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Gestión de Crédito y Cuentas por Cobrar',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        color: tituloColor,
+                        height: 1.15,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Cartera activa, próximos vencimientos y gestión rápida de cobros.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: subtituloColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: tileColor,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: tileBorde),
+                ),
+                child: Icon(
+                  Icons.analytics_outlined,
+                  color: iconTileColor,
+                  size: 26,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 760) {
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final stat in stats)
+                      SizedBox(width: 220, child: stat),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  for (var i = 0; i < stats.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 12),
+                    Expanded(child: stats[i]),
+                  ],
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ── KPI ──────────────────────────────────────
 class _KpiCard extends StatelessWidget {
   const _KpiCard({
@@ -333,24 +568,52 @@ class _KpiCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 600;
+    final desktopKpi = MediaQuery.sizeOf(context).width >= 900;
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: narrow ? 10 : 16,
         vertical: narrow ? 10 : 16,
       ),
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(narrow ? 12 : 16),
-        border: solid ? null : Border.all(color: fg.withValues(alpha: 0.2)),
-        boxShadow: solid
-            ? [
-                BoxShadow(
-                  color: bg.withValues(alpha: 0.28),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ]
+        gradient: desktopKpi && solid
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [bg, Color.lerp(bg, Colors.white, 0.14)!],
+              )
             : null,
+        color: desktopKpi && solid ? null : bg,
+        borderRadius: BorderRadius.circular(
+          desktopKpi ? (narrow ? 14 : 18) : (narrow ? 12 : 16),
+        ),
+        border: solid
+            ? null
+            : Border.all(color: fg.withValues(alpha: desktopKpi ? 0.22 : 0.2)),
+        boxShadow: solid
+            ? (desktopKpi
+                  ? [
+                      BoxShadow(
+                        color: bg.withValues(alpha: 0.24),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ]
+                  : [
+                      BoxShadow(
+                        color: bg.withValues(alpha: 0.28),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ])
+            : (desktopKpi
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.035),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null),
       ),
       child: Row(
         children: [
@@ -434,15 +697,25 @@ class _CxcPanel extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(
+          MediaQuery.sizeOf(context).width >= 900 ? 20 : 16,
+        ),
         border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: MediaQuery.sizeOf(context).width >= 900
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.045),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -602,6 +875,7 @@ class _CxcPanel extends StatelessWidget {
                       cuota: formatRd(cuotaOf(item.cuenta)),
                       saldo: formatRd(item.cuenta.saldoPendiente),
                       uso: usoOf(item.cuenta),
+                      atraso: item.cuenta.diasVencido(ahora),
                       onTap: () => onTapCuenta(item.cuenta.id),
                     ),
                 ],
@@ -772,6 +1046,7 @@ class _CxcRow extends StatelessWidget {
     required this.cuota,
     required this.saldo,
     required this.uso,
+    this.atraso = 0,
     required this.onTap,
   });
 
@@ -781,12 +1056,16 @@ class _CxcRow extends StatelessWidget {
   final String cuota;
   final String saldo;
   final double uso;
+  final int atraso;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final pct = (uso * 100).round();
-    final barColor = uso >= 0.85
+    final vencida = atraso > 0;
+    final barColor = vencida
+        ? const Color(0xFFBE123C)
+        : uso >= 0.85
         ? const Color(0xFFF59E0B)
         : const Color(0xFF2563EB);
 
@@ -805,27 +1084,48 @@ class _CxcRow extends StatelessWidget {
                     Container(
                       width: 34,
                       height: 34,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF1F5F9),
+                      decoration: BoxDecoration(
+                        color: atraso > 0
+                            ? const Color(0xFFFFE4E6)
+                            : const Color(0xFFF1F5F9),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.person_outline,
                         size: 17,
-                        color: Color(0xFF64748B),
+                        color: atraso > 0
+                            ? const Color(0xFFBE123C)
+                            : const Color(0xFF64748B),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        nombre,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            nombre,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          if (atraso > 0) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'Vencida · $atraso d',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFFBE123C),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ],
@@ -923,8 +1223,19 @@ class _SolicitudesPanel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(
+          MediaQuery.sizeOf(context).width >= 900 ? 20 : 16,
+        ),
         border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: MediaQuery.sizeOf(context).width >= 900
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ]
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1120,8 +1431,19 @@ class _AccionesRapidas extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(
+          MediaQuery.sizeOf(context).width >= 900 ? 20 : 16,
+        ),
         border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: MediaQuery.sizeOf(context).width >= 900
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ]
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1192,17 +1514,32 @@ class _AccionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final desktop = MediaQuery.sizeOf(context).width >= 900;
     return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(14),
+      color: desktop ? Colors.transparent : bg,
+      borderRadius: BorderRadius.circular(desktop ? 16 : 14),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        borderRadius: BorderRadius.circular(desktop ? 16 : 14),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            vertical: desktop ? 16 : 14,
+            horizontal: desktop ? 10 : 8,
+          ),
+          decoration: desktop
+              ? BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [bg, Color.lerp(bg, Colors.white, 0.20)!],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: fg.withValues(alpha: 0.14)),
+                )
+              : null,
           child: Column(
             children: [
-              Icon(icon, color: fg, size: 24),
+              Icon(icon, color: fg, size: desktop ? 26 : 24),
               const SizedBox(height: 8),
               Text(
                 label,
@@ -1222,6 +1559,230 @@ class _AccionTile extends StatelessWidget {
   }
 }
 
+
+// ── Distribución visual de la cartera ───────────────────────
+class _CarteraDistribucion extends StatelessWidget {
+  const _CarteraDistribucion({required this.items});
+
+  final List<CuentaPorCobrarBusqueda> items;
+
+  Widget _leyenda({
+    required Color color,
+    required String titulo,
+    required String monto,
+    required String detalle,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          margin: const EdgeInsets.only(top: 3),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                titulo,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.25,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '$monto · $detalle',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hoy = DateTime.now();
+    var vencido = 0.0;
+    var proximo = 0.0;
+    var vigente = 0.0;
+    var nVencido = 0;
+    var nProximo = 0;
+    var nVigente = 0;
+
+    for (final item in items) {
+      final cuenta = item.cuenta;
+      if (cuenta.estaPagada || cuenta.saldoPendiente <= 0.001) continue;
+
+      final atraso = cuenta.diasVencido(hoy);
+      if (atraso > 0) {
+        nVencido++;
+        vencido += cuenta.saldoPendiente;
+        continue;
+      }
+
+      final proxima = cuenta.fechaProximoVencimiento;
+      final dias = DateTime(
+        proxima.year,
+        proxima.month,
+        proxima.day,
+      ).difference(DateTime(hoy.year, hoy.month, hoy.day)).inDays;
+
+      if (dias >= 0 && dias <= 7) {
+        nProximo++;
+        proximo += cuenta.saldoPendiente;
+      } else {
+        nVigente++;
+        vigente += cuenta.saldoPendiente;
+      }
+    }
+
+    final total = vencido + proximo + vigente;
+    final partes = <
+      ({Color color, double valor, String titulo, String detalle})
+    >[
+      (
+        color: const Color(0xFFBE123C),
+        valor: vencido,
+        titulo: 'VENCIDO',
+        detalle: '$nVencido cuentas',
+      ),
+      (
+        color: const Color(0xFFD97706),
+        valor: proximo,
+        titulo: 'PRÓXIMO 7 DÍAS',
+        detalle: '$nProximo cuentas',
+      ),
+      (
+        color: const Color(0xFF059669),
+        valor: vigente,
+        titulo: 'VIGENTE',
+        detalle: '$nVigente cuentas',
+      ),
+    ];
+
+    final compact = MediaQuery.sizeOf(context).width < 720;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.insights_outlined,
+                size: 18,
+                color: Color(0xFF334155),
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Distribución de cartera',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+              ),
+              Text(
+                'Total ${formatRd(total)}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF334155),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: total <= 0.001
+                ? Container(
+                    height: 14,
+                    color: const Color(0xFFE2E8F0),
+                  )
+                : Row(
+                    children: [
+                      for (final parte in partes)
+                        if (parte.valor > 0.001)
+                          Flexible(
+                            flex: ((parte.valor / total) * 100)
+                                .round()
+                                .clamp(1, 100),
+                            child: Container(
+                              height: 14,
+                              color: parte.color,
+                            ),
+                          ),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 12),
+          if (compact)
+            Wrap(
+              spacing: 14,
+              runSpacing: 10,
+              children: [
+                for (final parte in partes)
+                  SizedBox(
+                    width: 190,
+                    child: _leyenda(
+                      color: parte.color,
+                      titulo: parte.titulo,
+                      monto: formatRd(parte.valor),
+                      detalle: parte.detalle,
+                    ),
+                  ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                for (var i = 0; i < partes.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 18),
+                  Expanded(
+                    child: _leyenda(
+                      color: partes[i].color,
+                      titulo: partes[i].titulo,
+                      monto: formatRd(partes[i].valor),
+                      detalle: partes[i].detalle,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 // ── Resumen visual de cartera en escritorio ─────────────────
 class _CarteraResumen extends StatelessWidget {

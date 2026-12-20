@@ -1326,6 +1326,39 @@ class _NuevaVentaBorradorPageState
       );
     }
 
+    Widget metaChip(String label, String value) {
+      return Container(
+        margin: const EdgeInsets.only(right: 8, bottom: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHighest.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: colors.onSurface,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     // —— Carrito: vacío (mock) o tabla con ítems ——
     final Widget cartBody;
     if (estado.detalles.isEmpty) {
@@ -1402,6 +1435,7 @@ class _NuevaVentaBorradorPageState
           ),
           Expanded(
             child: ListView.separated(
+              primary: true,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               itemCount: estado.detalles.length,
               separatorBuilder: (_, __) =>
@@ -1449,17 +1483,21 @@ class _NuevaVentaBorradorPageState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        simp
-                            ? 'Cant. $cantLabel × ${formatRd(precio)}'
-                            : 'Cant. $cantLabel × ${formatRd(precio)} · '
-                                  '${FiscalUiLabels.impuesto} ${formatRd(itbisLinea)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          color: colors.onSurfaceVariant,
-                        ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          metaChip('Cant.', cantLabel),
+                          metaChip('Precio', formatRd(precio)),
+                          if (!simp)
+                            metaChip(
+                              FiscalUiLabels.impuesto,
+                              formatRd(itbisLinea),
+                            ),
+                          if (descM > 0)
+                            metaChip('Descuento', '−${formatRd(descM)}'),
+                        ],
                       ),
                       if (tieneDesc)
                         Text(
@@ -1480,52 +1518,63 @@ class _NuevaVentaBorradorPageState
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (productoId != null) ...[
-                        IconButton(
-                          tooltip: 'Menos',
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 30,
-                            minHeight: 30,
+                        Container(
+                          margin: const EdgeInsets.only(right: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: colors.outlineVariant.withValues(alpha: 0.55),
+                            ),
                           ),
-                          icon: Icon(
-                            Icons.remove,
-                            size: 16,
-                            color: colors.onSurfaceVariant,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Menos',
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                                icon: Icon(Icons.remove, size: 13, color: colors.onSurfaceVariant),
+                                onPressed: () {
+                                  final n = cant <= 1
+                                      ? (cant > 0.001 ? cant - 0.5 : 0.0)
+                                      : cant - 1;
+                                  ref
+                                      .read(ventaBorradorProvider.notifier)
+                                      .cambiarCantidad(
+                                        productoId,
+                                        n < 0.001 ? 0.0 : n,
+                                      );
+                                },
+                              ),
+                              SizedBox(
+                                width: 30,
+                                child: Text(
+                                  cantLabel,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: colors.onSurface,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Más',
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                                icon: Icon(Icons.add, size: 13, color: colors.primary),
+                                onPressed: () => ref
+                                    .read(ventaBorradorProvider.notifier)
+                                    .cambiarCantidad(productoId, cant + 1),
+                              ),
+                            ],
                           ),
-                          onPressed: () {
-                            final n = cant <= 1
-                                ? (cant > 0.001 ? cant - 0.5 : 0.0)
-                                : cant - 1;
-                            ref
-                                .read(ventaBorradorProvider.notifier)
-                                .cambiarCantidad(
-                                  productoId,
-                                  n < 0.001 ? 0.0 : n,
-                                );
-                          },
                         ),
-                        IconButton(
-                          tooltip: 'Más',
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 30,
-                            minHeight: 30,
-                          ),
-                          icon: Icon(
-                            Icons.add,
-                            size: 16,
-                            color: colors.primary,
-                          ),
-                          onPressed: () {
-                            ref
-                                .read(ventaBorradorProvider.notifier)
-                                .cambiarCantidad(productoId, cant + 1);
-                          },
-                        ),
-                        IconButton(
-                          tooltip: 'Descuento línea',
+                        IconButton( tooltip: 'Descuento línea',
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
@@ -1659,7 +1708,7 @@ class _NuevaVentaBorradorPageState
                   onTap: () => context.push('/ventas/historial'),
                 ),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 430),
+                  constraints: const BoxConstraints(maxWidth: 460),
                   child: PanelProductos(
                     alAgregar: _agregarProductoACotizacion,
                     compact: true,
@@ -1679,7 +1728,7 @@ class _NuevaVentaBorradorPageState
 
                 // ═══ CIERRE (w-80 ≈ 320) ═══
                 SizedBox(
-                  width: 320,
+                  width: 260,
                   child: Container(
                     color: colors.surface.withValues(
                       alpha: esTemaOscuro ? 0.96 : 0.72,
